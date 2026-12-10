@@ -5,10 +5,10 @@
 # used anywhere. Composite targets (`check`) carry no recipe at all and order their work
 # through prerequisites, which behaves identically on both platforms.
 
-.PHONY: setup fmt lint types test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done.
-check: lint types test web-lint web-types web-test
+check: lint types boundaries test web-lint web-types web-test
 
 setup:
 	uv sync --locked
@@ -25,6 +25,12 @@ lint:
 
 types:
 	uv run mypy
+
+# Enforces the layer rule in §5 of the architecture: core <- analysis/theory/models
+# <- library <- server. A module importing "up" the hierarchy fails the build, not
+# just a code review comment.
+boundaries:
+	uv run lint-imports
 
 test:
 	uv run pytest
