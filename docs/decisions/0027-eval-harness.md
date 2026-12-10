@@ -39,6 +39,9 @@ Implementation choices that follow from those:
   is weighted by annotated duration.
 - **Regression gate:** `make eval` fails if any metric drops more than 0.005 (0.5
   points) below `eval/baseline.json`. `make eval-baseline` rewrites the baseline.
+- **Task 1.5's gate, "within a reasonable range" of the paper:** no metric more than 5
+  points below BTC's published large-vocabulary score (agreed with the user). Scores
+  above the published ones are expected; see Consequences.
 - **Harness code lives in a top-level `eval/` package** (docs/architecture.md). It
   is not installed, so pytest's `pythonpath = ["."]` makes it importable, and mypy
   covers it.

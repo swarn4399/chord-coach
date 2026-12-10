@@ -62,8 +62,8 @@ No features. This is what prevents later refactors.
   superseded by the user's "keep all 7ths" decision. See
   [0026](decisions/0026-simple-vocabulary-reducer.md).
 - [ ] **1.5** `mir_eval` harness + 10 annotated songs + `eval/baseline.json`.
-  *Gate:* scores within a reasonable range of BTC's published numbers. Baseline
-  committed. 🔜 — harness, registry and annotation fetch built
+  *Gate:* scores within a reasonable range of BTC's published numbers (no metric more
+  than 5 points below the paper's). Baseline committed. 🔜 — harness, registry and annotation fetch built
   ([0027](decisions/0027-eval-harness.md)); waiting on audio for the 10 songs in
   `eval/songs.py` before the baseline can be recorded.
 - [ ] **1.6** Chordino baseline model.
