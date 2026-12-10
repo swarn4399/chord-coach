@@ -1,0 +1,31 @@
+# Architecture Decision Records
+
+One file per decision, numbered in the order they were made. Use
+[`template.md`](template.md) to start a new one. See the Workflow and Contract rules
+in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
+
+| # | Title | Status |
+|---|---|---|
+| [0001](0001-product-scope.md) | Product scope: a personal learn-by-ear practice tool | Accepted |
+| [0002](0002-engine-ui-split.md) | Engine/UI split: Python FastAPI engine + browser UI over WebSocket | Accepted |
+| [0003](0003-audio-capture.md) | Audio capture: in the browser, 22.05 kHz mono PCM | Accepted |
+| [0004](0004-progressive-analysis.md) | Progressive analysis: re-analyze every ~5 s, full pass on stop | Accepted |
+| [0005](0005-vocabulary-views.md) | Chord vocabulary: BTC large-vocab, Simple/Detailed views | Accepted |
+| [0006](0006-passing-chords.md) | Transitions: sub-beat passing chords, no voice-leading visuals in v1 | Accepted |
+| [0007](0007-theory-pipeline.md) | Theory pipeline: key → Roman numerals → pattern matcher → cached LLM "why" | Accepted |
+| [0008](0008-library-schema.md) | Library schema: SQLite, corrections stored separately from the chart | Accepted |
+| [0009](0009-model-abstraction.md) | Model abstraction: `ChordModel` interface, Chordino baseline, mir_eval harness | Accepted |
+| [0010](0010-practice-ux-v1.md) | Practice UX for v1: look-ahead, loop, slow-down, Simple/Detailed | Accepted |
+| [0011](0011-device-compute.md) | Device and compute budget: laptop + localhost, Kaggle for batches | Accepted |
+| [0012](0012-python-env-uv.md) | Python environment: uv-managed 3.11, locked, `--locked` everywhere | Accepted |
+| [0013](0013-working-mode.md) | Working mode: Claude implements, the user judges by ear | Accepted |
+| [0014](0014-repo-and-data-handling.md) | Repository location, visibility, and data handling | Accepted |
+| [0015](0015-tooling-extras.md) | Tooling extras approved under Rule #1, and what was dropped | Accepted |
+| [0016](0016-web-lint-oxlint.md) | Web lint tooling: oxlint instead of eslint | Accepted |
+| [0017](0017-ci-pre-commit-backstop.md) | CI re-runs pre-commit hooks as a secrets/large-file backstop | Accepted |
+| [0018](0018-engine-package-layout.md) | `engine` as the Python import root; layer packages created in 0.2 | Accepted |
+
+0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
+the original roadmap, so that reasoning isn't lost to history. 0016–0018 record
+decisions made live during tasks 0.1–0.2, where implementation surfaced a choice the
+roadmap hadn't anticipated.

@@ -1,0 +1,121 @@
+# Task board
+
+The single source of truth for what's done and what's next. One task at a time
+(CLAUDE.md Workflow rules); each task ends with a green `make check` plus its stated
+gate. 🎧 = needs the user's listening/musical sign-off before the task can close.
+
+Status legend: ✅ done · 🔜 in progress · ⬜ not started
+
+## Slice 0: Foundation
+
+No features. This is what prevents later refactors.
+
+- [x] **0.1** Repo, `uv init` (py 3.11, `uv.lock`), pyproject, Vite app, Makefile,
+  pre-commit, CI (`uv sync --locked`).
+  *Gate:* CI green on an empty test, and a fresh clone + `uv sync --locked`
+  reproduces the env. ✅ — [CI run](https://github.com/swarn4399/chord-coach/actions/runs/48442083346),
+  fresh-clone `make check` verified cold.
+- [x] **0.2** CLAUDE.md + import-linter contracts.
+  *Gate:* a deliberate boundary violation fails `make check`. ✅ — verified by hand
+  (`engine.core` importing `engine.server` failed the `boundaries` target with the
+  exact violating line named, then reverted). See [0018](decisions/0018-engine-package-layout.md).
+- [ ] **0.3** ADR template + seed ADRs 0001–0015, TASKS.md.
+  *Gate:* index lists all ADRs. 🔜 — this task.
+- [ ] **0.4** Hooks (decision + progress) with tests. Review pstack-claude and adopt
+  selected skills.
+  *Gate:* hook tests pass, and a dry-run session produces a progress file and an ADR
+  reminder. ⬜
+- [ ] **0.5** `core/types.py` contracts (§5) + JSON schema export to TS types.
+  *Gate:* round-trip test (Python → JSON → TS type-check). ⬜
+
+## Slice 1: File → chart + eval
+
+- [ ] **1.1** Vendor BTC, patch for py3.11 (deps added via `uv add`), reproduce its
+  demo output on its bundled example.
+  *Gate:* output matches the repo's reference labels. ⬜
+- [ ] **1.2** `BtcModel(ChordModel)` returns `FrameProbs`.
+  *Gate:* unit test on a synthetic C-major/A-minor tone file → correct roots. ⬜
+- [ ] **1.3** Beat tracking + `segment()` → `ChordEvent[]` (beat-aligned, sub-beat
+  passing chords flagged).
+  *Gate:* tests on synthetic sequences with a known passing chord. ⬜
+- [ ] **1.4** Simple/Detailed vocabulary reducer.
+  *Gate:* table-driven tests (Cmaj9 → C, G7/B → G7 …). ⬜
+- [ ] **1.5** `mir_eval` harness + 10 annotated songs + `eval/baseline.json`.
+  *Gate:* scores within a reasonable range of BTC's published numbers. Baseline
+  committed. ⬜
+- [ ] **1.6** Chordino baseline model.
+  *Gate:* scored by the same harness. ⬜
+- [ ] **1.7** CLI `chord-coach analyze song.mp3`.
+  *Gate:* 🎧 the user checks 2 songs by ear. ⬜
+
+## Slice 2: Web player
+
+First point it's usable for practice.
+
+- [ ] **2.1** FastAPI `/analyze` upload endpoint using the same pipeline.
+  *Gate:* API test. ⬜
+- [ ] **2.2** Audio player + synced chart (timeline only).
+  *Gate:* vitest on the time→chord lookup, plus 🎧 sync check. ⬜
+- [ ] **2.3** Look-ahead view + countdown.
+  *Gate:* component tests + 🎧 at 75% speed. ⬜
+- [ ] **2.4** Loop (A–B + section).
+  *Gate:* component tests + 🎧 at 75% speed. ⬜
+- [ ] **2.5** Slow-down.
+  *Gate:* component tests + 🎧 at 75% speed. ⬜
+- [ ] **2.6** Simple/Detailed toggle.
+  *Gate:* component tests + 🎧 at 75% speed. ⬜
+
+## Slice 3: Mic + progressive
+
+- [ ] **3.1** AudioWorklet downsampler.
+  *Gate:* unit test that resampled sine frequency is preserved. ⬜
+- [ ] **3.2** WS protocol v1 + ingestion into `AudioBuffer`.
+  *Gate:* protocol contract test (fake client streams a WAV → server buffer
+  identical). ⬜
+- [ ] **3.3** Progressive re-analysis scheduler + chart stabilization.
+  *Gate:* test that already-shown chords flip less than N times on a replayed
+  recording. ⬜
+- [ ] **3.4** Repeated-section detection.
+  *Gate:* synthetic AABA structure detected. ⬜
+- [ ] **3.5** File-vs-mic eval on 5 songs.
+  *Gate:* 🎧 the drop recorded in the progress log. ⬜
+
+## Slice 4: Library + corrections
+
+- [ ] **4.1** `schema.sql`.
+  *Gate:* repo layer tests on a temp DB. ⬜
+- [ ] **4.2** Repository layer.
+  *Gate:* repo layer tests on a temp DB. ⬜
+- [ ] **4.3** fpcalc fingerprint.
+  *Gate:* fingerprint match on a re-recorded song. ⬜
+- [ ] **4.4** Save/reopen UI.
+  *Gate:* persistence test. ⬜
+- [ ] **4.5** Click-to-correct with top-3.
+  *Gate:* persistence test. ⬜
+- [ ] **4.6** Corrections feed back into the eval set.
+  *Gate:* persistence test. ⬜
+
+## Slice 5: Theory
+
+- [ ] **5.1** Key detection.
+  *Gate:* pattern tests. ⬜
+- [ ] **5.2** Roman numerals.
+  *Gate:* pattern tests. ⬜
+- [ ] **5.3** Pattern matcher (one test file per pattern).
+  *Gate:* pattern tests. ⬜
+- [ ] **5.4** LLM explainer behind an `Explainer` interface + cache, with a fake
+  explainer in tests.
+  *Gate:* cache-hit test. ⬜
+- [ ] **5.5** Theory panel.
+  *Gate:* 🎧 the user rates 5 explanations. ⬜
+
+## Slice 6: Eval write-up
+
+- [ ] README results table, demo GIF, then make the repo public. ⬜
+
+---
+
+## v1 done means
+
+The user learns 3 real songs with it: mic-record → chart within 30 s → fix errors →
+loop chorus at 75% → theory panel explains at least one progression.
