@@ -30,8 +30,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0022](0022-models-layer-not-pure.md) | Correction: `models/` was never meant to be I/O-free | Accepted |
 | [0023](0023-btc-model-wrapper.md) | `ChordModel` protocol, `BtcModel`'s `sys.path` integration, deferring the registry | Accepted |
 | [0024](0024-beat-tracking-librosa-not-madmom.md) | Beat tracking: librosa, not madmom - a documented investigation | Accepted |
+| [0025](0025-segment-design.md) | `segment()`: beat-alignment rule, and no `ChordEvent` for "no chord" | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0024 record
+the original roadmap, so that reasoning isn't lost to history. 0016–0025 record
 decisions made live during tasks 0.1–1.3, where implementation surfaced a choice the
 roadmap hadn't anticipated.

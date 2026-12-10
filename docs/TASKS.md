@@ -48,9 +48,13 @@ No features. This is what prevents later refactors.
   passed on a synthetic 24s C-major/A-minor tone (bass note + triad), dominant root
   per half matched. See [0022](decisions/0022-models-layer-not-pure.md) and
   [0023](decisions/0023-btc-model-wrapper.md).
-- [ ] **1.3** Beat tracking + `segment()` → `ChordEvent[]` (beat-aligned, sub-beat
+- [x] **1.3** Beat tracking + `segment()` → `ChordEvent[]` (beat-aligned, sub-beat
   passing chords flagged).
-  *Gate:* tests on synthetic sequences with a known passing chord. ⬜
+  *Gate:* tests on synthetic sequences with a known passing chord. ✅ — a synthetic
+  4-chord sequence over a 4-beat grid, with one chord starting mid-beat; segment()
+  flagged exactly that one as passing. Beat tracking is librosa-backed, not madmom
+  - see the investigation in [0024](decisions/0024-beat-tracking-librosa-not-madmom.md)
+  and the segmentation design in [0025](decisions/0025-segment-design.md).
 - [ ] **1.4** Simple/Detailed vocabulary reducer.
   *Gate:* table-driven tests (Cmaj9 → C, G7/B → G7 …). ⬜
 - [ ] **1.5** `mir_eval` harness + 10 annotated songs + `eval/baseline.json`.
