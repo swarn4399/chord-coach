@@ -1,0 +1,45 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# --- Node / web ---
+node_modules/
+web/dist/
+web/dist-ssr/
+web/.vite/
+*.tsbuildinfo
+logs/
+*.log
+*.local
+
+# --- Chord Coach: never commit audio ---
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.aac
+data/audio/
+
+# --- Local state ---
+*.db
+*.db-journal
+*.sqlite3
+.env
+.env.*
+!.env.example
+.cache/
+
+# --- Editors / OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

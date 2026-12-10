@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: make check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+
+      # Interpreter version comes from .python-version, so CI cannot drift from local.
+      - name: Install Python
+        run: uv python install
+
+      # --locked fails outright if uv.lock is stale, which is what makes the
+      # committed lockfile a reproducibility guarantee rather than a suggestion.
+      - name: Sync Python environment
+        run: uv sync --locked
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+        working-directory: web
+
+      - name: Run checks
+        run: make check
+
+      # Belt-and-suspenders: pre-commit hooks (gitleaks, the large-file guard, ...)
+      # are the enforcement point, but `git commit --no-verify` can bypass them
+      # locally. Re-running them here means a skipped hook still fails the build
+      # instead of silently landing on main.
+      - name: Run pre-commit hooks
+        run: uv run pre-commit run --all-files
