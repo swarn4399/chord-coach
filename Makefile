@@ -4,7 +4,7 @@
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
 # used anywhere.
 
-.PHONY: setup fmt lint types boundaries gen-types check-types-gen fetch-btc-assets fetch-eval-annotations eval eval-baseline test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries gen-types check-types-gen fetch-btc-assets fetch-chordino fetch-eval-annotations eval eval-baseline test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done. Delegates to a Python script rather
 # than listing the steps below as prerequisites: a composite target with prerequisites
@@ -51,16 +51,24 @@ check-types-gen:
 fetch-btc-assets:
 	uv run python scripts/fetch_btc_assets.py
 
+# Sonic Annotator for ChordinoModel (Windows). Chordino's plugin DLL comes from the Vamp
+# Plugin Pack installer - see ADR-0028.
+fetch-chordino:
+	uv run python scripts/fetch_chordino.py
+
 # Accuracy eval on the 10-song Isophonics set (ADR-0027). Needs the BTC checkpoint, the
 # annotations, and your own audio in eval/data/audio/ - see eval/songs.py.
+# `make eval MODEL=chordino` scores Chordino against its own baseline file.
+MODEL ?= btc
+
 fetch-eval-annotations:
 	uv run python -m eval.fetch
 
 eval:
-	uv run python -m eval.run
+	uv run python -m eval.run --model $(MODEL)
 
 eval-baseline:
-	uv run python -m eval.run --update-baseline
+	uv run python -m eval.run --model $(MODEL) --update-baseline
 
 test:
 	uv run pytest

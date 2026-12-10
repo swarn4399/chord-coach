@@ -16,7 +16,12 @@ EVAL_DIR: Final = Path(__file__).resolve().parent
 DATA_DIR: Final = EVAL_DIR / "data"
 AUDIO_DIR: Final = DATA_DIR / "audio"
 ANNOTATIONS_DIR: Final = DATA_DIR / "isophonics"
-BASELINE_PATH: Final = EVAL_DIR / "baseline.json"
+
+
+def baseline_path(model: str) -> Path:
+    """BTC's baseline is eval/baseline.json; every other model gets its own file."""
+    return EVAL_DIR / ("baseline.json" if model == "btc" else f"baseline-{model}.json")
+
 
 AUDIO_EXTENSIONS: Final = (".flac", ".wav", ".mp3", ".m4a")
 

@@ -1,8 +1,8 @@
 """`make eval` / `make eval-baseline`: score a model on the eval set (ADR-0027).
 
-`make eval` fails if any metric drops more than `TOLERANCE` below eval/baseline.json
-(CLAUDE.md's Testing rules: no silent accuracy regressions). `make eval-baseline`
-rewrites the baseline with the current scores.
+`make eval` fails if any metric drops more than `TOLERANCE` below the model's baseline
+(eval/baseline.json for BTC, eval/baseline-<model>.json otherwise; CLAUDE.md's Testing
+rules: no silent accuracy regressions). `make eval-baseline` rewrites it.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from eval.harness import (
     score_song,
     weighted_mean,
 )
-from eval.songs import AUDIO_DIR, BASELINE_PATH, SONGS
+from eval.songs import AUDIO_DIR, SONGS, baseline_path
 
 # 0.5 percentage points: room for float noise across machines, not for a real drop.
 TOLERANCE: Final = 0.005
@@ -49,8 +49,9 @@ def main() -> int:
 
     if args.update_baseline:
         baseline = {"model": args.model, "songs": [s.id for s in SONGS], "scores": scores}
-        BASELINE_PATH.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
-        print(f"Wrote {BASELINE_PATH.name}")
+        path = baseline_path(args.model)
+        path.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote {path.name}")
         return 0
     return _compare_to_baseline(args.model, scores)
 
@@ -70,13 +71,13 @@ def _score_all(model: ChordModel) -> Scores:
 
 
 def _print_report(scores: Scores) -> None:
-    print(f"\n{'metric':<10} {'score':>7} {'published':>10}")
+    print(f"\n{'metric':<10} {'score':>7} {'BTC paper':>10}")
     for metric in METRICS:
         print(f"{metric:<10} {scores[metric]:>7.3f} {PUBLISHED_BTC_LARGE_VOCAB[metric]:>10.3f}")
 
 
 def _compare_to_baseline(model: str, scores: Scores) -> int:
-    baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    baseline = json.loads(baseline_path(model).read_text(encoding="utf-8"))
     if baseline["model"] != model or baseline["songs"] != [s.id for s in SONGS]:
         print("Baseline was recorded for a different model or song set.", file=sys.stderr)
         return 1

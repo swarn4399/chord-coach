@@ -67,8 +67,11 @@ No features. This is what prevents later refactors.
   paper's (root 87.3 vs 83.5, majmin 87.7 vs 82.3, mirex 88.3 vs 80.8, sevenths 78.7
   vs 71.8). That's expected, since BTC most likely trained on these songs. A rerun of
   `make eval` against the baseline passes. See [0027](decisions/0027-eval-harness.md).
-- [ ] **1.6** Chordino baseline model.
-  *Gate:* scored by the same harness. ⬜
+- [x] **1.6** Chordino baseline model.
+  *Gate:* scored by the same harness. ✅ — `make eval MODEL=chordino`: root 81.2,
+  majmin 79.8, sevenths 58.0 (BTC: 87.3 / 87.7 / 78.7), recorded in
+  `eval/baseline-chordino.json`. Runs via Sonic Annotator plus the Vamp Plugin Pack's
+  Chordino (Windows). See [0028](decisions/0028-chordino-baseline.md).
 - [ ] **1.7** CLI `chord-coach analyze song.mp3`.
   *Gate:* 🎧 the user checks 2 songs by ear. ⬜
 

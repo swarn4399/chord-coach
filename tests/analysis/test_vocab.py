@@ -14,6 +14,10 @@ from engine.core.types import ChordEvent
         ("A:min", (9, "min")),
         ("F#:dom7", (6, "dom7")),
         ("B", (11, "maj")),
+        ("Bb:min7", (10, "min7")),  # Chordino spells Eb/Ab/Bb as flats
+        ("Eb", (3, "maj")),
+        ("Ab:maj7/3", (8, "maj7")),  # slash bass dropped
+        ("C/5", (0, "maj")),
     ],
 )
 def test_parse_chord_label(label: str, expected: tuple[int, str]) -> None:

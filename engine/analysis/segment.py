@@ -61,8 +61,9 @@ def _merge_runs(
         return []
 
     # A run ends where the next frame starts, so consecutive events meet exactly (adding
-    # the frame step instead drifts by float rounding and makes them overlap). Only the
-    # last run needs the frame step: spacing is uniform (one model run, fixed hop size).
+    # the frame step instead drifts by float rounding and makes them overlap). Frames
+    # needn't be evenly spaced (Chordino's are its change points, ADR-0028); only the
+    # last run borrows the first frame step as its length.
     frame_duration = frame_times[1] - frame_times[0] if len(frame_times) > 1 else 0.0
     end_times = [*frame_times[1:], frame_times[-1] + frame_duration]
 

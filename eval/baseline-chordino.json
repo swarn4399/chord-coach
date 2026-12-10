@@ -1,0 +1,24 @@
+{
+  "model": "chordino",
+  "songs": [
+    "i_saw_her_standing_there",
+    "a_hard_days_night",
+    "help",
+    "yesterday",
+    "michelle",
+    "in_my_life",
+    "here_there_and_everywhere",
+    "with_a_little_help_from_my_friends",
+    "something",
+    "let_it_be"
+  ],
+  "scores": {
+    "root": 0.8115211024552417,
+    "thirds": 0.7885788229592665,
+    "triads": 0.7775196158826216,
+    "sevenths": 0.5804102152429044,
+    "tetrads": 0.5553865821427783,
+    "majmin": 0.7984430490789197,
+    "mirex": 0.8207554447018074
+  }
+}

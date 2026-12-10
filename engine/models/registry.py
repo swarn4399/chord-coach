@@ -2,8 +2,8 @@
 
 Code outside `engine/models/` (the eval harness, later the CLI and server) gets a model
 by name through `load_model` and only ever sees the `ChordModel` protocol, per CLAUDE.md's
-architecture rules. Built in task 1.5 with BTC as the only entry; Chordino joins in 1.6
-(ADR-0027, which reverses ADR-0023's deferral).
+architecture rules. Built in task 1.5 (ADR-0027, reversing ADR-0023's deferral); Chordino
+joined in task 1.6 (ADR-0028).
 """
 
 from __future__ import annotations
@@ -13,9 +13,11 @@ from typing import Final
 
 from engine.models.base import ChordModel
 from engine.models.btc import BtcModel
+from engine.models.chordino import ChordinoModel
 
 _FACTORIES: Final[dict[str, Callable[[], ChordModel]]] = {
     BtcModel.name: BtcModel,
+    ChordinoModel.name: ChordinoModel,
 }
 
 MODEL_NAMES: Final[tuple[str, ...]] = tuple(_FACTORIES)

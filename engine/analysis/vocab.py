@@ -34,6 +34,9 @@ _ROOT_PITCH_CLASS: dict[str, int] = {
 
 _ROOT_NAME: dict[int, str] = {pitch_class: name for name, pitch_class in _ROOT_PITCH_CLASS.items()}
 
+# Chordino spells these three roots as flats (nnls-chroma's chromamethods.cpp notenames).
+_FLAT_ROOT_PITCH_CLASS: dict[str, int] = {"Eb": 3, "Ab": 8, "Bb": 10}
+
 # Labels meaning "no chord" (silence) or "unclassifiable" in BTC's large vocabulary.
 NO_CHORD_LABELS = frozenset({"N", "X"})
 
@@ -43,12 +46,18 @@ def parse_chord_label(label: str) -> tuple[int, str] | None:
 
     Returns `(root_pitch_class, quality)`, or `None` for `NO_CHORD_LABELS` - callers
     (`segment()`) treat `None` as "no `ChordEvent` for this stretch", not an error.
+    A slash bass ("Eb:min7/b3") is dropped: no model output carries a bass yet
+    (ADR-0028).
     """
     if label in NO_CHORD_LABELS:
         return None
-    root_name, _, quality = label.partition(":")
+    chord, _, _bass = label.partition("/")
+    root_name, _, quality = chord.partition(":")
     quality = quality or "maj"
-    return _ROOT_PITCH_CLASS[root_name], quality
+    root = _ROOT_PITCH_CLASS.get(root_name)
+    if root is None:
+        root = _FLAT_ROOT_PITCH_CLASS[root_name]
+    return root, quality
 
 
 def to_harte_label(event: ChordEvent) -> str:

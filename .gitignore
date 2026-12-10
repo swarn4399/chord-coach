@@ -36,6 +36,8 @@ eval/data/
 *.pth
 *.pth.tar
 vendor/*/assets/
+# Sonic Annotator binary build for ChordinoModel, fetched by `make fetch-chordino`.
+vendor/sonic-annotator/
 
 # --- Local state ---
 *.db
