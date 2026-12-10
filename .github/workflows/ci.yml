@@ -41,6 +41,17 @@ jobs:
         run: npm ci
         working-directory: web
 
+      # Keyed on the fetch script, not a version number: the URLs it downloads only
+      # change if that script changes, so this cache is valid until it does.
+      - name: Cache BTC model weights and demo audio
+        uses: actions/cache@v6
+        with:
+          path: vendor/btc/assets
+          key: btc-assets-${{ hashFiles('scripts/fetch_btc_assets.py') }}
+
+      - name: Fetch BTC assets
+        run: make fetch-btc-assets
+
       - name: Run checks
         run: make check
 

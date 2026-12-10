@@ -27,8 +27,10 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0019](0019-pstack-review.md) | pstack-claude reviewed; `architect` and `deslop` adopted, adapted | Accepted |
 | [0020](0020-core-contract-types.md) | Core contract types and the Python-to-TS generation pipeline | Accepted |
 | [0021](0021-vendor-btc.md) | Vendoring BTC: location, weight fetching, and patch scope | Accepted |
+| [0022](0022-models-layer-not-pure.md) | Correction: `models/` was never meant to be I/O-free | Accepted |
+| [0023](0023-btc-model-wrapper.md) | `ChordModel` protocol, `BtcModel`'s `sys.path` integration, deferring the registry | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0021 record
-decisions made live during tasks 0.1–1.1, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0023 record
+decisions made live during tasks 0.1–1.2, where implementation surfaced a choice the
 roadmap hadn't anticipated.

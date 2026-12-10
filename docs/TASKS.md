@@ -43,8 +43,11 @@ No features. This is what prevents later refactors.
   exactly, chords are musically coherent (257s, B major/F#7, correct `N` silence at
   both ends). See [`vendor/btc/VENDORED.md`](../vendor/btc/VENDORED.md) and
   [0021](decisions/0021-vendor-btc.md).
-- [ ] **1.2** `BtcModel(ChordModel)` returns `FrameProbs`.
-  *Gate:* unit test on a synthetic C-major/A-minor tone file → correct roots. ⬜
+- [x] **1.2** `BtcModel(ChordModel)` returns `FrameProbs`.
+  *Gate:* unit test on a synthetic C-major/A-minor tone file → correct roots. ✅ —
+  passed on a synthetic 24s C-major/A-minor tone (bass note + triad), dominant root
+  per half matched. See [0022](decisions/0022-models-layer-not-pure.md) and
+  [0023](decisions/0023-btc-model-wrapper.md).
 - [ ] **1.3** Beat tracking + `segment()` → `ChordEvent[]` (beat-aligned, sub-beat
   passing chords flagged).
   *Gate:* tests on synthetic sequences with a known passing chord. ⬜

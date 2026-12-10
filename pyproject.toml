@@ -67,6 +67,13 @@ files = ["engine", "tests"]
 strict = true
 warn_unreachable = true
 
+# vendor/btc/ isn't an importable package (see engine/models/btc.py's docstring and
+# ADR-0023) - mypy has no way to resolve these module names regardless of our own
+# runtime sys.path trick, so they're untyped (Any) rather than a hard import error.
+[[tool.mypy.overrides]]
+module = ["btc_model", "utils.hparams", "utils.mir_eval_modules"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers --strict-config"
