@@ -66,3 +66,24 @@ Implementation choices that follow from those:
 - **The baseline is a regression check, not a measure of generalisation.** Unseen
   material comes later: the user's corrections (task 4.6).
 - `to_harte_label` writes no bass note, because no model sets `bass_pitch_class` yet.
+
+## Result
+
+The first baseline (2026-12-10), duration-weighted over the 10 songs, against BTC's
+published large-vocabulary scores:
+
+| Metric | Baseline | Paper |
+|---|---|---|
+| root | 87.3 | 83.5 |
+| thirds | 86.3 | 80.8 |
+| triads | 85.5 | 75.9 |
+| sevenths | 78.7 | 71.8 |
+| tetrads | 75.7 | 65.5 |
+| majmin | 87.7 | 82.3 |
+| mirex | 88.3 | 80.8 |
+
+Every metric is above the paper's, consistent with the training overlap above. The
+weakest song on sevenths is *Here, There and Everywhere* (58.1).
+
+The first run surfaced a real bug: `segment()` events overlapped their neighbours by
+float rounding, which `mir_eval` rejects. Fixed with a failing test first in `ac0cefd`.

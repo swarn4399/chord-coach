@@ -1,0 +1,24 @@
+{
+  "model": "btc",
+  "songs": [
+    "i_saw_her_standing_there",
+    "a_hard_days_night",
+    "help",
+    "yesterday",
+    "michelle",
+    "in_my_life",
+    "here_there_and_everywhere",
+    "with_a_little_help_from_my_friends",
+    "something",
+    "let_it_be"
+  ],
+  "scores": {
+    "root": 0.872632754238549,
+    "thirds": 0.8627841510336675,
+    "triads": 0.8554191122524594,
+    "sevenths": 0.7865773935627579,
+    "tetrads": 0.756763410504934,
+    "majmin": 0.8765858862879639,
+    "mirex": 0.8827277261978833
+  }
+}

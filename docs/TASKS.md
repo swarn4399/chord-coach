@@ -61,11 +61,12 @@ No features. This is what prevents later refactors.
   passing chords and merges identical neighbours. The gate's original `Cmaj9 → C` was
   superseded by the user's "keep all 7ths" decision. See
   [0026](decisions/0026-simple-vocabulary-reducer.md).
-- [ ] **1.5** `mir_eval` harness + 10 annotated songs + `eval/baseline.json`.
+- [x] **1.5** `mir_eval` harness + 10 annotated songs + `eval/baseline.json`.
   *Gate:* scores within a reasonable range of BTC's published numbers (no metric more
-  than 5 points below the paper's). Baseline committed. 🔜 — harness, registry and annotation fetch built
-  ([0027](decisions/0027-eval-harness.md)); waiting on audio for the 10 songs in
-  `eval/songs.py` before the baseline can be recorded.
+  than 5 points below the paper's). Baseline committed. ✅ — every metric is above the
+  paper's (root 87.3 vs 83.5, majmin 87.7 vs 82.3, mirex 88.3 vs 80.8, sevenths 78.7
+  vs 71.8). That's expected, since BTC most likely trained on these songs. A rerun of
+  `make eval` against the baseline passes. See [0027](decisions/0027-eval-harness.md).
 - [ ] **1.6** Chordino baseline model.
   *Gate:* scored by the same harness. ⬜
 - [ ] **1.7** CLI `chord-coach analyze song.mp3`.
