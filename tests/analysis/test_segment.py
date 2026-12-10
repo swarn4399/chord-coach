@@ -89,3 +89,21 @@ def test_segment_averages_confidence_across_a_run() -> None:
 
     assert len(events) == 1
     assert events[0].confidence == pytest.approx(0.8)
+
+
+def test_consecutive_events_meet_exactly_with_a_non_round_frame_step() -> None:
+    # BTC's frame step is 10/108 s, which floats can't represent exactly; an event's end
+    # must still equal the next event's start, or mir_eval rejects the overlap.
+    step = 10 / 108
+    # 124 * step + step != 125 * step in floats: the boundary seen on a real song.
+    labels = ["C:maj"] * 125 + ["F:maj"] * 10
+    frame_probs = FrameProbs(
+        model_name="synthetic",
+        frame_times=tuple(i * step for i in range(len(labels))),
+        vocabulary=VOCAB,
+        probabilities=tuple(_one_hot(label) for label in labels),
+    )
+
+    events = segment(frame_probs, beat_times=())
+
+    assert [e.end_time for e in events[:-1]] == [e.start_time for e in events[1:]]

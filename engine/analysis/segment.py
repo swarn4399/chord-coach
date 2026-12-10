@@ -60,10 +60,11 @@ def _merge_runs(
     if not frame_times:
         return []
 
-    # Frame spacing is uniform (FrameProbs.frame_times comes from one model run at a
-    # fixed hop size) - used to give the final frame of a run an end time, since
-    # frame_times only records starts.
+    # A run ends where the next frame starts, so consecutive events meet exactly (adding
+    # the frame step instead drifts by float rounding and makes them overlap). Only the
+    # last run needs the frame step: spacing is uniform (one model run, fixed hop size).
     frame_duration = frame_times[1] - frame_times[0] if len(frame_times) > 1 else 0.0
+    end_times = [*frame_times[1:], frame_times[-1] + frame_duration]
 
     runs: list[tuple[float, float, str, float]] = []
     run_start = 0
@@ -74,7 +75,7 @@ def _merge_runs(
             runs.append(
                 (
                     frame_times[run_start],
-                    frame_times[i - 1] + frame_duration,
+                    end_times[i - 1],
                     label,
                     sum(confidences) / len(confidences),
                 )

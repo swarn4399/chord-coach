@@ -9,7 +9,6 @@ chords, and merges neighbours that become identical.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Sequence
 from typing import Final
 
@@ -93,10 +92,6 @@ SIMPLE_QUALITY: Final[dict[str, str]] = {
 
 QUALITIES: Final[frozenset[str]] = frozenset(SIMPLE_QUALITY)
 
-# Events come from one model run's frame grid, so "touching" ends/starts agree up to
-# float rounding in segment()'s end-time arithmetic, not exactly.
-_CONTIGUOUS_TOLERANCE_S = 1e-6
-
 
 def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:
     """The Simple view of a time-ordered `ChordEvent` sequence.
@@ -124,7 +119,7 @@ def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:
 
 
 def _touches(earlier: ChordEvent, later: ChordEvent) -> bool:
-    return math.isclose(earlier.end_time, later.start_time, abs_tol=_CONTIGUOUS_TOLERANCE_S)
+    return earlier.end_time == later.start_time  # segment() makes touching events meet exactly
 
 
 def _same_chord(a: ChordEvent, b: ChordEvent) -> bool:
