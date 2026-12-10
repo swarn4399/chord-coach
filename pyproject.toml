@@ -1,0 +1,59 @@
+[project]
+name = "chord-coach"
+description = "Learn songs by ear: listen to a song and build a play-along chord chart."
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dynamic = ["version"]
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "engine/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["engine"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.14",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "ANN", # flake8-annotations: everything is typed
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "PTH", # flake8-use-pathlib
+    "RET", # flake8-return
+    "RUF",
+    "SIM", # flake8-simplify
+    "TID", # flake8-tidy-imports: no relative imports across layers
+    "UP",  # pyupgrade
+    "W",   # pycodestyle warnings
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+python_version = "3.11"
+files = ["engine", "tests"]
+strict = true
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers --strict-config"
