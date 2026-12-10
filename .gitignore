@@ -27,6 +27,8 @@ logs/
 *.ogg
 *.aac
 data/audio/
+# Eval annotations (fetched, no licence to redistribute) and your own song audio.
+eval/data/
 
 # --- Vendored model weights and demo assets, fetched on demand (never committed:
 # too large for the pre-commit large-file guard, and *.mp3 above already covers audio) ---

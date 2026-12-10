@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from engine.analysis.vocab import QUALITIES, parse_chord_label, simplify
+from engine.analysis.vocab import QUALITIES, parse_chord_label, simplify, to_harte_label
 from engine.core.types import ChordEvent
 
 
@@ -23,6 +23,14 @@ def test_parse_chord_label(label: str, expected: tuple[int, str]) -> None:
 @pytest.mark.parametrize("label", ["N", "X"])
 def test_parse_chord_label_no_chord(label: str) -> None:
     assert parse_chord_label(label) is None
+
+
+@pytest.mark.parametrize(
+    ("root", "quality", "expected"),
+    [(0, "maj", "C:maj"), (1, "maj7", "C#:maj7"), (9, "min", "A:min"), (7, "7", "G:7")],
+)
+def test_to_harte_label(root: int, quality: str, expected: str) -> None:
+    assert to_harte_label(_event(0.0, 1.0, root, quality)) == expected
 
 
 # Task 1.4's gate: the Simple view keeps triads and 7ths (ADR-0005, ADR-0026).

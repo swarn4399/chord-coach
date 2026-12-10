@@ -1,9 +1,10 @@
 """Chord vocabulary: label parsing, the controlled quality taxonomy, and the Simple view.
 
 `parse_chord_label` turns a model's label string into `ChordEvent`'s pitch-class fields
-(task 1.3). `simplify` is the Simple/Detailed reducer (task 1.4, ADR-0005, ADR-0026):
-Detailed is the full `ChordEvent` sequence as segmented; Simple keeps triads and 7ths
-only, drops passing chords, and merges neighbours that become identical.
+(task 1.3), and `to_harte_label` turns them back for scoring (task 1.5). `simplify` is
+the Simple/Detailed reducer (task 1.4, ADR-0005, ADR-0026): Detailed is the full
+`ChordEvent` sequence as segmented; Simple keeps triads and 7ths only, drops passing
+chords, and merges neighbours that become identical.
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ _ROOT_PITCH_CLASS: dict[str, int] = {
     "B": 11,
 }
 
+_ROOT_NAME: dict[int, str] = {pitch_class: name for name, pitch_class in _ROOT_PITCH_CLASS.items()}
+
 # Labels meaning "no chord" (silence) or "unclassifiable" in BTC's large vocabulary.
 NO_CHORD_LABELS = frozenset({"N", "X"})
 
@@ -47,6 +50,15 @@ def parse_chord_label(label: str) -> tuple[int, str] | None:
     root_name, _, quality = label.partition(":")
     quality = quality or "maj"
     return _ROOT_PITCH_CLASS[root_name], quality
+
+
+def to_harte_label(event: ChordEvent) -> str:
+    """The Harte-syntax label for an event's root and quality, e.g. "C#:maj7".
+
+    The inverse of `parse_chord_label` for the eval harness (task 1.5). Bass notes are
+    not written: no model sets `bass_pitch_class` yet (ADR-0027).
+    """
+    return f"{_ROOT_NAME[event.root_pitch_class]}:{event.quality}"
 
 
 # Every quality a `ChordEvent` may carry, mapped to its Simple-view reduction. BTC's

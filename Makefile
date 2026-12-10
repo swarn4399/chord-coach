@@ -4,7 +4,7 @@
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
 # used anywhere.
 
-.PHONY: setup fmt lint types boundaries gen-types check-types-gen fetch-btc-assets test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries gen-types check-types-gen fetch-btc-assets fetch-eval-annotations eval eval-baseline test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done. Delegates to a Python script rather
 # than listing the steps below as prerequisites: a composite target with prerequisites
@@ -50,6 +50,17 @@ check-types-gen:
 # into vendor/btc/assets/ (gitignored - see vendor/btc/VENDORED.md for why).
 fetch-btc-assets:
 	uv run python scripts/fetch_btc_assets.py
+
+# Accuracy eval on the 10-song Isophonics set (ADR-0027). Needs the BTC checkpoint, the
+# annotations, and your own audio in eval/data/audio/ - see eval/songs.py.
+fetch-eval-annotations:
+	uv run python -m eval.fetch
+
+eval:
+	uv run python -m eval.run
+
+eval-baseline:
+	uv run python -m eval.run --update-baseline
 
 test:
 	uv run pytest

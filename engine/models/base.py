@@ -1,9 +1,9 @@
 """The `ChordModel` protocol: audio file in, per-frame chord probabilities out.
 
 Every chord recognition backend (`btc.py`, later `chordino.py`) implements this.
-Nothing outside `engine/models/` should import a concrete model directly - go through
-this protocol (and, once more than one model exists, the registry) instead, per
-CLAUDE.md's architecture rules.
+Nothing outside `engine/models/` should import a concrete model directly - get one by
+name from `registry.load_model` and use it through this protocol, per CLAUDE.md's
+architecture rules.
 """
 
 from __future__ import annotations
