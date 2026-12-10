@@ -20,8 +20,12 @@ engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.lib
 - `core` is the only layer every other layer may depend on. It imports nothing else
   from `engine`.
 - `analysis`, `theory` and `models` are independent siblings: none of the three may
-  import either of the others. Each depends only on `core`'s types. All three are pure
-  — no I/O, no database, no network.
+  import either of the others. Each depends only on `core`'s types. `analysis` and
+  `theory` are pure — no I/O, no database, no network. `models` is the one exception:
+  a `ChordModel` implementation inherently reads a checkpoint file and the audio it's
+  given, so "no I/O" was never a real constraint on this layer (see ADR-0022) — it
+  still may not touch the database (that's `library`'s job alone) or make network
+  calls.
 - `library` is the **only** layer allowed to touch the database. Nothing outside
   `engine/library/repo.py` opens a DB connection.
 - `models` exposes chord recognition only through the `ChordModel` protocol
