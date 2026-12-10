@@ -1,6 +1,6 @@
 # 0025. `segment()`: beat-alignment rule, and no `ChordEvent` for "no chord"
 
-**Status:** Accepted
+**Status:** Accepted; the passing rule is superseded by [0030](0030-passing-means-shorter-than-a-beat.md)
 **Date:** 2026-12-09
 
 ## Context

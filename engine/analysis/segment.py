@@ -1,28 +1,24 @@
 """Pure segmentation: `FrameProbs` + beat times -> `ChordEvent` sequence.
 
-A `ChordEvent` is "stable" if its start aligns with a beat (within tolerance), or
-"passing" if it starts strictly between two beats - a sub-beat chord change (ADR-0006,
-ADR-0025). Frames whose best label is "no chord"/"unclassifiable" (vocab.NO_CHORD_LABELS)
-produce no `ChordEvent` at all: a gap in the sequence means silence or an unclassifiable
-stretch, not an error - see ADR-0025.
+A `ChordEvent` is "passing" if it lasts less than one beat - a brief chord between two
+main ones (ADR-0006; ADR-0030 replaced ADR-0025's start-on-the-beat rule). Frames whose
+best label is "no chord"/"unclassifiable" (vocab.NO_CHORD_LABELS) produce no `ChordEvent`
+at all: a gap in the sequence means silence or an unclassifiable stretch, not an error -
+see ADR-0025.
 """
 
 from __future__ import annotations
 
+import itertools
+import statistics
 from collections.abc import Sequence
 
 from engine.analysis.vocab import parse_chord_label
 from engine.core.types import ChordEvent, FrameProbs
 
-DEFAULT_BEAT_ALIGNMENT_TOLERANCE_S = 0.05
 
-
-def segment(
-    frame_probs: FrameProbs,
-    beat_times: Sequence[float],
-    *,
-    beat_alignment_tolerance_s: float = DEFAULT_BEAT_ALIGNMENT_TOLERANCE_S,
-) -> tuple[ChordEvent, ...]:
+def segment(frame_probs: FrameProbs, beat_times: Sequence[float]) -> tuple[ChordEvent, ...]:
+    beat_period = _beat_period(beat_times)
     labeled_frames = _best_label_per_frame(frame_probs)
     runs = _merge_runs(frame_probs.frame_times, labeled_frames)
 
@@ -38,7 +34,7 @@ def segment(
                 end_time=end,
                 root_pitch_class=root_pitch_class,
                 quality=quality,
-                is_passing=not _starts_on_beat(start, beat_times, beat_alignment_tolerance_s),
+                is_passing=beat_period is not None and end - start < beat_period,
                 confidence=confidence,
             )
         )
@@ -85,9 +81,12 @@ def _merge_runs(
     return runs
 
 
-def _starts_on_beat(start_time: float, beat_times: Sequence[float], tolerance_s: float) -> bool:
-    if not beat_times:
-        return True  # no beat grid to compare against - don't flag anything as passing
-    if start_time <= beat_times[0] + tolerance_s:
-        return True  # before/at the first tracked beat: not a mid-beat deviation
-    return any(abs(start_time - beat) <= tolerance_s for beat in beat_times)
+def _beat_period(beat_times: Sequence[float]) -> float | None:
+    """The median gap between tracked beats, or None with fewer than two beats.
+
+    The median, not the mean, so a few missed or extra beats don't move it. Without a
+    period nothing is flagged as passing.
+    """
+    if len(beat_times) < 2:
+        return None
+    return statistics.median(later - earlier for earlier, later in itertools.pairwise(beat_times))

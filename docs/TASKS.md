@@ -54,7 +54,9 @@ No features. This is what prevents later refactors.
   4-chord sequence over a 4-beat grid, with one chord starting mid-beat; segment()
   flagged exactly that one as passing. Beat tracking is librosa-backed, not madmom
   - see the investigation in [0024](decisions/0024-beat-tracking-librosa-not-madmom.md)
-  and the segmentation design in [0025](decisions/0025-segment-design.md).
+  and the segmentation design in [0025](decisions/0025-segment-design.md). Its
+  start-on-the-beat passing rule failed on real songs in 1.7 and was replaced by
+  "shorter than one beat" ([0030](decisions/0030-passing-means-shorter-than-a-beat.md)).
 - [x] **1.4** Simple/Detailed vocabulary reducer.
   *Gate:* table-driven tests (Cmaj9 → Cmaj7, G7/B → G7 …). ✅ — `vocab.simplify()`:
   Simple keeps all 7ths, reduces 6ths/9ths/11ths/13ths, clears slash bass, drops
