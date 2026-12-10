@@ -1,7 +1,8 @@
 """Chord vocabulary: label parsing, the controlled quality taxonomy, and the Simple view.
 
 `parse_chord_label` turns a model's label string into `ChordEvent`'s pitch-class fields
-(task 1.3), and `to_harte_label` turns them back for scoring (task 1.5). `simplify` is
+(task 1.3); `to_harte_label` turns them back for scoring (task 1.5) and `chord_symbol`
+writes them for players (task 1.7). `simplify` is
 the Simple/Detailed reducer (task 1.4, ADR-0005, ADR-0026): Detailed is the full
 `ChordEvent` sequence as segmented; Simple keeps triads and 7ths only, drops passing
 chords, and merges neighbours that become identical.
@@ -100,6 +101,41 @@ SIMPLE_QUALITY: Final[dict[str, str]] = {
 }
 
 QUALITIES: Final[frozenset[str]] = frozenset(SIMPLE_QUALITY)
+
+# How each quality is written in a chord symbol for players ("Am7", "Bm7b5"), task 1.7.
+_SYMBOL_SUFFIX: Final[dict[str, str]] = {
+    "maj": "",
+    "min": "m",
+    "dim": "dim",
+    "aug": "aug",
+    "sus2": "sus2",
+    "sus4": "sus4",
+    "maj6": "6",
+    "min6": "m6",
+    "7": "7",
+    "maj7": "maj7",
+    "min7": "m7",
+    "minmaj7": "m(maj7)",
+    "dim7": "dim7",
+    "hdim7": "m7b5",
+    "9": "9",
+    "maj9": "maj9",
+    "min9": "m9",
+    "11": "11",
+    "min11": "m11",
+    "13": "13",
+    "maj13": "maj13",
+    "min13": "m13",
+}
+
+
+def chord_symbol(event: ChordEvent) -> str:
+    """A player-facing chord symbol such as "Am7" or "F#".
+
+    Roots are always spelled with sharps; key-aware spelling (Db vs C#) is the theory
+    layer's job (Slice 5).
+    """
+    return _ROOT_NAME[event.root_pitch_class] + _SYMBOL_SUFFIX[event.quality]
 
 
 def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:

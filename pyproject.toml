@@ -15,6 +15,9 @@ dependencies = [
     "torch>=2.15.0",
 ]
 
+[project.scripts]
+chord-coach = "engine.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -89,6 +92,7 @@ addopts = "-q --strict-markers --strict-config"
 root_package = "engine"
 
 # The layer rule from docs/architecture (§5): core <- analysis/theory/models <- library <- server.
+# `cli` is a second top-level adapter beside `server` (ADR-0029).
 # Listed highest-to-lowest dependency: a layer may import anything below it, never above.
 # `analysis | theory | models` are independent siblings - none of the three may import either
 # of the others, since each depends only on core's shared types.
@@ -97,7 +101,7 @@ name = "Layered architecture"
 type = "layers"
 containers = ["engine"]
 layers = [
-    "server",
+    "server | cli",
     "library",
     "analysis | theory | models",
     "core",

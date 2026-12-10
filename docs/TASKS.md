@@ -75,7 +75,8 @@ No features. This is what prevents later refactors.
   `eval/baseline-chordino.json`. Runs via Sonic Annotator plus the Vamp Plugin Pack's
   Chordino (Windows). See [0028](decisions/0028-chordino-baseline.md).
 - [ ] **1.7** CLI `chord-coach analyze song.mp3`.
-  *Gate:* 🎧 the user checks 2 songs by ear. ⬜
+  *Gate:* 🎧 the user checks 2 songs by ear. 🔜 — CLI built
+  ([0029](decisions/0029-cli-adapter-layer.md)); waiting on the listening check.
 
 ## Slice 2: Web player
 
