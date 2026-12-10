@@ -19,12 +19,15 @@ No features. This is what prevents later refactors.
   *Gate:* a deliberate boundary violation fails `make check`. ✅ — verified by hand
   (`engine.core` importing `engine.server` failed the `boundaries` target with the
   exact violating line named, then reverted). See [0018](decisions/0018-engine-package-layout.md).
-- [ ] **0.3** ADR template + seed ADRs 0001–0015, TASKS.md.
-  *Gate:* index lists all ADRs. 🔜 — this task.
-- [ ] **0.4** Hooks (decision + progress) with tests. Review pstack-claude and adopt
+- [x] **0.3** ADR template + seed ADRs 0001–0015, TASKS.md.
+  *Gate:* index lists all ADRs. ✅ — [CI run](https://github.com/swarn4399/chord-coach/actions/runs/48448917984),
+  see [decisions/README.md](decisions/README.md).
+- [x] **0.4** Hooks (decision + progress) with tests. Review pstack-claude and adopt
   selected skills.
   *Gate:* hook tests pass, and a dry-run session produces a progress file and an ADR
-  reminder. ⬜
+  reminder. ✅ — 17 tests in `tests/hooks/`; dry run against this repo produced
+  `docs/progress/2026-12-09.md` and the exact ADR-reminder JSON. See
+  [0019](decisions/0019-pstack-review.md).
 - [ ] **0.5** `core/types.py` contracts (§5) + JSON schema export to TS types.
   *Gate:* round-trip test (Python → JSON → TS type-check). ⬜
 

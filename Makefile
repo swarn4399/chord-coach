@@ -2,13 +2,18 @@
 #
 # Every recipe line is a SINGLE command invocation: GNU Make on Windows runs recipes
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
-# used anywhere. Composite targets (`check`) carry no recipe at all and order their work
-# through prerequisites, which behaves identically on both platforms.
+# used anywhere.
 
 .PHONY: setup fmt lint types boundaries test web-lint web-types web-test check clean
 
-# The gate every task must pass before it is done.
-check: lint types boundaries test web-lint web-types web-test
+# The gate every task must pass before it is done. Delegates to a Python script rather
+# than listing the steps below as prerequisites: a composite target with prerequisites
+# only (no recipe of its own) aborts on the first failure before any recipe line could
+# run, so there's no way for it to record a result either way for the progress-log hook.
+# scripts/record_check.py runs the same steps itself and always writes
+# .cache/last_check.json, then exits non-zero if (and only if) a step actually failed.
+check:
+	uv run python scripts/record_check.py
 
 setup:
 	uv sync --locked
