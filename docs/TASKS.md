@@ -55,8 +55,12 @@ No features. This is what prevents later refactors.
   flagged exactly that one as passing. Beat tracking is librosa-backed, not madmom
   - see the investigation in [0024](decisions/0024-beat-tracking-librosa-not-madmom.md)
   and the segmentation design in [0025](decisions/0025-segment-design.md).
-- [ ] **1.4** Simple/Detailed vocabulary reducer.
-  *Gate:* table-driven tests (Cmaj9 → C, G7/B → G7 …). ⬜
+- [x] **1.4** Simple/Detailed vocabulary reducer.
+  *Gate:* table-driven tests (Cmaj9 → Cmaj7, G7/B → G7 …). ✅ — `vocab.simplify()`:
+  Simple keeps all 7ths, reduces 6ths/9ths/11ths/13ths, clears slash bass, drops
+  passing chords and merges identical neighbours. The gate's original `Cmaj9 → C` was
+  superseded by the user's "keep all 7ths" decision. See
+  [0026](decisions/0026-simple-vocabulary-reducer.md).
 - [ ] **1.5** `mir_eval` harness + 10 annotated songs + `eval/baseline.json`.
   *Gate:* scores within a reasonable range of BTC's published numbers. Baseline
   committed. ⬜

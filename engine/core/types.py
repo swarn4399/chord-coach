@@ -92,8 +92,9 @@ class ChordEvent(ContractModel):
     start_time: float = Field(ge=0)
     end_time: float = Field(gt=0)
     root_pitch_class: int = Field(ge=0, le=11)
-    # Free-form for now: task 1.4 is where the controlled BTC-vocabulary taxonomy for
-    # this field gets defined. Kept lowercase to avoid "Maj7"/"maj7" duplicates.
+    # The controlled taxonomy is analysis/vocab.py's QUALITIES (ADR-0026); typed as str
+    # here so it can grow without a contract change. Kept lowercase to avoid
+    # "Maj7"/"maj7" duplicates.
     quality: str = Field(min_length=1)
     bass_pitch_class: int | None = Field(default=None, ge=0, le=11)
     is_passing: bool = False

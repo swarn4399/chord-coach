@@ -1,12 +1,18 @@
-"""Chord label string <-> structured fields.
+"""Chord vocabulary: label parsing, the controlled quality taxonomy, and the Simple view.
 
-Only `parse_chord_label` exists yet - the piece `segment()` (task 1.3) needs to turn
-a model's label string into `ChordEvent`'s pitch-class fields. The Simple/Detailed
-vocabulary reducer (task 1.4, e.g. Cmaj9 -> C) is a separate, later addition to this
-same module, not built ahead of need here.
+`parse_chord_label` turns a model's label string into `ChordEvent`'s pitch-class fields
+(task 1.3). `simplify` is the Simple/Detailed reducer (task 1.4, ADR-0005, ADR-0026):
+Detailed is the full `ChordEvent` sequence as segmented; Simple keeps triads and 7ths
+only, drops passing chords, and merges neighbours that become identical.
 """
 
 from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from typing import Final
+
+from engine.core.types import ChordEvent
 
 # Matches BTC's root naming (utils/mir_eval_modules.py's root_list in vendor/btc/) -
 # 0=C through 11=B, the same convention core/types.py's ChordEvent.root_pitch_class
@@ -41,3 +47,84 @@ def parse_chord_label(label: str) -> tuple[int, str] | None:
     root_name, _, quality = label.partition(":")
     quality = quality or "maj"
     return _ROOT_PITCH_CLASS[root_name], quality
+
+
+# Every quality a `ChordEvent` may carry, mapped to its Simple-view reduction. BTC's
+# large vocabulary emits exactly the first 14 (utils/mir_eval_modules.py's quality_list
+# in vendor/btc/); the 9th/11th/13th rows are Harte shorthands that other label sources
+# (Chordino, eval annotations) produce. Simple = triads and 7ths (ADR-0005): an added 6th
+# reduces to its triad, an extension reduces to the 7th chord underneath it.
+SIMPLE_QUALITY: Final[dict[str, str]] = {
+    "maj": "maj",
+    "min": "min",
+    "dim": "dim",
+    "aug": "aug",
+    "sus2": "sus2",
+    "sus4": "sus4",
+    "maj6": "maj",
+    "min6": "min",
+    "7": "7",
+    "maj7": "maj7",
+    "min7": "min7",
+    "minmaj7": "minmaj7",
+    "dim7": "dim7",
+    "hdim7": "hdim7",
+    "9": "7",
+    "maj9": "maj7",
+    "min9": "min7",
+    "11": "7",
+    "min11": "min7",
+    "13": "7",
+    "maj13": "maj7",
+    "min13": "min7",
+}
+
+QUALITIES: Final[frozenset[str]] = frozenset(SIMPLE_QUALITY)
+
+# Events come from one model run's frame grid, so "touching" ends/starts agree up to
+# float rounding in segment()'s end-time arithmetic, not exactly.
+_CONTIGUOUS_TOLERANCE_S = 1e-6
+
+
+def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:
+    """The Simple view of a time-ordered `ChordEvent` sequence.
+
+    Passing chords are dropped; the chord before one stretches over it if the two touch.
+    Every remaining event's quality is reduced via `SIMPLE_QUALITY` and its bass (slash)
+    note is cleared. Touching events that end up the same chord merge into one, with a
+    duration-weighted mean confidence.
+    """
+    simple: list[ChordEvent] = []
+    for event in events:
+        touching = simple[-1] if simple and _touches(simple[-1], event) else None
+        if event.is_passing:
+            if touching is not None:
+                simple[-1] = touching.model_copy(update={"end_time": event.end_time})
+            continue
+        reduced = event.model_copy(
+            update={"quality": SIMPLE_QUALITY[event.quality], "bass_pitch_class": None}
+        )
+        if touching is not None and _same_chord(touching, reduced):
+            simple[-1] = _merge(touching, reduced)
+        else:
+            simple.append(reduced)
+    return tuple(simple)
+
+
+def _touches(earlier: ChordEvent, later: ChordEvent) -> bool:
+    return math.isclose(earlier.end_time, later.start_time, abs_tol=_CONTIGUOUS_TOLERANCE_S)
+
+
+def _same_chord(a: ChordEvent, b: ChordEvent) -> bool:
+    return a.root_pitch_class == b.root_pitch_class and a.quality == b.quality
+
+
+def _merge(earlier: ChordEvent, later: ChordEvent) -> ChordEvent:
+    confidence = None
+    if earlier.confidence is not None and later.confidence is not None:
+        earlier_s = earlier.end_time - earlier.start_time
+        later_s = later.end_time - later.start_time
+        confidence = (earlier.confidence * earlier_s + later.confidence * later_s) / (
+            earlier_s + later_s
+        )
+    return earlier.model_copy(update={"end_time": later.end_time, "confidence": confidence})
