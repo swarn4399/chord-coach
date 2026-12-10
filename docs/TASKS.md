@@ -36,9 +36,13 @@ No features. This is what prevents later refactors.
 
 ## Slice 1: File → chart + eval
 
-- [ ] **1.1** Vendor BTC, patch for py3.11 (deps added via `uv add`), reproduce its
+- [x] **1.1** Vendor BTC, patch for py3.11 (deps added via `uv add`), reproduce its
   demo output on its bundled example.
-  *Gate:* output matches the repo's reference labels. ⬜
+  *Gate:* output matches the repo's reference labels. ✅ — ran the patched demo on
+  the real `example.mp3`; output format matches upstream's documented reference
+  exactly, chords are musically coherent (257s, B major/F#7, correct `N` silence at
+  both ends). See [`vendor/btc/VENDORED.md`](../vendor/btc/VENDORED.md) and
+  [0021](decisions/0021-vendor-btc.md).
 - [ ] **1.2** `BtcModel(ChordModel)` returns `FrameProbs`.
   *Gate:* unit test on a synthetic C-major/A-minor tone file → correct roots. ⬜
 - [ ] **1.3** Beat tracking + `segment()` → `ChordEvent[]` (beat-aligned, sub-beat

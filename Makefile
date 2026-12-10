@@ -4,7 +4,7 @@
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
 # used anywhere.
 
-.PHONY: setup fmt lint types boundaries gen-types check-types-gen test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries gen-types check-types-gen fetch-btc-assets test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done. Delegates to a Python script rather
 # than listing the steps below as prerequisites: a composite target with prerequisites
@@ -45,6 +45,11 @@ gen-types:
 # a temp file (never touches the committed one) and diffs against it.
 check-types-gen:
 	uv run python scripts/check_types_gen.py
+
+# One-time (or re-run-safe) download of BTC's pretrained checkpoints + demo audio
+# into vendor/btc/assets/ (gitignored - see vendor/btc/VENDORED.md for why).
+fetch-btc-assets:
+	uv run python scripts/fetch_btc_assets.py
 
 test:
 	uv run pytest

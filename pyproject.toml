@@ -5,7 +5,14 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dynamic = ["version"]
 dependencies = [
+    "librosa>=0.11.0",
+    "mir-eval>=0.8.2",
+    "pandas>=3.1.2",
+    "pretty-midi>=0.2.11.post0",
     "pydantic>=2.14.4",
+    "pyrubberband>=0.4.0",
+    "pyyaml>=6.0.4",
+    "torch>=2.15.0",
 ]
 
 [build-system]
@@ -30,6 +37,9 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# vendor/ is third-party code (patched only for Python/dep compatibility, not
+# restyled to our conventions) - see vendor/btc/VENDORED.md.
+extend-exclude = ["vendor/"]
 
 [tool.ruff.lint]
 select = [
