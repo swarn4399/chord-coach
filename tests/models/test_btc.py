@@ -8,6 +8,7 @@ way to check what BtcModel.predict() actually returns without running the model.
 from __future__ import annotations
 
 import collections
+import warnings
 import wave
 from pathlib import Path
 
@@ -100,3 +101,17 @@ def test_btc_model_predicts_correct_roots(btc_model: BtcModel, c_major_a_minor_w
 
     assert _dominant_root(c_major_labels) == "C"
     assert _dominant_root(a_minor_labels) == "A"
+
+
+def test_predict_does_not_warn_about_the_short_final_chunk(
+    btc_model: BtcModel, tmp_path: Path
+) -> None:
+    # BTC analyses 10 s chunks; 300 samples past 10 s leaves a final chunk too short
+    # for librosa's lowest-octave FFT, which upstream lets warn on nearly every song.
+    samples = 0.3 * _sine(220.0, 10.0 + 300 / SAMPLE_RATE_HZ, SAMPLE_RATE_HZ)
+    path = tmp_path / "ten_seconds_and_a_bit.wav"
+    _write_wav(path, samples)
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message="n_fft=.* is too large")
+        btc_model.predict(path)

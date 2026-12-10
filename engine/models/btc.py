@@ -16,6 +16,7 @@ documented tradeoff, not an overlooked risk - see ADR-0023.
 from __future__ import annotations
 
 import sys
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
@@ -95,9 +96,16 @@ class BtcModel:
         _ensure_vendor_on_path()
         from utils.mir_eval_modules import audio_file_to_features
 
-        feature, feature_per_second, _song_length_seconds = audio_file_to_features(
-            str(audio_path), self._config
-        )
+        with warnings.catch_warnings():
+            # BTC analyses 10 s chunks, and the leftover final chunk is usually shorter
+            # than librosa's lowest-octave FFT window, so librosa zero-pads it and warns
+            # on nearly every song. It affects at most the last frame, often silence.
+            warnings.filterwarnings(
+                "ignore", message=r"n_fft=\d+ is too large", category=UserWarning
+            )
+            feature, feature_per_second, _song_length_seconds = audio_file_to_features(
+                str(audio_path), self._config
+            )
         feature = feature.T
         feature = (feature - self._mean) / self._std
         n_timestep = self._config.model["timestep"]
