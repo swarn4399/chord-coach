@@ -28,8 +28,11 @@ No features. This is what prevents later refactors.
   reminder. ✅ — 17 tests in `tests/hooks/`; dry run against this repo produced
   `docs/progress/2026-12-09.md` and the exact ADR-reminder JSON. See
   [0019](decisions/0019-pstack-review.md).
-- [ ] **0.5** `core/types.py` contracts (§5) + JSON schema export to TS types.
-  *Gate:* round-trip test (Python → JSON → TS type-check). ⬜
+- [x] **0.5** `core/types.py` contracts (§5) + JSON schema export to TS types.
+  *Gate:* round-trip test (Python → JSON → TS type-check). ✅ — real pydantic-dumped
+  JSON embedded as a TS literal in `generated-fixtures.ts`, type-checked against
+  `generated-types.ts` by `tsc`; verified it actually fails on a deliberate mismatch.
+  See [0020](decisions/0020-core-contract-types.md).
 
 ## Slice 1: File → chart + eval
 

@@ -25,8 +25,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0017](0017-ci-pre-commit-backstop.md) | CI re-runs pre-commit hooks as a secrets/large-file backstop | Accepted |
 | [0018](0018-engine-package-layout.md) | `engine` as the Python import root; layer packages created in 0.2 | Accepted |
 | [0019](0019-pstack-review.md) | pstack-claude reviewed; `architect` and `deslop` adopted, adapted | Accepted |
+| [0020](0020-core-contract-types.md) | Core contract types and the Python-to-TS generation pipeline | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0019 record
-decisions made live during tasks 0.1–0.4, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0020 record
+decisions made live during tasks 0.1–0.5, where implementation surfaced a choice the
 roadmap hadn't anticipated.

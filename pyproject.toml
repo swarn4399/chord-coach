@@ -4,7 +4,9 @@ description = "Learn songs by ear: listen to a song and build a play-along chord
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dynamic = ["version"]
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 
 [build-system]
 requires = ["hatchling"]

@@ -1,0 +1,143 @@
+"""Shared contract types: Song, AudioClip, FrameProbs, ChordEvent, Analysis, Correction.
+
+The only layer every other layer may depend on (see the layer rule in CLAUDE.md). Every
+type here is a frozen, schema-strict pydantic model: once built, an instance can't be
+silently mutated, and an unrecognized field is a validation error, not a typo that slips
+through. Changing the shape of anything in this module is a contract change under
+CLAUDE.md's Contract rules - it needs an ADR and a bump to CONTRACTS_SCHEMA_VERSION.
+
+See docs/decisions/0020-core-contract-types.md for the design choices behind these
+shapes, in particular why ChordEvent stores a pitch class rather than a note-name string.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Final, Literal
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+# Bump this whenever any type in this module changes shape. There is no migration
+# framework yet (ADR-0015), so for now this is a marker that something here changed,
+# tracked via ADRs per CLAUDE.md's Contract rules - not a machine-readable migration.
+CONTRACTS_SCHEMA_VERSION: Final[int] = 1
+
+
+def _new_id() -> str:
+    return str(uuid4())
+
+
+class ContractModel(BaseModel):
+    """Base for every type in this module: frozen, and strict about unknown fields."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Song(ContractModel):
+    """One piece of audio the user wants a chord chart for."""
+
+    id: str = Field(default_factory=_new_id)
+    title: str = Field(min_length=1)
+    duration_seconds: float = Field(ge=0)
+    created_at: datetime
+
+
+class AudioClip(ContractModel):
+    """Metadata describing a captured or uploaded audio clip.
+
+    The waveform itself travels separately as a binary WebSocket frame (ADR-0002,
+    ADR-0003) - this is the header that goes alongside it, not the samples.
+    """
+
+    sample_rate_hz: int = Field(gt=0)
+    channels: Literal[1] = 1
+    source: Literal["mic", "file", "display_capture"]
+    duration_seconds: float | None = Field(default=None, ge=0)
+
+
+class FrameProbs(ContractModel):
+    """A chord model's raw per-frame output: one probability row per analysis frame.
+
+    This is what a ChordModel implementation (ADR-0009) returns before segmentation;
+    segment() (task 1.3) turns this into a ChordEvent sequence.
+    """
+
+    model_name: str = Field(min_length=1)
+    frame_times: tuple[float, ...] = Field(min_length=1)
+    vocabulary: tuple[str, ...] = Field(min_length=1)
+    probabilities: tuple[tuple[float, ...], ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_shape(self) -> FrameProbs:
+        if len(self.probabilities) != len(self.frame_times):
+            raise ValueError("probabilities must have one row per frame_times entry")
+        vocab_size = len(self.vocabulary)
+        for row in self.probabilities:
+            if len(row) != vocab_size:
+                raise ValueError("each probabilities row must have one column per vocabulary entry")
+        return self
+
+
+class ChordEvent(ContractModel):
+    """One segmented, labeled chord span.
+
+    The root is a pitch class (0=C ... 11=B), not a note-name string, so transposition
+    (a future milestone per §5 of the roadmap) is exact integer arithmetic rather than
+    string parsing. Note-name spelling (C# vs Db) is a theory-layer concern (Slice 5),
+    not this type's job.
+    """
+
+    id: str = Field(default_factory=_new_id)
+    start_time: float = Field(ge=0)
+    end_time: float = Field(gt=0)
+    root_pitch_class: int = Field(ge=0, le=11)
+    # Free-form for now: task 1.4 is where the controlled BTC-vocabulary taxonomy for
+    # this field gets defined. Kept lowercase to avoid "Maj7"/"maj7" duplicates.
+    quality: str = Field(min_length=1)
+    bass_pitch_class: int | None = Field(default=None, ge=0, le=11)
+    is_passing: bool = False
+    confidence: float | None = Field(default=None, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _check_time_order(self) -> ChordEvent:
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be greater than start_time")
+        return self
+
+    @model_validator(mode="after")
+    def _normalize_quality(self) -> ChordEvent:
+        if self.quality != self.quality.lower():
+            object.__setattr__(self, "quality", self.quality.lower())
+        return self
+
+
+class Analysis(ContractModel):
+    """The derived chord chart for a Song: a sequence of ChordEvents from one model run.
+
+    Stores the full-detail chord vocabulary. The Simple/Detailed toggle (ADR-0005) is a
+    presentation-time reduction (task 1.4) over this data, not a second stored Analysis.
+    """
+
+    id: str = Field(default_factory=_new_id)
+    song_id: str = Field(min_length=1)
+    model_name: str = Field(min_length=1)
+    chord_events: tuple[ChordEvent, ...]
+    created_at: datetime
+
+
+class Correction(ContractModel):
+    """A user's correction to one ChordEvent in an Analysis.
+
+    Stored apart from the chart itself (ADR-0008) so the model's original output is
+    never overwritten. Wraps the original and corrected ChordEvent snapshots rather than
+    duplicating their fields, so there is exactly one definition of "what a chord event
+    looks like".
+    """
+
+    id: str = Field(default_factory=_new_id)
+    analysis_id: str = Field(min_length=1)
+    original: ChordEvent
+    corrected: ChordEvent
+    created_at: datetime
+    note: str | None = None

@@ -21,8 +21,17 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_FILE = REPO_ROOT / ".cache" / "last_check.json"
 
-# Same steps `check` lists as prerequisites in the Makefile, in the same order.
-STEPS = ["lint", "types", "boundaries", "test", "web-lint", "web-types", "web-test"]
+# The individual Makefile targets `check` used to list as prerequisites, in order.
+STEPS = [
+    "lint",
+    "types",
+    "boundaries",
+    "check-types-gen",
+    "test",
+    "web-lint",
+    "web-types",
+    "web-test",
+]
 
 
 def _record(status: str, failed_step: str | None) -> None:

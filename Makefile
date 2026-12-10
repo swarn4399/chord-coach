@@ -4,7 +4,7 @@
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
 # used anywhere.
 
-.PHONY: setup fmt lint types boundaries test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries gen-types check-types-gen test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done. Delegates to a Python script rather
 # than listing the steps below as prerequisites: a composite target with prerequisites
@@ -36,6 +36,15 @@ types:
 # just a code review comment.
 boundaries:
 	uv run lint-imports
+
+# Run this after changing engine/core/types.py, then commit the regenerated file.
+gen-types:
+	uv run python scripts/gen_types.py
+
+# Catches a contract change without a matching `make gen-types` run: regenerates into
+# a temp file (never touches the committed one) and diffs against it.
+check-types-gen:
+	uv run python scripts/check_types_gen.py
 
 test:
 	uv run pytest
