@@ -102,6 +102,24 @@ SIMPLE_QUALITY: Final[dict[str, str]] = {
 
 QUALITIES: Final[frozenset[str]] = frozenset(SIMPLE_QUALITY)
 
+# The triad under each Simple-view quality. Touching same-root chords with the same triad
+# (Fm <-> Fm7, A# <-> A#7) are one held chord flickering over its 7th, and merge into the
+# triad (ADR-0031).
+_TRIAD: Final[dict[str, str]] = {
+    "maj": "maj",
+    "min": "min",
+    "dim": "dim",
+    "aug": "aug",
+    "sus2": "sus2",
+    "sus4": "sus4",
+    "7": "maj",
+    "maj7": "maj",
+    "min7": "min",
+    "minmaj7": "min",
+    "dim7": "dim",
+    "hdim7": "dim",
+}
+
 # How each quality is written in a chord symbol for players ("Am7", "Bm7b5"), task 1.7.
 _SYMBOL_SUFFIX: Final[dict[str, str]] = {
     "maj": "",
@@ -144,7 +162,8 @@ def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:
     Passing chords are dropped; the chord before one stretches over it if the two touch.
     Every remaining event's quality is reduced via `SIMPLE_QUALITY` and its bass (slash)
     note is cleared. Touching events that end up the same chord merge into one, with a
-    duration-weighted mean confidence.
+    duration-weighted mean confidence; touching same-root events that differ only by a
+    7th merge into their triad (ADR-0031).
     """
     simple: list[ChordEvent] = []
     for event in events:
@@ -156,7 +175,7 @@ def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:
         reduced = event.model_copy(
             update={"quality": SIMPLE_QUALITY[event.quality], "bass_pitch_class": None}
         )
-        if touching is not None and _same_chord(touching, reduced):
+        if touching is not None and _same_triad(touching, reduced):
             simple[-1] = _merge(touching, reduced)
         else:
             simple.append(reduced)
@@ -167,11 +186,13 @@ def _touches(earlier: ChordEvent, later: ChordEvent) -> bool:
     return earlier.end_time == later.start_time  # segment() makes touching events meet exactly
 
 
-def _same_chord(a: ChordEvent, b: ChordEvent) -> bool:
-    return a.root_pitch_class == b.root_pitch_class and a.quality == b.quality
+def _same_triad(a: ChordEvent, b: ChordEvent) -> bool:
+    return a.root_pitch_class == b.root_pitch_class and _TRIAD[a.quality] == _TRIAD[b.quality]
 
 
 def _merge(earlier: ChordEvent, later: ChordEvent) -> ChordEvent:
+    """One event spanning both; differing qualities (a 7th flicker) become the triad."""
+    quality = earlier.quality if earlier.quality == later.quality else _TRIAD[earlier.quality]
     confidence = None
     if earlier.confidence is not None and later.confidence is not None:
         earlier_s = earlier.end_time - earlier.start_time
@@ -179,4 +200,6 @@ def _merge(earlier: ChordEvent, later: ChordEvent) -> ChordEvent:
         confidence = (earlier.confidence * earlier_s + later.confidence * later_s) / (
             earlier_s + later_s
         )
-    return earlier.model_copy(update={"end_time": later.end_time, "confidence": confidence})
+    return earlier.model_copy(
+        update={"end_time": later.end_time, "confidence": confidence, "quality": quality}
+    )

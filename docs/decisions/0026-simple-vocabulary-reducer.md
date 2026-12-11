@@ -1,6 +1,6 @@
 # 0026. Simple view: keep all 7ths, drop and merge passing chords
 
-**Status:** Accepted
+**Status:** Accepted; merging extended by [0031](0031-simple-merges-seventh-flicker.md)
 **Date:** 2026-12-10
 
 ## Context

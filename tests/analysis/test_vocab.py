@@ -4,6 +4,7 @@ import pytest
 
 from engine.analysis.vocab import (
     QUALITIES,
+    SIMPLE_QUALITY,
     chord_symbol,
     parse_chord_label,
     simplify,
@@ -92,6 +93,13 @@ def test_simplify_reduces_quality_and_clears_bass(
     assert simple.bass_pitch_class is None
 
 
+@pytest.mark.parametrize("quality", sorted(set(SIMPLE_QUALITY.values())))
+def test_every_simple_quality_merges_with_itself(quality: str) -> None:
+    events = [_event(0.0, 1.0, 0, quality), _event(1.0, 2.0, 0, quality)]
+
+    assert [e.quality for e in simplify(events)] == [quality]
+
+
 def test_every_btc_large_vocab_quality_has_a_simple_reduction() -> None:
     btc_qualities = {
         "min", "maj", "dim", "aug", "min6", "maj6", "min7",
@@ -131,7 +139,7 @@ def test_simplify_merges_neighbours_that_reduce_to_the_same_chord() -> None:
     events = [
         _event(0.0, 1.0, 0, "maj9", confidence=0.6),
         _event(1.0, 4.0, 0, "maj7", confidence=1.0),
-        _event(4.0, 5.0, 0, "maj", confidence=0.5),
+        _event(4.0, 5.0, 2, "min", confidence=0.5),
     ]
 
     simple = simplify(events)
@@ -140,7 +148,40 @@ def test_simplify_merges_neighbours_that_reduce_to_the_same_chord() -> None:
     merged = simple[0]
     assert (merged.start_time, merged.end_time, merged.quality) == (0.0, 4.0, "maj7")
     assert merged.confidence == pytest.approx((0.6 * 1.0 + 1.0 * 3.0) / 4.0)
-    assert simple[1].quality == "maj"
+
+
+# ADR-0031: same-root neighbours that differ only by a 7th are one held chord in Simple.
+@pytest.mark.parametrize(
+    ("qualities", "expected"),
+    [
+        (["min", "min7", "min", "min7"], "min"),  # Fm <-> Fm7 flicker -> Fm
+        (["maj", "7"], "maj"),  # A# <-> A#7 -> A#
+        (["maj7", "maj"], "maj"),
+        (["hdim7", "dim"], "dim"),
+    ],
+)
+def test_simplify_merges_same_root_seventh_flicker_into_the_triad(
+    qualities: list[str], expected: str
+) -> None:
+    events = [_event(float(i), float(i + 1), 5, q) for i, q in enumerate(qualities)]
+
+    simple = simplify(events)
+
+    assert [(e.start_time, e.end_time, e.quality) for e in simple] == [
+        (0.0, float(len(qualities)), expected)
+    ]
+
+
+def test_simplify_keeps_a_seventh_held_on_its_own_and_different_triads_apart() -> None:
+    events = [
+        _event(0.0, 2.0, 7, "7"),  # a G7 not flickering with G stays G7
+        _event(2.0, 4.0, 0, "maj"),
+        _event(4.0, 6.0, 0, "min"),  # C -> Cm: same root, different triad
+    ]
+
+    simple = simplify(events)
+
+    assert [e.quality for e in simple] == ["7", "maj", "min"]
 
 
 def test_simplify_merges_across_a_dropped_passing_chord() -> None:

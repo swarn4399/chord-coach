@@ -130,7 +130,9 @@ First point it's usable for practice.
 - [ ] **5.1** Key detection.
   *Gate:* pattern tests. ⬜
 - [ ] **5.2** Roman numerals.
-  *Gate:* pattern tests. ⬜
+  *Gate:* pattern tests. ⬜ Also spell chord roots from the detected key (Db/Eb/Bbm in
+  F minor, not C#/D#/A#m) - raised in the 1.7 listening check; today
+  `vocab.chord_symbol` always uses sharps.
 - [ ] **5.3** Pattern matcher (one test file per pattern).
   *Gate:* pattern tests. ⬜
 - [ ] **5.4** LLM explainer behind an `Explainer` interface + cache, with a fake
