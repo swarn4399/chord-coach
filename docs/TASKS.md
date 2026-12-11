@@ -94,7 +94,9 @@ First point it's usable for practice.
   server share `engine/pipeline.py`. See
   [0032](decisions/0032-pipeline-layer-and-analyze-endpoint.md).
 - [ ] **2.2** Audio player + synced chart (timeline only).
-  *Gate:* vitest on the time→chord lookup, plus 🎧 sync check. ⬜
+  *Gate:* vitest on the time→chord lookup, plus 🎧 sync check. 🔜 — player and timeline
+  built, and the lookup's vitest table passes
+  ([0033](decisions/0033-web-player-timeline.md)); waiting on the 🎧 sync check.
 - [ ] **2.3** Look-ahead view + countdown.
   *Gate:* component tests + 🎧 at 75% speed. ⬜
 - [ ] **2.4** Loop (A–B + section).

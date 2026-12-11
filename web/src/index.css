@@ -8,3 +8,56 @@ body {
   margin: 0;
   padding: 2rem;
 }
+
+.player {
+  display: block;
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.error {
+  color: #c62828;
+}
+
+.timeline {
+  overflow-x: auto;
+  border: 1px solid #8884;
+  border-radius: 6px;
+}
+
+.timeline-track {
+  position: relative;
+  height: 4rem;
+}
+
+.chord-block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  padding: 0.4rem;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 600;
+  border-right: 1px solid #8886;
+  background: #8881;
+}
+
+.chord-block.passing {
+  opacity: 0.45;
+  font-weight: 400;
+}
+
+.chord-block.current {
+  background: #1e88e5;
+  color: white;
+  opacity: 1;
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e53935;
+}
