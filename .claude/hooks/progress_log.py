@@ -30,7 +30,9 @@ from typing import Any
 # Overridable so tests can point this at a throwaway git repo instead of mutating the
 # real one. In production (invoked as a Claude Code hook) the env var is unset and this
 # falls back to this script's own location.
-REPO_ROOT = Path(os.environ.get("CHORD_COACH_REPO_ROOT", "")) or Path(__file__).resolve().parents[2]
+# `or` on the string, not the Path: Path("") is "." and always truthy, which silently
+# made the cwd the repo root whenever the variable was unset.
+REPO_ROOT = Path(os.environ.get("CHORD_COACH_REPO_ROOT") or Path(__file__).resolve().parents[2])
 PROGRESS_DIR = REPO_ROOT / "docs" / "progress"
 CACHE_FILE = REPO_ROOT / ".cache" / "last_check.json"
 

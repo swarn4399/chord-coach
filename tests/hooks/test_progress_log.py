@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -133,3 +134,27 @@ def test_commits_since_last_entry_are_listed(scratch_repo: Path) -> None:
     content = _today_file(scratch_repo).read_text(encoding="utf-8")
     assert "add a new file" in content
     assert result  # second call's exit code already asserted via check=True
+
+
+def test_repo_root_defaults_to_the_hooks_repo_not_the_working_directory(
+    tmp_path: Path,
+) -> None:
+    # Regression: with CHORD_COACH_REPO_ROOT unset, Path("") is "." (and truthy), so the
+    # log landed in <cwd>/docs/progress/ whenever the session's shell sat in a subfolder.
+    env = {k: v for k, v in os.environ.items() if k != "CHORD_COACH_REPO_ROOT"}
+    code = (
+        "import importlib.util, sys;"
+        f"spec = importlib.util.spec_from_file_location('progress_log', {str(HOOK)!r});"
+        "module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module);"
+        "print(module.REPO_ROOT.resolve())"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert Path(result.stdout.strip()) == HOOK.parents[2]
