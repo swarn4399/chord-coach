@@ -14,7 +14,7 @@ This applies to every session in this repo, regardless of which task is active.
 The engine is layered, strictly bottom-up:
 
 ```
-engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.library  <-  engine.server
+engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.library  <-  engine.server / engine.cli
 ```
 
 - `core` is the only layer every other layer may depend on. It imports nothing else
@@ -28,9 +28,13 @@ engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.lib
   calls.
 - `library` is the **only** layer allowed to touch the database. Nothing outside
   `engine/library/repo.py` opens a DB connection.
+- `server` and `cli` are the two top-level adapters, side by side: each may import any
+  layer below it, neither may import the other, and nothing may import them. `cli` is
+  `chord-coach analyze` (`engine/cli.py`, see ADR-0029).
 - `models` exposes chord recognition only through the `ChordModel` protocol
   (`engine/models/base.py`) — never import a concrete model (`btc.py`, `chordino.py`)
-  from outside `engine/models/`.
+  from outside `engine/models/`; get one by name from `registry.load_model`
+  (`engine/models/registry.py`, see ADR-0027).
 - This is enforced mechanically, not just by convention: `make check` runs
   `lint-imports` (import-linter, configured in `pyproject.toml` under
   `[tool.importlinter]`) against these layers. A module importing "up" the hierarchy
