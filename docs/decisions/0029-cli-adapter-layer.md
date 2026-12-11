@@ -1,6 +1,6 @@
 # 0029. `chord-coach analyze`: a CLI adapter layer beside `server`
 
-**Status:** Accepted
+**Status:** Accepted; the server reuses the pipeline via `engine/pipeline.py`, not the CLI ([0032](0032-pipeline-layer-and-analyze-endpoint.md))
 **Date:** 2026-12-10
 
 ## Context

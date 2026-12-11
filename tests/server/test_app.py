@@ -1,0 +1,87 @@
+"""Task 2.1's gate: POST /analyze, with a fake model so no checkpoint is needed."""
+
+from __future__ import annotations
+
+import io
+import wave
+from collections.abc import Iterator
+from pathlib import Path
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from engine.core.types import Analysis, FrameProbs
+from engine.server import app as server
+
+
+class _FakeModel:
+    name = "btc"
+
+    def __init__(self) -> None:
+        self.seen_suffixes: list[str] = []
+
+    def predict(self, audio_path: Path) -> FrameProbs:
+        self.seen_suffixes.append(audio_path.suffix)
+        # 0-2s C:maj, 2-4s A:min, then silence; one frame per second.
+        labels = ["C:maj", "C:maj", "A:min", "A:min", "N"]
+        vocabulary = ("A:min", "C:maj", "N")
+        return FrameProbs(
+            model_name=self.name,
+            frame_times=(0.0, 1.0, 2.0, 3.0, 4.0),
+            vocabulary=vocabulary,
+            probabilities=tuple(
+                tuple(1.0 if v == label else 0.0 for v in vocabulary) for label in labels
+            ),
+        )
+
+
+@pytest.fixture
+def fake_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[_FakeModel]:
+    model = _FakeModel()
+    monkeypatch.setattr(server, "get_model", lambda name: model)
+    yield model
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(server.app)
+
+
+def _silent_wav() -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(22050)
+        wav_file.writeframes(np.zeros(5 * 22050, dtype=np.int16).tobytes())
+    return buffer.getvalue()
+
+
+def test_analyze_returns_an_analysis_of_the_upload(
+    client: TestClient, fake_model: _FakeModel
+) -> None:
+    response = client.post("/analyze", files={"file": ("song.wav", _silent_wav(), "audio/wav")})
+
+    assert response.status_code == 200
+    analysis = Analysis.model_validate(response.json())
+    assert analysis.model_name == "btc"
+    assert [
+        (e.start_time, e.end_time, e.root_pitch_class, e.quality) for e in analysis.chord_events
+    ] == [(0.0, 2.0, 0, "maj"), (2.0, 4.0, 9, "min")]
+    assert fake_model.seen_suffixes == [".wav"]
+
+
+def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeModel) -> None:
+    response = client.post(
+        "/analyze",
+        params={"model": "nope"},
+        files={"file": ("song.wav", _silent_wav(), "audio/wav")},
+    )
+
+    assert response.status_code == 422
+    assert fake_model.seen_suffixes == []
+
+
+def test_analyze_requires_a_file(client: TestClient, fake_model: _FakeModel) -> None:
+    assert client.post("/analyze").status_code == 422

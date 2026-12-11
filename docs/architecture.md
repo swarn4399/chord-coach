@@ -18,6 +18,7 @@ engine/
   library/     repo.py (only DB access) · schema.sql · fingerprint.py
   server/      app.py · protocol.py (WS v1 messages) · routes/
   cli.py       `chord-coach analyze` - a second adapter beside server (ADR-0029)
+  pipeline.py  model -> beats -> segment(), shared by server and cli (ADR-0032)
 web/src/       capture/ (AudioWorklet) · api/ (generated types) · player/ · chart/ · library/ · theory/
 eval/          harness, datasets, baseline.json, kaggle/
 ```
@@ -25,7 +26,7 @@ eval/          harness, datasets, baseline.json, kaggle/
 ## Layer rule
 
 ```
-core  <-  analysis / theory / models  <-  library  <-  server / cli  <-  web
+core  <-  analysis / theory / models  <-  library / pipeline  <-  server / cli  <-  web
 ```
 
 A layer may import anything below it, never above. `analysis`, `theory` and `models`

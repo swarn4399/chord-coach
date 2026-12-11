@@ -37,8 +37,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0029](0029-cli-adapter-layer.md) | `chord-coach analyze`: a CLI adapter layer beside `server` | Accepted |
 | [0030](0030-passing-means-shorter-than-a-beat.md) | A passing chord is one shorter than a beat (replaces ADR-0025's start rule) | Accepted |
 | [0031](0031-simple-merges-seventh-flicker.md) | Simple merges same-root 7th flicker into the triad; Simple's cutoff stays one beat | Accepted |
+| [0032](0032-pipeline-layer-and-analyze-endpoint.md) | `engine/pipeline.py` layer and the `POST /analyze` endpoint | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0031 record
-decisions made live during tasks 0.1–1.7, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0032 record
+decisions made live during tasks 0.1–2.1, where implementation surfaced a choice the
 roadmap hadn't anticipated.

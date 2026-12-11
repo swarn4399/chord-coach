@@ -14,7 +14,7 @@ This applies to every session in this repo, regardless of which task is active.
 The engine is layered, strictly bottom-up:
 
 ```
-engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.library  <-  engine.server / engine.cli
+engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.library / engine.pipeline  <-  engine.server / engine.cli
 ```
 
 - `core` is the only layer every other layer may depend on. It imports nothing else
@@ -31,6 +31,8 @@ engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.lib
 - `server` and `cli` are the two top-level adapters, side by side: each may import any
   layer below it, neither may import the other, and nothing may import them. `cli` is
   `chord-coach analyze` (`engine/cli.py`, see ADR-0029).
+- `pipeline` (`engine/pipeline.py`) is the one place that chains models and analysis
+  together; `server` and `cli` both call it (ADR-0032).
 - `models` exposes chord recognition only through the `ChordModel` protocol
   (`engine/models/base.py`) — never import a concrete model (`btc.py`, `chordino.py`)
   from outside `engine/models/`; get one by name from `registry.load_model`

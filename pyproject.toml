@@ -5,14 +5,17 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dynamic = ["version"]
 dependencies = [
+    "fastapi>=0.167.0",
     "librosa>=0.11.0",
     "mir-eval>=0.8.2",
     "pandas>=3.1.2",
     "pretty-midi>=0.2.11.post0",
     "pydantic>=2.14.4",
     "pyrubberband>=0.4.0",
+    "python-multipart>=0.0.34",
     "pyyaml>=6.0.4",
     "torch>=2.15.0",
+    "uvicorn>=0.56.0",
 ]
 
 [project.scripts]
@@ -30,6 +33,7 @@ packages = ["engine"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "import-linter>=2.17",
     "mypy>=1.14",
     "pre-commit>=4.0",
@@ -92,7 +96,8 @@ addopts = "-q --strict-markers --strict-config"
 root_package = "engine"
 
 # The layer rule from docs/architecture (§5): core <- analysis/theory/models <- library <- server.
-# `cli` is a second top-level adapter beside `server` (ADR-0029).
+# `cli` is a second top-level adapter beside `server` (ADR-0029); `pipeline` chains models and
+# analysis for both of them, beside `library` (ADR-0032).
 # Listed highest-to-lowest dependency: a layer may import anything below it, never above.
 # `analysis | theory | models` are independent siblings - none of the three may import either
 # of the others, since each depends only on core's shared types.
@@ -102,7 +107,7 @@ type = "layers"
 containers = ["engine"]
 layers = [
     "server | cli",
-    "library",
+    "library | pipeline",
     "analysis | theory | models",
     "core",
 ]

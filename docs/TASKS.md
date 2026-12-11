@@ -88,8 +88,11 @@ No features. This is what prevents later refactors.
 
 First point it's usable for practice.
 
-- [ ] **2.1** FastAPI `/analyze` upload endpoint using the same pipeline.
-  *Gate:* API test. ⬜
+- [x] **2.1** FastAPI `/analyze` upload endpoint using the same pipeline.
+  *Gate:* API test. ✅ — `tests/server/test_app.py` uploads a wav and gets back a valid
+  `Analysis`, and the endpoint rejects an unknown model or a missing file. The CLI and
+  server share `engine/pipeline.py`. See
+  [0032](decisions/0032-pipeline-layer-and-analyze-endpoint.md).
 - [ ] **2.2** Audio player + synced chart (timeline only).
   *Gate:* vitest on the time→chord lookup, plus 🎧 sync check. ⬜
 - [ ] **2.3** Look-ahead view + countdown.
