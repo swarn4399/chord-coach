@@ -74,9 +74,15 @@ No features. This is what prevents later refactors.
   majmin 79.8, sevenths 58.0 (BTC: 87.3 / 87.7 / 78.7), recorded in
   `eval/baseline-chordino.json`. Runs via Sonic Annotator plus the Vamp Plugin Pack's
   Chordino (Windows). See [0028](decisions/0028-chordino-baseline.md).
-- [ ] **1.7** CLI `chord-coach analyze song.mp3`.
-  *Gate:* 🎧 the user checks 2 songs by ear. 🔜 — CLI built
-  ([0029](decisions/0029-cli-adapter-layer.md)); waiting on the listening check.
+- [x] **1.7** CLI `chord-coach analyze song.mp3`.
+  *Gate:* 🎧 the user checks 2 songs by ear. ✅ — checked by ear on two songs outside
+  the eval set, 2026-12-10. Song 1: "satisfied", including a fast crescendo. Song 2 (F
+  minor): "decent", and "better than before, but not perfect" after two fixes it
+  surfaced. Those fixes: passing = shorter than a beat
+  ([0030](decisions/0030-passing-means-shorter-than-a-beat.md)), and Simple merges
+  same-root 7th flicker ([0031](decisions/0031-simple-merges-seventh-flicker.md)). Known
+  gaps: tempo doubling in beat tracking, and sharp-only spelling (noted on 5.2). See
+  [0029](decisions/0029-cli-adapter-layer.md).
 
 ## Slice 2: Web player
 
