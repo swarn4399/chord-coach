@@ -38,9 +38,19 @@ body {
   padding: 0.4rem;
   overflow: hidden;
   white-space: nowrap;
+  font: inherit;
   font-weight: 600;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: none;
   border-right: 1px solid #8886;
   background: #8881;
+}
+
+.chord-block.in-loop {
+  background: #fdd83555;
+  box-shadow: inset 0 -4px 0 #f9a825;
 }
 
 .chord-block.passing {
@@ -91,5 +101,17 @@ body {
 
 .countdown {
   margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.loop-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.loop-controls span {
+  margin-left: 0.5rem;
   font-variant-numeric: tabular-nums;
 }

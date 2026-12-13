@@ -1,17 +1,20 @@
 import { useEffect, useRef } from 'react'
+import { loopRestart, type Loop } from './loop'
 
 type PlayerProps = {
   src: string
   onTime: (seconds: number) => void
+  loop: Loop | null
 }
 
 /**
  * The browser's audio player for the local file, reporting the playback position.
  *
  * While playing it reports every animation frame (~60/s): the audio element's own
- * `timeupdate` event fires only ~4 times a second, too coarse for chord changes.
+ * `timeupdate` event fires only ~4 times a second, too coarse for chord changes. On the
+ * first frame at or past the loop end, playback jumps back to the loop start.
  */
-export function Player({ src, onTime }: PlayerProps) {
+export function Player({ src, onTime, loop }: PlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
 
   useEffect(() => {
@@ -20,6 +23,8 @@ export function Player({ src, onTime }: PlayerProps) {
     let frame = 0
     const report = () => onTime(audio.currentTime)
     const tick = () => {
+      const restart = loopRestart(loop, audio.currentTime)
+      if (restart !== null) audio.currentTime = restart
       report()
       frame = requestAnimationFrame(tick)
     }
@@ -42,7 +47,7 @@ export function Player({ src, onTime }: PlayerProps) {
       audio.removeEventListener('ended', stop)
       audio.removeEventListener('seeked', report)
     }
-  }, [onTime])
+  }, [onTime, loop])
 
   return <audio ref={audioRef} src={src} controls className="player" />
 }

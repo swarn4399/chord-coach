@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ChordEvent } from '../api/generated-types'
+import { Timeline } from './Timeline'
+
+// Task 2.4's gate (with LoopControls.test.tsx): picking a chord range as the loop.
+const chord = (start_time: number, end_time: number, root_pitch_class: number): ChordEvent => ({
+  start_time,
+  end_time,
+  root_pitch_class,
+  quality: 'maj',
+})
+
+// C 0-2 | F 2-4 | G 4-6 | A 6-8
+const events = [chord(0, 2, 0), chord(2, 4, 5), chord(4, 6, 7), chord(6, 8, 9)]
+
+afterEach(cleanup)
+
+describe('Timeline loop selection', () => {
+  it('selects a clicked chord, and extends the range with shift-click', () => {
+    const onSelectChords = vi.fn()
+    render(
+      <Timeline events={events} currentTime={0} loop={null} onSelectChords={onSelectChords} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'F' }))
+    fireEvent.click(screen.getByRole('button', { name: 'A' }), { shiftKey: true })
+
+    expect(onSelectChords.mock.calls).toEqual([
+      [1, 1],
+      [1, 3],
+    ])
+  })
+
+  it('a plain click starts a new range', () => {
+    const onSelectChords = vi.fn()
+    render(
+      <Timeline events={events} currentTime={0} loop={null} onSelectChords={onSelectChords} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'F' }))
+    fireEvent.click(screen.getByRole('button', { name: 'G' }))
+
+    expect(onSelectChords).toHaveBeenLastCalledWith(2, 2)
+  })
+
+  it('marks the chords inside the loop', () => {
+    render(
+      <Timeline
+        events={events}
+        currentTime={0}
+        loop={{ start: 2, end: 6 }}
+        onSelectChords={() => {}}
+      />,
+    )
+
+    const inLoop = screen
+      .getAllByRole('button')
+      .filter((block) => block.classList.contains('in-loop'))
+      .map((block) => block.textContent)
+    expect(inLoop).toEqual(['F', 'G'])
+  })
+})

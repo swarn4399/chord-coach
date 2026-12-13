@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ChordEvent } from '../api/generated-types'
+import { LoopControls } from './LoopControls'
+
+// Task 2.4's gate (with Timeline.test.tsx): A-B looping snapped to chord changes.
+const chord = (start_time: number, end_time: number): ChordEvent => ({
+  start_time,
+  end_time,
+  root_pitch_class: 0,
+  quality: 'maj',
+})
+
+// 0-2 | 2-4.5 | 4.5-7
+const events = [chord(0, 2), chord(2, 4.5), chord(4.5, 7)]
+
+afterEach(cleanup)
+
+describe('LoopControls', () => {
+  it('sets A and B at the playback position, snapped to chord changes', () => {
+    const onLoopChange = vi.fn()
+    const { rerender } = render(
+      <LoopControls events={events} currentTime={2.3} loop={null} onLoopChange={onLoopChange} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Set A' }))
+
+    rerender(
+      <LoopControls events={events} currentTime={6.4} loop={null} onLoopChange={onLoopChange} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Set B' }))
+
+    expect(onLoopChange).toHaveBeenCalledWith({ start: 2, end: 7 })
+  })
+
+  it('keeps Set B disabled until A is set', () => {
+    render(<LoopControls events={events} currentTime={1} loop={null} onLoopChange={() => {}} />)
+
+    expect(screen.getByRole('button', { name: 'Set B' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('clears the loop', () => {
+    const onLoopChange = vi.fn()
+    render(
+      <LoopControls
+        events={events}
+        currentTime={1}
+        loop={{ start: 2, end: 7 }}
+        onLoopChange={onLoopChange}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear loop' }))
+
+    expect(onLoopChange).toHaveBeenCalledWith(null)
+  })
+
+  it.each([
+    [{ start: 2, end: 67.25 }, 'Loop 0:02.0 – 1:07.3'],
+    [null, 'No loop'],
+  ])('labels the loop %o as "%s"', (loop, label) => {
+    render(<LoopControls events={events} currentTime={0} loop={loop} onLoopChange={() => {}} />)
+
+    expect(screen.getByLabelText('Loop').textContent).toBe(label)
+  })
+})

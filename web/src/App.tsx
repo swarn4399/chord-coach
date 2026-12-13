@@ -4,7 +4,9 @@ import type { Analysis } from './api/generated-types'
 import { APP_NAME, APP_TAGLINE } from './app-info'
 import { LookAhead } from './chart/LookAhead'
 import { Timeline } from './chart/Timeline'
+import { LoopControls } from './player/LoopControls'
 import { Player } from './player/Player'
+import { loopFromChords, type Loop } from './player/loop'
 
 type Status =
   | { kind: 'idle' }
@@ -16,6 +18,7 @@ export default function App() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [currentTime, setCurrentTime] = useState(0)
+  const [loop, setLoop] = useState<Loop | null>(null)
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -23,6 +26,7 @@ export default function App() {
     if (audioUrl) URL.revokeObjectURL(audioUrl)
     setAudioUrl(URL.createObjectURL(file))
     setCurrentTime(0)
+    setLoop(null)
     setStatus({ kind: 'analyzing' })
     try {
       setStatus({ kind: 'ready', analysis: await analyzeFile(file) })
@@ -40,9 +44,22 @@ export default function App() {
       {status.kind === 'error' && <p className="error">{status.message}</p>}
       {status.kind === 'ready' && audioUrl && (
         <>
-          <Player src={audioUrl} onTime={setCurrentTime} />
+          <Player src={audioUrl} onTime={setCurrentTime} loop={loop} />
+          <LoopControls
+            events={status.analysis.chord_events}
+            currentTime={currentTime}
+            loop={loop}
+            onLoopChange={setLoop}
+          />
           <LookAhead events={status.analysis.chord_events} currentTime={currentTime} />
-          <Timeline events={status.analysis.chord_events} currentTime={currentTime} />
+          <Timeline
+            events={status.analysis.chord_events}
+            currentTime={currentTime}
+            loop={loop}
+            onSelectChords={(first, last) =>
+              setLoop(loopFromChords(status.analysis.chord_events, first, last))
+            }
+          />
         </>
       )}
     </main>
