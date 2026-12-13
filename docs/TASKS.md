@@ -98,10 +98,11 @@ First point it's usable for practice.
   table passes. 🎧 checked by the user playing along on several songs: "quite accurate
   and easy to follow". The basic UI and the many filler chords in the Detailed view were
   both expected. See [0033](decisions/0033-web-player-timeline.md).
-- [ ] **2.3** Look-ahead view + countdown.
-  *Gate:* component tests + 🎧 at 75% speed. 🔜 — current + next 3 chords and a seconds
-  countdown built, and the component tests pass
-  ([0034](decisions/0034-look-ahead-view.md)); waiting on the 🎧 check at 75% speed.
+- [x] **2.3** Look-ahead view + countdown.
+  *Gate:* component tests + 🎧 at 75% speed. ✅ — current + next 3 chords and a seconds
+  countdown; the component tests pass. 🎧 checked by the user at 75% speed: "worked well".
+  It jumps during short Detailed-view chords, as expected until the Simple toggle (2.6).
+  See [0034](decisions/0034-look-ahead-view.md).
 - [ ] **2.4** Loop (A–B + section).
   *Gate:* component tests + 🎧 at 75% speed. ⬜
 - [ ] **2.5** Slow-down.
