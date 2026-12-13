@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -86,3 +87,27 @@ def test_stop_hook_active_never_blocks_twice(scratch_repo: Path) -> None:
     result = _run_hook(scratch_repo, stop_hook_active=True)
 
     assert result.stdout.strip() == ""
+
+
+def test_repo_root_defaults_to_the_hooks_repo_not_the_working_directory(
+    tmp_path: Path,
+) -> None:
+    # Regression: with CHORD_COACH_REPO_ROOT unset, Path("") is "." (and truthy), so the
+    # hook checked <cwd> for contract changes whenever the shell sat in a subfolder.
+    env = {k: v for k, v in os.environ.items() if k != "CHORD_COACH_REPO_ROOT"}
+    code = (
+        "import importlib.util;"
+        f"spec = importlib.util.spec_from_file_location('decision_check', {str(HOOK)!r});"
+        "module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module);"
+        "print(module.REPO_ROOT.resolve())"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert Path(result.stdout.strip()) == HOOK.parents[2]
