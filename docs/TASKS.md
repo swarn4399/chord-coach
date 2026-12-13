@@ -93,10 +93,11 @@ First point it's usable for practice.
   `Analysis`, and the endpoint rejects an unknown model or a missing file. The CLI and
   server share `engine/pipeline.py`. See
   [0032](decisions/0032-pipeline-layer-and-analyze-endpoint.md).
-- [ ] **2.2** Audio player + synced chart (timeline only).
-  *Gate:* vitest on the time→chord lookup, plus 🎧 sync check. 🔜 — player and timeline
-  built, and the lookup's vitest table passes
-  ([0033](decisions/0033-web-player-timeline.md)); waiting on the 🎧 sync check.
+- [x] **2.2** Audio player + synced chart (timeline only).
+  *Gate:* vitest on the time→chord lookup, plus 🎧 sync check. ✅ — the lookup's vitest
+  table passes. 🎧 checked by the user playing along on several songs: "quite accurate
+  and easy to follow". The basic UI and the many filler chords in the Detailed view were
+  both expected. See [0033](decisions/0033-web-player-timeline.md).
 - [ ] **2.3** Look-ahead view + countdown.
   *Gate:* component tests + 🎧 at 75% speed. ⬜
 - [ ] **2.4** Loop (A–B + section).
