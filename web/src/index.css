@@ -61,3 +61,35 @@ body {
   width: 2px;
   background: #e53935;
 }
+
+.lookahead {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+.now {
+  min-width: 5ch;
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.upcoming {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.5rem;
+  opacity: 0.8;
+}
+
+.upcoming .passing {
+  opacity: 0.45;
+}
+
+.countdown {
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}

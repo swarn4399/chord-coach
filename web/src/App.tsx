@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
 import type { Analysis } from './api/generated-types'
 import { APP_NAME, APP_TAGLINE } from './app-info'
+import { LookAhead } from './chart/LookAhead'
 import { Timeline } from './chart/Timeline'
 import { Player } from './player/Player'
 
@@ -40,6 +41,7 @@ export default function App() {
       {status.kind === 'ready' && audioUrl && (
         <>
           <Player src={audioUrl} onTime={setCurrentTime} />
+          <LookAhead events={status.analysis.chord_events} currentTime={currentTime} />
           <Timeline events={status.analysis.chord_events} currentTime={currentTime} />
         </>
       )}
