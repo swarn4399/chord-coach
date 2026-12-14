@@ -32,6 +32,9 @@ Implementation choices:
 - Timeline chord blocks became `<button>`s: clickable and keyboard-reachable. Clicking
   now picks a loop range; there is still no click-to-seek.
 - Loading a new file clears the loop.
+- A one-line hint under the loop buttons explains both ways to make a loop. It was
+  added at the user's request after their 🎧 check, because nothing else revealed
+  shift-click.
 
 ## Alternatives considered
 

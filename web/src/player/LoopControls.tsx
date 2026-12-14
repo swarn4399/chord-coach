@@ -29,7 +29,8 @@ export function LoopControls({ events, currentTime, loop, onLoopChange }: LoopCo
   }
 
   return (
-    <div className="loop-controls">
+    <>
+      <div className="loop-controls">
       <button type="button" onClick={() => setPointA(snapToChordBoundary(events, currentTime))}>
         Set A
       </button>
@@ -42,6 +43,11 @@ export function LoopControls({ events, currentTime, loop, onLoopChange }: LoopCo
       <span aria-label="Loop">
         {loop ? `Loop ${formatTime(loop.start)} – ${formatTime(loop.end)}` : 'No loop'}
       </span>
-    </div>
+      </div>
+      <p className="loop-hint">
+        Loop a passage: press Set A, then Set B, or click a chord on the timeline and
+        shift-click another.
+      </p>
+    </>
   )
 }

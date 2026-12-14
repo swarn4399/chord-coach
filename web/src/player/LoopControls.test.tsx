@@ -33,6 +33,12 @@ describe('LoopControls', () => {
     expect(onLoopChange).toHaveBeenCalledWith({ start: 2, end: 7 })
   })
 
+  it('explains how to make a loop', () => {
+    render(<LoopControls events={events} currentTime={0} loop={null} onLoopChange={() => {}} />)
+
+    expect(screen.getByText(/press Set A, then Set B/).textContent).toContain('shift-click')
+  })
+
   it('keeps Set B disabled until A is set', () => {
     render(<LoopControls events={events} currentTime={1} loop={null} onLoopChange={() => {}} />)
 

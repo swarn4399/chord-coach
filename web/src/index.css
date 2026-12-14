@@ -115,3 +115,9 @@ body {
   margin-left: 0.5rem;
   font-variant-numeric: tabular-nums;
 }
+
+.loop-hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}

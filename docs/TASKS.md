@@ -103,10 +103,12 @@ First point it's usable for practice.
   countdown; the component tests pass. 🎧 checked by the user at 75% speed: "worked well".
   It jumps during short Detailed-view chords, as expected until the Simple toggle (2.6).
   See [0034](decisions/0034-look-ahead-view.md).
-- [ ] **2.4** Loop (A–B + section).
-  *Gate:* component tests + 🎧 at 75% speed. 🔜 — A–B buttons snapped to chord changes,
-  and "section" as a clicked chord range until 3.4. The component tests pass
-  ([0035](decisions/0035-loop-a-b-and-chord-range.md)); waiting on the 🎧 check at 75%.
+- [x] **2.4** Loop (A–B + section).
+  *Gate:* component tests + 🎧 at 75% speed. ✅ — A–B buttons snapped to chord changes,
+  and "section" as a clicked chord range until 3.4; the component tests pass. 🎧 checked
+  by the user at 75% speed: both methods work, and "the looping and jump back work fine".
+  At their request, a one-line usage hint was added under the loop buttons. See
+  [0035](decisions/0035-loop-a-b-and-chord-range.md).
 - [ ] **2.5** Slow-down.
   *Gate:* component tests + 🎧 at 75% speed. ⬜
 - [ ] **2.6** Simple/Detailed toggle.
