@@ -1,24 +1,41 @@
-"""FastAPI app: `POST /analyze` turns an uploaded audio file into an `Analysis` (ADR-0032).
+"""FastAPI app: `POST /analyze` and the `/record` WebSocket.
 
-Runs the same `pipeline.analyze` as the CLI. Run locally with `make serve`.
+`POST /analyze` turns an uploaded audio file into an `Analysis`, running the same
+`pipeline.analyze` as the CLI (ADR-0032). `/record` takes one streamed mic recording
+into an `AudioBuffer` (protocol v1, ADR-0041). Run locally with `make serve`.
 """
 
 from __future__ import annotations
 
 import functools
+import json
 import shutil
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, UploadFile
+import numpy as np
+from fastapi import Depends, FastAPI, HTTPException, UploadFile, WebSocket, status
+from numpy.typing import NDArray
+from pydantic import ValidationError
 
+from engine.analysis.audio_buffer import AudioBuffer
 from engine.analysis.vocab import simplify
 from engine.core.types import Analysis
 from engine.models.base import ChordModel
 from engine.models.registry import MODEL_NAMES, load_model
 from engine.pipeline import analyze
+from engine.server.protocol import (
+    CLIENT_MESSAGE,
+    PROTOCOL_VERSION,
+    SAMPLE_RATE_HZ,
+    ErrorMessage,
+    StartMessage,
+    StopMessage,
+    StoppedMessage,
+)
 
 app = FastAPI(title="Chord Coach")
 
@@ -52,3 +69,92 @@ def analyze_upload(file: UploadFile, model: str = "btc") -> Analysis:
         simple_chord_events=simplify(events),
         created_at=datetime.now(UTC),
     )
+
+
+class _ProtocolError(Exception):
+    """The client broke protocol v1; the message says how."""
+
+
+def new_audio_buffer() -> AudioBuffer:
+    """Each recording's buffer; a dependency so tests can keep hold of it."""
+    return AudioBuffer()
+
+
+@app.websocket("/record")
+async def record(
+    websocket: WebSocket, buffer: Annotated[AudioBuffer, Depends(new_audio_buffer)]
+) -> None:
+    """One mic recording: start, binary audio frames, stop (protocol v1, ADR-0041).
+
+    The buffer lives as long as the connection. A protocol error is reported with an
+    `ErrorMessage` and the connection is closed.
+    """
+    await websocket.accept()
+    try:
+        await _receive_recording(websocket, buffer)
+    except _ProtocolError as error:
+        await websocket.send_text(ErrorMessage(message=str(error)).model_dump_json())
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+
+
+async def _receive_recording(websocket: WebSocket, buffer: AudioBuffer) -> None:
+    """Reads start, then audio until stop; returns when the client disconnects."""
+    first = await _receive(websocket)
+    if first is None:
+        return
+    if isinstance(first, bytes):
+        raise _ProtocolError("audio arrived before 'start'")
+    _check_start(_parse(first))
+    while (frame := await _receive(websocket)) is not None:
+        if isinstance(frame, bytes):
+            buffer.append(_samples(frame))
+            continue
+        if isinstance(_parse(frame), StartMessage):
+            raise _ProtocolError("'start' arrived twice")
+        await websocket.send_text(StoppedMessage(samples=len(buffer)).model_dump_json())
+        if await _receive(websocket) is not None:
+            raise _ProtocolError("nothing may follow 'stop'")
+        return
+
+
+async def _receive(websocket: WebSocket) -> str | bytes | None:
+    """The next text or binary frame, or None once the client has disconnected."""
+    message = await websocket.receive()
+    if message["type"] == "websocket.disconnect":
+        return None
+    text: str | None = message.get("text")
+    return text if text is not None else bytes(message["bytes"])
+
+
+def _parse(text: str) -> StartMessage | StopMessage:
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise _ProtocolError(f"unparseable message: {error}") from error
+    # Checked before validation, so a page on another version is told so plainly.
+    if isinstance(raw, dict) and raw.get("type") == "start":
+        version = raw.get("protocol_version")
+        if version != PROTOCOL_VERSION:
+            raise _ProtocolError(
+                f"protocol version {version!r} not supported; server speaks {PROTOCOL_VERSION}"
+            )
+    try:
+        return CLIENT_MESSAGE.validate_python(raw)
+    except ValidationError as error:
+        raise _ProtocolError(f"invalid message: {error}") from error
+
+
+def _check_start(message: StartMessage | StopMessage) -> None:
+    if isinstance(message, StopMessage):
+        raise _ProtocolError("'stop' arrived before 'start'")
+    if message.clip.sample_rate_hz != SAMPLE_RATE_HZ:
+        raise _ProtocolError(
+            f"sample rate {message.clip.sample_rate_hz} Hz not supported; send {SAMPLE_RATE_HZ} Hz"
+        )
+
+
+def _samples(frame: bytes) -> NDArray[np.float32]:
+    """A binary frame's float32 little-endian samples."""
+    if len(frame) % 4:
+        raise _ProtocolError(f"a {len(frame)}-byte audio frame isn't whole float32 samples")
+    return np.frombuffer(frame, dtype="<f4")

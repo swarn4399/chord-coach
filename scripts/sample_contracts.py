@@ -1,4 +1,4 @@
-"""One realistic example instance of each core contract type.
+"""One realistic example instance of each core contract type and protocol message.
 
 Used by scripts/gen_types.py to generate web/src/api/generated-fixtures.ts: real
 pydantic-validated data, embedded as a TypeScript literal and annotated with the
@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pydantic import BaseModel
 
 from engine.core.types import Analysis, AudioClip, ChordEvent, Correction, FrameProbs, Song
+from engine.server.protocol import ErrorMessage, StartMessage, StopMessage, StoppedMessage
 
 _WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -91,4 +92,10 @@ def build_samples() -> dict[str, BaseModel]:
         "ChordEvent": passing_event,
         "Analysis": analysis,
         "Correction": correction,
+        "StartMessage": StartMessage(
+            protocol_version=1, clip=AudioClip(sample_rate_hz=22050, source="mic")
+        ),
+        "StopMessage": StopMessage(),
+        "StoppedMessage": StoppedMessage(samples=271215),
+        "ErrorMessage": ErrorMessage(message="'start' arrived twice"),
     }

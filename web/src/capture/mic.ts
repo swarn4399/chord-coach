@@ -7,8 +7,13 @@ export type MicCapture = {
   stop: () => Promise<void>
 }
 
-/** Starts capturing; each ~100 ms of 22.05 kHz mono audio is passed to `onChunk`. */
-export async function startMic(onChunk: (samples: Float32Array) => void): Promise<MicCapture> {
+/**
+ * Starts capturing; each ~100 ms of 22.05 kHz mono audio is passed to `onChunk`, in an
+ * ordinary (not shared) buffer transferred from the worklet.
+ */
+export async function startMic(
+  onChunk: (samples: Float32Array<ArrayBuffer>) => void,
+): Promise<MicCapture> {
   // Voice-call processing fades sustained chords and pumps the level, so it's all off.
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -17,7 +22,7 @@ export async function startMic(onChunk: (samples: Float32Array) => void): Promis
   await context.audioWorklet.addModule(workletUrl)
   // No outputs: nothing is played, and Chrome still runs the node.
   const node = new AudioWorkletNode(context, 'downsampler', { numberOfOutputs: 0 })
-  node.port.onmessage = (event: MessageEvent<Float32Array>) => onChunk(event.data)
+  node.port.onmessage = (event: MessageEvent<Float32Array<ArrayBuffer>>) => onChunk(event.data)
   context.createMediaStreamSource(stream).connect(node)
 
   return {

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Exports the core contract types as one JSON Schema document.
+"""Exports the core contract types and the WebSocket protocol messages as one JSON Schema.
 
 Writes to .cache/contracts.schema.json (a build artifact, not committed - see
 .gitignore). `make gen-types` feeds this into json-schema-to-typescript to produce
 web/src/api/generated-types.ts; `make check` regenerates it fresh each time to catch
-drift between engine/core/types.py and the committed TS file (see
+drift between engine/core/types.py or engine/server/protocol.py and the committed TS file (see
 scripts/check_types_gen.py).
 
 Uses "serialization" mode: the schema describes what `.model_dump_json()` actually
@@ -27,8 +27,8 @@ OUTPUT_PATH = REPO_ROOT / ".cache" / "contracts.schema.json"
 
 
 def _load_models() -> tuple[type[BaseModel], ...]:
-    # Imported lazily so this script can report a clear error if engine/core/types.py
-    # doesn't import cleanly, rather than a bare traceback.
+    # Imported lazily so this script can report a clear error if the contract modules
+    # don't import cleanly, rather than a bare traceback.
     from engine.core.types import (
         Analysis,
         AudioClip,
@@ -37,8 +37,20 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         FrameProbs,
         Song,
     )
+    from engine.server.protocol import ErrorMessage, StartMessage, StopMessage, StoppedMessage
 
-    return (Song, AudioClip, FrameProbs, ChordEvent, Analysis, Correction)
+    return (
+        Song,
+        AudioClip,
+        FrameProbs,
+        ChordEvent,
+        Analysis,
+        Correction,
+        StartMessage,
+        StopMessage,
+        StoppedMessage,
+        ErrorMessage,
+    )
 
 
 def _strip_field_titles(definitions: dict[str, object]) -> None:
@@ -84,7 +96,7 @@ def main() -> int:
     try:
         path = write_schema()
     except ImportError as exc:
-        print(f"Could not import engine.core.types: {exc}", file=sys.stderr)
+        print(f"Could not import the contract types: {exc}", file=sys.stderr)
         return 1
 
     print(f"Wrote {path.relative_to(REPO_ROOT).as_posix()}")

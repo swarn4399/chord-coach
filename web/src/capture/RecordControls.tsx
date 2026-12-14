@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { startMic, type MicCapture } from './mic'
 import { TARGET_SAMPLE_RATE_HZ } from './resample'
+import { openRecordingStream, UNREACHABLE, type RecordingStream } from './stream'
 import { encodeWav } from './wav'
 
 type Stats = { seconds: number; samples: number; chunks: number }
@@ -9,8 +10,9 @@ type Status =
   | { kind: 'idle' }
   | { kind: 'starting' }
   | { kind: 'recording'; stats: Stats }
-  | { kind: 'stopped'; stats: Stats; url: string }
-  | { kind: 'error'; message: string }
+  | { kind: 'stopping'; stats: Stats }
+  | { kind: 'stopped'; stats: Stats; serverSamples: number; url: string }
+  | { kind: 'failed'; message: string; url: string | null }
 
 const NO_AUDIO: Stats = { seconds: 0, samples: 0, chunks: 0 }
 
@@ -42,94 +44,160 @@ const join = (chunks: Float32Array[]) => {
   return joined
 }
 
-/** Mic recording state: starts and stops the mic, counting what arrives. */
-function useMicRecording() {
-  const [status, setStatus] = useState<Status>({ kind: 'idle' })
-  const capture = useRef<MicCapture | null>(null)
-  const chunks = useRef<Float32Array[]>([])
-  const stats = useRef<Stats>(NO_AUDIO)
-  const startedAt = useRef(0)
-  const playbackUrl = useRef<string | null>(null)
+/**
+ * One Record press to its end: the server stream, the mic, and what was captured
+ * (ADR-0040, ADR-0041). The server connection opens before the mic; if it fails or
+ * drops, the mic stops and what was captured stays playable.
+ */
+class Recorder {
+  private readonly onStatus: (status: Status) => void
+  private stream: RecordingStream | null = null
+  private capture: MicCapture | null = null
+  private chunks: Float32Array[] = []
+  private stats = NO_AUDIO
+  private startedAt = 0
+  private playbackUrl: string | null = null
 
-  const releasePlayback = () => {
-    if (playbackUrl.current) URL.revokeObjectURL(playbackUrl.current)
-    playbackUrl.current = null
+  constructor(onStatus: (status: Status) => void) {
+    this.onStatus = onStatus
   }
 
-  useEffect(
-    () => () => {
-      void capture.current?.stop()
-      releasePlayback()
-    },
-    [],
-  )
-
-  // Chunks only arrive while `capture` is set: the first is ~100 ms after the mic
-  // starts, and any still in flight after Stop are ignored.
-  const onChunk = (samples: Float32Array) => {
-    if (!capture.current) return
-    chunks.current.push(samples)
-    stats.current = {
-      seconds: (performance.now() - startedAt.current) / 1000,
-      samples: stats.current.samples + samples.length,
-      chunks: stats.current.chunks + 1,
-    }
-    setStatus({ kind: 'recording', stats: stats.current })
-  }
-
-  const record = async () => {
-    releasePlayback()
-    chunks.current = []
-    stats.current = NO_AUDIO
-    setStatus({ kind: 'starting' })
+  async record() {
+    this.releasePlayback()
+    this.chunks = []
+    this.stats = NO_AUDIO
+    this.onStatus({ kind: 'starting' })
     try {
-      capture.current = await startMic(onChunk)
-      startedAt.current = performance.now()
-      setStatus({ kind: 'recording', stats: NO_AUDIO })
+      this.stream = await openRecordingStream((message) => this.fail(message))
+    } catch {
+      this.onStatus({ kind: 'failed', message: UNREACHABLE, url: null })
+      return
+    }
+    let mic: MicCapture
+    try {
+      mic = await startMic((samples) => this.onChunk(samples))
     } catch (error) {
-      setStatus({ kind: 'error', message: micErrorMessage(error) })
+      this.release()
+      this.onStatus({ kind: 'failed', message: micErrorMessage(error), url: null })
+      return
+    }
+    // The server may have failed while the mic was opening; fail() has said so.
+    if (!this.stream) {
+      void mic.stop()
+      return
+    }
+    this.capture = mic
+    this.startedAt = performance.now()
+    this.onStatus({ kind: 'recording', stats: NO_AUDIO })
+  }
+
+  async stop() {
+    const mic = this.capture
+    const stream = this.stream
+    if (!mic || !stream) return
+    this.capture = null
+    this.onStatus({ kind: 'stopping', stats: this.stats })
+    await mic.stop()
+    try {
+      const serverSamples = await stream.stop()
+      this.onStatus({ kind: 'stopped', stats: this.stats, serverSamples, url: this.playback() })
+    } catch (error) {
+      this.onStatus({ kind: 'failed', message: (error as Error).message, url: this.playback() })
+    } finally {
+      this.stream = null
     }
   }
 
-  const stop = async () => {
-    const running = capture.current
-    capture.current = null
-    await running?.stop()
-    const wav = encodeWav(join(chunks.current), TARGET_SAMPLE_RATE_HZ)
-    playbackUrl.current = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }))
-    setStatus({ kind: 'stopped', stats: stats.current, url: playbackUrl.current })
+  /** The page is going away. */
+  dispose() {
+    this.release()
+    this.releasePlayback()
   }
 
-  return { status, record, stop }
+  // Chunks only count while the mic is held: any still in flight after Stop or a
+  // failure are ignored, so the page's count is exactly what was sent.
+  private onChunk(samples: Float32Array<ArrayBuffer>) {
+    if (!this.capture) return
+    this.chunks.push(samples)
+    this.stream?.send(samples)
+    this.stats = {
+      seconds: (performance.now() - this.startedAt) / 1000,
+      samples: this.stats.samples + samples.length,
+      chunks: this.stats.chunks + 1,
+    }
+    this.onStatus({ kind: 'recording', stats: this.stats })
+  }
+
+  private fail(message: string) {
+    this.release()
+    this.onStatus({ kind: 'failed', message, url: this.chunks.length > 0 ? this.playback() : null })
+  }
+
+  private release() {
+    void this.capture?.stop()
+    this.capture = null
+    this.stream?.close()
+    this.stream = null
+  }
+
+  private playback() {
+    this.releasePlayback()
+    const wav = encodeWav(join(this.chunks), TARGET_SAMPLE_RATE_HZ)
+    this.playbackUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }))
+    return this.playbackUrl
+  }
+
+  private releasePlayback() {
+    if (this.playbackUrl) URL.revokeObjectURL(this.playbackUrl)
+    this.playbackUrl = null
+  }
+}
+
+function useRecorder() {
+  const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const [recorder] = useState(() => new Recorder(setStatus))
+  useEffect(() => () => recorder.dispose(), [recorder])
+  return { status, recorder }
+}
+
+const statusLine = (status: Status) => {
+  switch (status.kind) {
+    case 'recording':
+    case 'stopping':
+      return describeStats('Recording', status.stats)
+    case 'stopped':
+      return `${describeStats('Recorded', status.stats)} · server received ${number(status.serverSamples)} samples`
+    default:
+      return null
+  }
 }
 
 /**
- * Record/Stop for the mic, with a status line showing the audio arriving, and after
- * Stop a player for the 22.05 kHz recording (ADR-0040).
+ * Record/Stop for the mic, streaming to the server, with a status line showing the
+ * audio arriving, and after Stop a player for the 22.05 kHz recording.
  */
 export function RecordControls() {
-  const { status, record, stop } = useMicRecording()
+  const { status, recorder } = useRecorder()
+  const line = statusLine(status)
+  const playbackUrl = status.kind === 'stopped' || status.kind === 'failed' ? status.url : null
   return (
     <>
       {status.kind === 'recording' ? (
-        <button type="button" onClick={stop}>
+        <button type="button" onClick={() => void recorder.stop()}>
           Stop
         </button>
       ) : (
-        <button type="button" onClick={record} disabled={status.kind === 'starting'}>
-          {status.kind === 'starting' ? 'Starting…' : 'Record'}
+        <button
+          type="button"
+          onClick={() => void recorder.record()}
+          disabled={status.kind === 'starting' || status.kind === 'stopping'}
+        >
+          {status.kind === 'starting' ? 'Starting…' : status.kind === 'stopping' ? 'Stopping…' : 'Record'}
         </button>
       )}
-      {status.kind === 'recording' && (
-        <span role="status">{describeStats('Recording', status.stats)}</span>
-      )}
-      {status.kind === 'stopped' && (
-        <span role="status">{describeStats('Recorded', status.stats)}</span>
-      )}
-      {status.kind === 'error' && <span className="error">{status.message}</span>}
-      {status.kind === 'stopped' && (
-        <audio className="recording-playback" controls src={status.url} />
-      )}
+      {line && <span role="status">{line}</span>}
+      {status.kind === 'failed' && <span className="error">{status.message}</span>}
+      {playbackUrl && <audio className="recording-playback" controls src={playbackUrl} />}
     </>
   )
 }
