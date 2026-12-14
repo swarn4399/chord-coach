@@ -113,10 +113,13 @@ First point it's usable for practice.
   *Gate:* component tests + 🎧 at 75% speed. ✅ — 0.5× / 0.75× / 1× buttons with the
   pitch kept, and the countdown in real seconds; the component tests pass. 🎧 checked by
   the user: "speed works fine at 0.75x". See [0036](decisions/0036-slow-down.md).
-- [ ] **2.6** Simple/Detailed toggle.
-  *Gate:* component tests + 🎧 at 75% speed. 🔜 — `Analysis` carries both views (contract
-  v2), and the app opens in Simple. The component tests pass
-  ([0037](decisions/0037-simple-view-in-analysis.md)); waiting on the 🎧 check at 75%.
+- [x] **2.6** Simple/Detailed toggle.
+  *Gate:* component tests + 🎧 at 75% speed. ✅ — `Analysis` carries both views (contract
+  v2), and the app opens in Simple; the component tests pass. 🎧 checked by the user:
+  "it works well". See [0037](decisions/0037-simple-view-in-analysis.md).
+- [ ] **2.7** UI/UX pass: control layout. Playback row: audio bar + speed. Chord panel:
+  Simple/Detailed at its top right, look-ahead, timeline, then the loop buttons and hint.
+  *Gate:* component tests on the control layout + 🎧 at 75% speed. ⬜
 
 ## Slice 3: Mic + progressive
 
