@@ -137,9 +137,16 @@ First point it's usable for practice.
   (quieter and grainier than a downloaded MP3, as expected with gain control and noise
   suppression off); the blocked-mic message works. See
   [0040](decisions/0040-mic-capture.md).
-- [ ] **3.2** WS protocol v1 + ingestion into `AudioBuffer`.
+- [x] **3.2** WS protocol v1 + ingestion into `AudioBuffer`, with the page streaming
+  its recording to it.
   *Gate:* protocol contract test (fake client streams a WAV → server buffer
-  identical). ⬜
+  identical), plus a Chrome check. ✅ — a 3.25 s float32 sweep-plus-noise WAV streamed
+  in 2,205-sample frames arrives sample-for-sample, and every protocol violation gets an
+  error and a close. Checked by the user in Chrome: the page's and the server's sample
+  counts match; with the server down, Record shows "Couldn't reach the analysis
+  server." and never opens the mic; stopping the server mid-recording stops the mic,
+  shows "Lost the connection to the analysis server." and keeps playback up to that
+  moment. See [0041](decisions/0041-ws-protocol-v1.md).
 - [ ] **3.3** Progressive re-analysis scheduler + chart stabilization.
   *Gate:* test that already-shown chords flip less than N times on a replayed
   recording. ⬜
