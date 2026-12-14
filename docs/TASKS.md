@@ -109,10 +109,10 @@ First point it's usable for practice.
   by the user at 75% speed: both methods work, and "the looping and jump back work fine".
   At their request, a one-line usage hint was added under the loop buttons. See
   [0035](decisions/0035-loop-a-b-and-chord-range.md).
-- [ ] **2.5** Slow-down.
-  *Gate:* component tests + 🎧 at 75% speed. 🔜 — 0.5× / 0.75× / 1× buttons with the
-  pitch kept, and the countdown in real seconds. The component tests pass
-  ([0036](decisions/0036-slow-down.md)); waiting on the 🎧 check at 75%.
+- [x] **2.5** Slow-down.
+  *Gate:* component tests + 🎧 at 75% speed. ✅ — 0.5× / 0.75× / 1× buttons with the
+  pitch kept, and the countdown in real seconds; the component tests pass. 🎧 checked by
+  the user: "speed works fine at 0.75x". See [0036](decisions/0036-slow-down.md).
 - [ ] **2.6** Simple/Detailed toggle.
   *Gate:* component tests + 🎧 at 75% speed. ⬜
 
