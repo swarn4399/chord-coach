@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { sampleAnalysis } from './api/generated-fixtures'
 
+// The real mic module loads an AudioWorklet, which jsdom can't.
+vi.mock('./capture/mic', () => ({ startMic: vi.fn() }))
+
 // Task 2.7's gate: where each group of controls sits (ADR-0038).
 beforeEach(() => {
   vi.stubGlobal(
@@ -31,6 +34,12 @@ const comesBefore = (first: Element, second: Element) =>
   (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
 
 describe('App layout', () => {
+  it('puts the Record button beside the file picker', () => {
+    const { container } = render(<App />)
+    const sources = container.querySelector('input[type="file"]')?.parentElement
+    expect(sources?.contains(screen.getByRole('button', { name: 'Record' }))).toBe(true)
+  })
+
   it('puts the audio player and speed buttons together in the playback row', async () => {
     const { container } = await loadSong()
 

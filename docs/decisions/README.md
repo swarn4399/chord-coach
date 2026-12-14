@@ -45,8 +45,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0037](0037-simple-view-in-analysis.md) | Simple/Detailed toggle: both views in one Analysis, opening in Simple | Accepted |
 | [0038](0038-player-layout.md) | Player layout: a playback row, then one chord panel | Accepted |
 | [0039](0039-downsampler.md) | Downsampler: our own windowed-sinc resampler, allocation-free; capture wiring in 3.1b | Accepted |
+| [0040](0040-mic-capture.md) | Mic capture: Record beside the file picker, measured rate, playback after Stop | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0039 record
-decisions made live during tasks 0.1–3.1, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0040 record
+decisions made live during tasks 0.1–3.1b, where implementation surfaced a choice the
 roadmap hadn't anticipated.

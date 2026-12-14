@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
 import type { Analysis } from './api/generated-types'
 import { APP_NAME, APP_TAGLINE } from './app-info'
+import { RecordControls } from './capture/RecordControls'
 import { LookAhead } from './chart/LookAhead'
 import { Timeline } from './chart/Timeline'
 import { ViewToggle, type ChartView } from './chart/ViewToggle'
@@ -50,7 +51,11 @@ export default function App() {
     <main>
       <h1>{APP_NAME}</h1>
       <p>{APP_TAGLINE}</p>
-      <input type="file" accept="audio/*" onChange={onFile} />
+      {/* Both ways to bring audio in sit together (ADR-0040). */}
+      <div className="sources">
+        <input type="file" accept="audio/*" onChange={onFile} />
+        <RecordControls />
+      </div>
       {status.kind === 'analyzing' && <p>Analyzing… (this can take a while)</p>}
       {status.kind === 'error' && <p className="error">{status.message}</p>}
       {status.kind === 'ready' && audioUrl && (
