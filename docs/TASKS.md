@@ -125,8 +125,14 @@ First point it's usable for practice.
 
 ## Slice 3: Mic + progressive
 
-- [ ] **3.1** AudioWorklet downsampler.
-  *Gate:* unit test that resampled sine frequency is preserved. ⬜
+- [x] **3.1** Downsampler DSP (streaming resampler to 22.05 kHz mono, allocation-free).
+  *Gate:* unit test that resampled sine frequency is preserved. ✅ — 440 Hz and 8 kHz
+  sines from 48 kHz and 44.1 kHz stay within 1 Hz; feeding 128-sample blocks gives exactly
+  the whole-signal output; a 15 kHz tone ends up at least 40 dB down (measured ~98 dB).
+  The worklet itself moved to 3.1b. See [0039](decisions/0039-downsampler.md).
+- [ ] **3.1b** Mic capture: AudioWorklet processor around the resampler, `getUserMedia`,
+  and a Record button, with the chunks received counted on the page.
+  *Gate:* browser check that recording yields audio at 22.05 kHz. ⬜
 - [ ] **3.2** WS protocol v1 + ingestion into `AudioBuffer`.
   *Gate:* protocol contract test (fake client streams a WAV → server buffer
   identical). ⬜
