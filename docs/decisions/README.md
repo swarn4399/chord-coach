@@ -41,8 +41,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0033](0033-web-player-timeline.md) | Web player: horizontal timeline, frame-rate sync, Detailed view, dev proxy | Accepted |
 | [0034](0034-look-ahead-view.md) | Look-ahead view: current + next three chords, countdown in seconds | Accepted |
 | [0035](0035-loop-a-b-and-chord-range.md) | Looping: A–B snapped to chord changes, and "section" as a chord range for now | Accepted |
+| [0036](0036-slow-down.md) | Slow-down: three preset speeds, pitch kept, countdown in real seconds | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0035 record
-decisions made live during tasks 0.1–2.4, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0036 record
+decisions made live during tasks 0.1–2.5, where implementation surfaced a choice the
 roadmap hadn't anticipated.

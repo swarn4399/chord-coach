@@ -5,6 +5,7 @@ type PlayerProps = {
   src: string
   onTime: (seconds: number) => void
   loop: Loop | null
+  playbackRate: number
 }
 
 /**
@@ -13,9 +14,20 @@ type PlayerProps = {
  * While playing it reports every animation frame (~60/s): the audio element's own
  * `timeupdate` event fires only ~4 times a second, too coarse for chord changes. On the
  * first frame at or past the loop end, playback jumps back to the loop start.
+ *
+ * The speed is also set as the default rate, since loading a new file resets the rate to
+ * the default. Pitch correction stays on, so slowed audio keeps its key.
  */
-export function Player({ src, onTime, loop }: PlayerProps) {
+export function Player({ src, onTime, loop, playbackRate }: PlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    audio.preservesPitch = true
+    audio.defaultPlaybackRate = playbackRate
+    audio.playbackRate = playbackRate
+  }, [playbackRate, src])
 
   useEffect(() => {
     const audio = audioRef.current

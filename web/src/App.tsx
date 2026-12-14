@@ -6,6 +6,7 @@ import { LookAhead } from './chart/LookAhead'
 import { Timeline } from './chart/Timeline'
 import { LoopControls } from './player/LoopControls'
 import { Player } from './player/Player'
+import { SpeedControls } from './player/SpeedControls'
 import { loopFromChords, type Loop } from './player/loop'
 
 type Status =
@@ -19,6 +20,7 @@ export default function App() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [loop, setLoop] = useState<Loop | null>(null)
+  const [speed, setSpeed] = useState(1)
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -44,14 +46,19 @@ export default function App() {
       {status.kind === 'error' && <p className="error">{status.message}</p>}
       {status.kind === 'ready' && audioUrl && (
         <>
-          <Player src={audioUrl} onTime={setCurrentTime} loop={loop} />
+          <Player src={audioUrl} onTime={setCurrentTime} loop={loop} playbackRate={speed} />
+          <SpeedControls speed={speed} onSpeedChange={setSpeed} />
           <LoopControls
             events={status.analysis.chord_events}
             currentTime={currentTime}
             loop={loop}
             onLoopChange={setLoop}
           />
-          <LookAhead events={status.analysis.chord_events} currentTime={currentTime} />
+          <LookAhead
+            events={status.analysis.chord_events}
+            currentTime={currentTime}
+            playbackRate={speed}
+          />
           <Timeline
             events={status.analysis.chord_events}
             currentTime={currentTime}

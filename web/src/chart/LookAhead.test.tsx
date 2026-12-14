@@ -30,7 +30,7 @@ afterEach(cleanup)
 
 describe('LookAhead', () => {
   it('shows the current chord, the next three and a countdown', () => {
-    render(<LookAhead events={events} currentTime={0.6} />)
+    render(<LookAhead events={events} currentTime={0.6} playbackRate={1} />)
 
     expect(screen.getByLabelText('Now playing').textContent).toBe('C')
     expect(upcomingTexts()).toEqual(['G', 'Am7', 'F'])
@@ -38,7 +38,7 @@ describe('LookAhead', () => {
   })
 
   it('dims a passing chord in the upcoming list', () => {
-    render(<LookAhead events={events} currentTime={0.6} />)
+    render(<LookAhead events={events} currentTime={0.6} playbackRate={1} />)
 
     const [passing, stable] = within(screen.getByRole('list', { name: 'Up next' })).getAllByRole(
       'listitem',
@@ -48,15 +48,21 @@ describe('LookAhead', () => {
   })
 
   it('shows a dash in a gap and counts down to the next chord', () => {
-    render(<LookAhead events={events} currentTime={4.5} />)
+    render(<LookAhead events={events} currentTime={4.5} playbackRate={1} />)
 
     expect(screen.getByLabelText('Now playing').textContent).toBe('—')
     expect(upcomingTexts()).toEqual(['F'])
     expect(screen.getByLabelText('Countdown').textContent).toBe('F in 0.5 s')
   })
 
+  it('counts down in real seconds when slowed down', () => {
+    render(<LookAhead events={events} currentTime={0.6} playbackRate={0.5} />)
+
+    expect(screen.getByLabelText('Countdown').textContent).toBe('G in 2.8 s')
+  })
+
   it('hides the countdown after the last change', () => {
-    render(<LookAhead events={events} currentTime={6} />)
+    render(<LookAhead events={events} currentTime={6} playbackRate={1} />)
 
     expect(screen.getByLabelText('Now playing').textContent).toBe('F')
     expect(upcomingTexts()).toEqual([])
