@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, UploadFile
 
+from engine.analysis.vocab import simplify
 from engine.core.types import Analysis
 from engine.models.base import ChordModel
 from engine.models.registry import MODEL_NAMES, load_model
@@ -30,7 +31,7 @@ def get_model(name: str) -> ChordModel:
 
 @app.post("/analyze")
 def analyze_upload(file: UploadFile, model: str = "btc") -> Analysis:
-    """The Detailed chord chart for an uploaded audio file.
+    """The chord chart for an uploaded audio file, in both Detailed and Simple views.
 
     `song_id` is a fresh id: songs aren't stored until the library exists (Slice 4).
     """
@@ -48,5 +49,6 @@ def analyze_upload(file: UploadFile, model: str = "btc") -> Analysis:
         song_id=str(uuid4()),
         model_name=model,
         chord_events=events,
+        simple_chord_events=simplify(events),
         created_at=datetime.now(UTC),
     )

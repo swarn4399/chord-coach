@@ -25,6 +25,7 @@ _ANALYSIS_ID = "sample-analysis-0001"
 _ORIGINAL_EVENT_ID = "sample-event-0001"
 _PASSING_EVENT_ID = "sample-event-0002"
 _CORRECTED_EVENT_ID = "sample-event-0003"
+_SIMPLE_EVENT_ID = "sample-event-0004"
 _CORRECTION_ID = "sample-correction-0001"
 
 
@@ -60,11 +61,17 @@ def build_samples() -> dict[str, BaseModel]:
         is_passing=True,
     )
 
+    # The Simple view of the two events above: the passing chord folds into the Am7.
+    simple_event = ChordEvent(
+        id=_SIMPLE_EVENT_ID, start_time=0.0, end_time=2.25, root_pitch_class=9, quality="min7"
+    )
+
     analysis = Analysis(
         id=_ANALYSIS_ID,
         song_id=song.id,
         model_name="btc",
         chord_events=(original_event, passing_event),
+        simple_chord_events=(simple_event,),
         created_at=_WHEN,
     )
 

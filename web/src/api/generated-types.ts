@@ -6,8 +6,10 @@ export interface ContractTypesRoot {
 /**
  * The derived chord chart for a Song: a sequence of ChordEvents from one model run.
  *
- * Stores the full-detail chord vocabulary. The Simple/Detailed toggle (ADR-0005) is a
- * presentation-time reduction (task 1.4) over this data, not a second stored Analysis.
+ * `chord_events` is the Detailed view: the full chord vocabulary. `simple_chord_events`
+ * is the Simple view, `analysis.vocab.simplify(chord_events)`, sent alongside so the
+ * web toggle is instant and the reduction rules live only in Python (ADR-0037). It is
+ * derived data: once Analyses are stored (Slice 4), recompute it rather than store it.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "Analysis".
@@ -17,6 +19,7 @@ export interface Analysis {
   created_at: string;
   id?: string;
   model_name: string;
+  simple_chord_events: ChordEvent[];
   song_id: string;
 }
 /**

@@ -75,6 +75,18 @@ export const sampleAnalysis: Analysis = {
       "confidence": null
     }
   ],
+  "simple_chord_events": [
+    {
+      "id": "sample-event-0004",
+      "start_time": 0.0,
+      "end_time": 2.25,
+      "root_pitch_class": 9,
+      "quality": "min7",
+      "bass_pitch_class": null,
+      "is_passing": false,
+      "confidence": null
+    }
+  ],
   "created_at": "2026-01-01T00:00:00Z"
 };
 

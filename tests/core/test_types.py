@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from engine.core.types import (
+    Analysis,
     AudioClip,
     ChordEvent,
     Correction,
@@ -122,3 +123,28 @@ def test_correction_wraps_original_and_corrected_events() -> None:
 
     assert correction.original.quality == "maj"
     assert correction.corrected.quality == "min"
+
+
+def test_analysis_carries_both_views_through_json() -> None:
+    analysis = Analysis(
+        song_id="song-1",
+        model_name="btc",
+        chord_events=(_chord_event(quality="min7"),),
+        simple_chord_events=(_chord_event(quality="min"),),
+        created_at=NOW,
+    )
+
+    restored = Analysis.model_validate_json(analysis.model_dump_json())
+
+    assert restored == analysis
+    assert restored.simple_chord_events[0].quality == "min"
+
+
+def test_analysis_requires_simple_chord_events() -> None:
+    with pytest.raises(ValidationError, match="simple_chord_events"):
+        Analysis(  # type: ignore[call-arg]  # the missing field is the point
+            song_id="song-1",
+            model_name="btc",
+            chord_events=(_chord_event(),),
+            created_at=NOW,
+        )

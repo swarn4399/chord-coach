@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from engine.analysis.vocab import simplify
 from engine.core.types import Analysis, FrameProbs
 from engine.server import app as server
 
@@ -70,6 +71,16 @@ def test_analyze_returns_an_analysis_of_the_upload(
         (e.start_time, e.end_time, e.root_pitch_class, e.quality) for e in analysis.chord_events
     ] == [(0.0, 2.0, 0, "maj"), (2.0, 4.0, 9, "min")]
     assert fake_model.seen_suffixes == [".wav"]
+
+
+def test_analyze_returns_the_simple_view_alongside_the_detailed_one(
+    client: TestClient, fake_model: _FakeModel
+) -> None:
+    response = client.post("/analyze", files={"file": ("song.wav", _silent_wav(), "audio/wav")})
+
+    analysis = Analysis.model_validate(response.json())
+    assert analysis.simple_chord_events
+    assert analysis.simple_chord_events == simplify(analysis.chord_events)
 
 
 def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeModel) -> None:

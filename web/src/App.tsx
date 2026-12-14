@@ -4,6 +4,7 @@ import type { Analysis } from './api/generated-types'
 import { APP_NAME, APP_TAGLINE } from './app-info'
 import { LookAhead } from './chart/LookAhead'
 import { Timeline } from './chart/Timeline'
+import { ViewToggle, type ChartView } from './chart/ViewToggle'
 import { LoopControls } from './player/LoopControls'
 import { Player } from './player/Player'
 import { SpeedControls } from './player/SpeedControls'
@@ -21,6 +22,7 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(0)
   const [loop, setLoop] = useState<Loop | null>(null)
   const [speed, setSpeed] = useState(1)
+  const [view, setView] = useState<ChartView>('simple')
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -37,6 +39,13 @@ export default function App() {
     }
   }
 
+  const events =
+    status.kind !== 'ready'
+      ? []
+      : view === 'simple'
+        ? status.analysis.simple_chord_events
+        : status.analysis.chord_events
+
   return (
     <main>
       <h1>{APP_NAME}</h1>
@@ -48,24 +57,25 @@ export default function App() {
         <>
           <Player src={audioUrl} onTime={setCurrentTime} loop={loop} playbackRate={speed} />
           <SpeedControls speed={speed} onSpeedChange={setSpeed} />
+          <ViewToggle view={view} onViewChange={setView} />
           <LoopControls
-            events={status.analysis.chord_events}
+            events={events}
             currentTime={currentTime}
             loop={loop}
             onLoopChange={setLoop}
           />
           <LookAhead
-            events={status.analysis.chord_events}
+            events={events}
             currentTime={currentTime}
             playbackRate={speed}
           />
+          {/* Keyed by view: a click remembered in one view must not extend a range in the other. */}
           <Timeline
-            events={status.analysis.chord_events}
+            key={view}
+            events={events}
             currentTime={currentTime}
             loop={loop}
-            onSelectChords={(first, last) =>
-              setLoop(loopFromChords(status.analysis.chord_events, first, last))
-            }
+            onSelectChords={(first, last) => setLoop(loopFromChords(events, first, last))}
           />
         </>
       )}

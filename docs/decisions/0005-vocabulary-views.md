@@ -1,6 +1,6 @@
 # 0005. Chord vocabulary: BTC large-vocab, Simple/Detailed views
 
-**Status:** Accepted
+**Status:** Accepted; amended by [0037](0037-simple-view-in-analysis.md) (the Simple view travels in the `Analysis`)
 **Date:** 2026-12-09
 
 ## Context

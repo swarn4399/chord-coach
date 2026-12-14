@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # Bump this whenever any type in this module changes shape. There is no migration
 # framework yet (ADR-0015), so for now this is a marker that something here changed,
 # tracked via ADRs per CLAUDE.md's Contract rules - not a machine-readable migration.
-CONTRACTS_SCHEMA_VERSION: Final[int] = 1
+CONTRACTS_SCHEMA_VERSION: Final[int] = 2
 
 
 def _new_id() -> str:
@@ -116,14 +116,17 @@ class ChordEvent(ContractModel):
 class Analysis(ContractModel):
     """The derived chord chart for a Song: a sequence of ChordEvents from one model run.
 
-    Stores the full-detail chord vocabulary. The Simple/Detailed toggle (ADR-0005) is a
-    presentation-time reduction (task 1.4) over this data, not a second stored Analysis.
+    `chord_events` is the Detailed view: the full chord vocabulary. `simple_chord_events`
+    is the Simple view, `analysis.vocab.simplify(chord_events)`, sent alongside so the
+    web toggle is instant and the reduction rules live only in Python (ADR-0037). It is
+    derived data: once Analyses are stored (Slice 4), recompute it rather than store it.
     """
 
     id: str = Field(default_factory=_new_id)
     song_id: str = Field(min_length=1)
     model_name: str = Field(min_length=1)
     chord_events: tuple[ChordEvent, ...]
+    simple_chord_events: tuple[ChordEvent, ...]
     created_at: datetime
 
 
