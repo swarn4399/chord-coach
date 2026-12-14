@@ -43,8 +43,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0035](0035-loop-a-b-and-chord-range.md) | Looping: A–B snapped to chord changes, and "section" as a chord range for now | Accepted |
 | [0036](0036-slow-down.md) | Slow-down: three preset speeds, pitch kept, countdown in real seconds | Accepted |
 | [0037](0037-simple-view-in-analysis.md) | Simple/Detailed toggle: both views in one Analysis, opening in Simple | Accepted |
+| [0038](0038-player-layout.md) | Player layout: a playback row, then one chord panel | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0037 record
-decisions made live during tasks 0.1–2.6, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0038 record
+decisions made live during tasks 0.1–2.7, where implementation surfaced a choice the
 roadmap hadn't anticipated.

@@ -55,28 +55,31 @@ export default function App() {
       {status.kind === 'error' && <p className="error">{status.message}</p>}
       {status.kind === 'ready' && audioUrl && (
         <>
-          <Player src={audioUrl} onTime={setCurrentTime} loop={loop} playbackRate={speed} />
-          <SpeedControls speed={speed} onSpeedChange={setSpeed} />
-          <ViewToggle view={view} onViewChange={setView} />
-          <LoopControls
-            events={events}
-            currentTime={currentTime}
-            loop={loop}
-            onLoopChange={setLoop}
-          />
-          <LookAhead
-            events={events}
-            currentTime={currentTime}
-            playbackRate={speed}
-          />
-          {/* Keyed by view: a click remembered in one view must not extend a range in the other. */}
-          <Timeline
-            key={view}
-            events={events}
-            currentTime={currentTime}
-            loop={loop}
-            onSelectChords={(first, last) => setLoop(loopFromChords(events, first, last))}
-          />
+          {/* Playback on top; the chord panel keeps what you read together (ADR-0038). */}
+          <section className="playback" aria-label="Playback">
+            <Player src={audioUrl} onTime={setCurrentTime} loop={loop} playbackRate={speed} />
+            <SpeedControls speed={speed} onSpeedChange={setSpeed} />
+          </section>
+          <section className="chord-panel" aria-label="Chords">
+            <div className="chord-panel-header">
+              <ViewToggle view={view} onViewChange={setView} />
+            </div>
+            <LookAhead events={events} currentTime={currentTime} playbackRate={speed} />
+            {/* Keyed by view: a click remembered in one view must not extend a range in the other. */}
+            <Timeline
+              key={view}
+              events={events}
+              currentTime={currentTime}
+              loop={loop}
+              onSelectChords={(first, last) => setLoop(loopFromChords(events, first, last))}
+            />
+            <LoopControls
+              events={events}
+              currentTime={currentTime}
+              loop={loop}
+              onLoopChange={setLoop}
+            />
+          </section>
         </>
       )}
     </main>
