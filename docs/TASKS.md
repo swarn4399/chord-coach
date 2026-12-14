@@ -117,10 +117,11 @@ First point it's usable for practice.
   *Gate:* component tests + 🎧 at 75% speed. ✅ — `Analysis` carries both views (contract
   v2), and the app opens in Simple; the component tests pass. 🎧 checked by the user:
   "it works well". See [0037](decisions/0037-simple-view-in-analysis.md).
-- [ ] **2.7** UI/UX pass: control layout. Playback row: audio bar + speed. Chord panel:
+- [x] **2.7** UI/UX pass: control layout. Playback row: audio bar + speed. Chord panel:
   Simple/Detailed at its top right, look-ahead, timeline, then the loop buttons and hint.
-  *Gate:* component tests on the control layout + 🎧 at 75% speed. 🔜 — built, and the
-  layout tests pass ([0038](decisions/0038-player-layout.md)); waiting on the 🎧 check.
+  *Gate:* component tests on the control layout + 🎧 at 75% speed. ✅ — the layout tests
+  pass. 🎧 checked by the user: "layout works well". See
+  [0038](decisions/0038-player-layout.md).
 
 ## Slice 3: Mic + progressive
 
