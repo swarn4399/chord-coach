@@ -115,3 +115,14 @@ def test_predict_does_not_warn_about_the_short_final_chunk(
     with warnings.catch_warnings():
         warnings.filterwarnings("error", message="n_fft=.* is too large")
         btc_model.predict(path)
+
+
+def test_predict_handles_audio_shorter_than_one_chunk(btc_model: BtcModel, tmp_path: Path) -> None:
+    # Upstream only assigns its features inside the full-10 s-chunk loop, so audio of
+    # 10 s or less crashed; a live recording's first pass is 5 s of audio.
+    path = tmp_path / "five_seconds.wav"
+    _write_wav(path, _chord_tone(130.81, (261.63, 329.63, 392.00), 5.0))
+
+    frame_probs = btc_model.predict(path)
+
+    assert 4.5 < frame_probs.frame_times[-1] < 5.0

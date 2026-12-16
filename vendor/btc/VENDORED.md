@@ -46,6 +46,7 @@ changes. Each is commented in place with this same marker.
 | `audio_dataset.py` | `np.bool` → `bool` | Same as above. |
 | `utils/hparams.py` | `yaml.load(f)` → `yaml.safe_load(f)` | PyYAML 6+ removed the unsafe default loader this relied on. |
 | `utils/logger.py` | `os.getcwd().split('/')[-1]` → `os.path.basename(os.getcwd())` | The original left `project_name` as the whole path on Windows (backslash-separated); cosmetic (a log-line prefix) but a real cross-platform bug on this dev machine. |
+| `utils/mir_eval_modules.py` | `audio_file_to_features`: use the leftover chunk as the features when the 10 s chunk loop never ran | Audio of 10 s or less left `feature` unassigned and crashed with `UnboundLocalError` - every short clip, and a live recording's first 5 s pass (task 3.3). |
 | `test.py` | `--audio_dir`/`--save_dir` default `./test` → `./assets`; hardcoded checkpoint paths `./test/*.pt` → `./assets/*.pt` | We never commit a `test/` dir of binaries (see above); `assets/` is where `fetch_btc_assets.py` puts them. |
 | `test.py` | `torch.load(model_file)` → `torch.load(model_file, map_location=device, weights_only=False)` | Two separate issues: (1) PyTorch 2.6+ defaults `weights_only=True`, which can't unpickle this checkpoint's non-tensor entries (`mean`/`std`); provenance is known, so `False` is safe here. (2) The checkpoint was saved from a CUDA device - `map_location=device` loads it onto whatever device we actually have (CPU, per [ADR-0011](../../docs/decisions/0011-device-compute.md)). |
 
