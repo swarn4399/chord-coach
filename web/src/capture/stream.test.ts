@@ -31,8 +31,11 @@ class FakeSocket {
   }
 }
 
-const open = async (onFailure: (message: string) => void = () => {}) => {
-  const opening = openRecordingStream(onFailure)
+const open = async (
+  onFailure: (message: string) => void = () => {},
+  onChart: (chart: unknown) => void = () => {},
+) => {
+  const opening = openRecordingStream(onFailure, onChart)
   FakeSocket.last.onopen?.()
   return { stream: await opening, socket: FakeSocket.last }
 }
@@ -56,24 +59,26 @@ describe('openRecordingStream', () => {
     })
     expect(socket.sent[1]).toBe(chunk)
     expect(JSON.parse(socket.sent[2] as string)).toEqual({ type: 'stop' })
-    expect(await stopped).toBe(2)
+    expect(await stopped).toEqual({ samples: 2, analysis: sampleAnalysis })
     expect(socket.closed).toBe(true)
   })
 
-  it('ignores live charts while recording and stopping', async () => {
+  it('passes each live chart on, while recording and while stopping', async () => {
     const onFailure = vi.fn()
-    const { stream, socket } = await open(onFailure)
+    const onChart = vi.fn()
+    const { stream, socket } = await open(onFailure, onChart)
     socket.reply(sampleChartMessage)
     const stopped = stream.stop()
     socket.reply(sampleChartMessage)
     socket.reply({ type: 'stopped', samples: 0, analysis: sampleAnalysis })
 
-    expect(await stopped).toBe(0)
+    expect(onChart.mock.calls).toEqual([[sampleChartMessage], [sampleChartMessage]])
+    expect((await stopped).samples).toBe(0)
     expect(onFailure).not.toHaveBeenCalled()
   })
 
   it('rejects when the server can not be reached', async () => {
-    const opening = openRecordingStream(() => {})
+    const opening = openRecordingStream(() => {}, () => {})
     FakeSocket.last.onclose?.()
     await expect(opening).rejects.toThrow(UNREACHABLE)
   })

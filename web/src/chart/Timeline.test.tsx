@@ -62,3 +62,23 @@ describe('Timeline loop selection', () => {
     expect(inLoop).toEqual(['F', 'G'])
   })
 })
+
+describe('Timeline while recording', () => {
+  it('dashes only the chords ending after the commit line', () => {
+    render(<Timeline events={events} currentTime={8} loop={null} committedUntil={4} />)
+
+    const provisional = screen
+      .getAllByRole('button')
+      .filter((block) => block.classList.contains('provisional'))
+      .map((block) => block.textContent)
+    expect(provisional).toEqual(['G', 'A'])
+  })
+
+  it("can't be clicked without a loop to pick", () => {
+    render(<Timeline events={events} currentTime={8} loop={null} committedUntil={4} />)
+
+    expect(
+      screen.getAllByRole('button').every((block) => (block as HTMLButtonElement).disabled),
+    ).toBe(true)
+  })
+})

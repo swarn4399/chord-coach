@@ -1,21 +1,57 @@
 import { useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
-import type { Analysis } from './api/generated-types'
+import type { Analysis, ChartMessage } from './api/generated-types'
 import { APP_NAME, APP_TAGLINE } from './app-info'
-import { RecordControls } from './capture/RecordControls'
-import { LookAhead } from './chart/LookAhead'
-import { Timeline } from './chart/Timeline'
-import { ViewToggle, type ChartView } from './chart/ViewToggle'
-import { LoopControls } from './player/LoopControls'
+import { RecordControls, type RecordingUpdate } from './capture/RecordControls'
+import { ChordPanel } from './chart/ChordPanel'
+import type { ChartView } from './chart/ViewToggle'
 import { Player } from './player/Player'
 import { SpeedControls } from './player/SpeedControls'
-import { loopFromChords, type Loop } from './player/loop'
+import type { Loop } from './player/loop'
 
+/**
+ * The current song: a loaded file or a recording, whichever came in last (ADR-0043).
+ * A recording shows its live chart, then becomes the song when it finishes. If it
+ * failed, the song keeps the last live chart, its commit line and a note on how much
+ * it covers.
+ */
 type Status =
   | { kind: 'idle' }
   | { kind: 'analyzing' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; analysis: Analysis }
+  | { kind: 'recording'; chart: ChartMessage | null }
+  | {
+      kind: 'ready'
+      analysis: Analysis | null
+      committedUntil: number | null
+      coverage: string | null
+    }
+
+const coverage = (chart: ChartMessage | null) => {
+  const end = chart?.analysis.chord_events.at(-1)?.end_time
+  return end === undefined
+    ? 'No chords arrived before the recording ended.'
+    : `The chart covers the first ${Math.round(end)} s.`
+}
+
+/** The song a finished recording becomes: its final chart, or else its last live one. */
+const recorded = (previous: Status, analysis: Analysis | null): Status => {
+  if (analysis) return { kind: 'ready', analysis, committedUntil: null, coverage: null }
+  const chart = previous.kind === 'recording' ? previous.chart : null
+  return {
+    kind: 'ready',
+    analysis: chart?.analysis ?? null,
+    committedUntil: chart?.committed_until ?? null,
+    coverage: coverage(chart),
+  }
+}
+
+const chartOf = (status: Status) =>
+  status.kind === 'ready'
+    ? { analysis: status.analysis, committedUntil: status.committedUntil }
+    : status.kind === 'recording'
+      ? { analysis: status.chart?.analysis ?? null, committedUntil: status.chart?.committed_until ?? 0 }
+      : null
 
 export default function App() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
@@ -25,27 +61,51 @@ export default function App() {
   const [speed, setSpeed] = useState(1)
   const [view, setView] = useState<ChartView>('simple')
 
+  const replaceSong = (url: string | null) => {
+    if (audioUrl) URL.revokeObjectURL(audioUrl)
+    setAudioUrl(url)
+    setCurrentTime(0)
+    setLoop(null)
+  }
+
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
-    if (audioUrl) URL.revokeObjectURL(audioUrl)
-    setAudioUrl(URL.createObjectURL(file))
-    setCurrentTime(0)
-    setLoop(null)
+    replaceSong(URL.createObjectURL(file))
     setStatus({ kind: 'analyzing' })
+    // A recording started meanwhile replaces the file, so its result is dropped.
+    const settle = (next: Status) =>
+      setStatus((previous) => (previous.kind === 'analyzing' ? next : previous))
     try {
-      setStatus({ kind: 'ready', analysis: await analyzeFile(file) })
+      const analysis = await analyzeFile(file)
+      settle({ kind: 'ready', analysis, committedUntil: null, coverage: null })
     } catch (error) {
-      setStatus({ kind: 'error', message: String(error) })
+      settle({ kind: 'error', message: String(error) })
     }
   }
 
-  const events =
-    status.kind !== 'ready'
-      ? []
-      : view === 'simple'
-        ? status.analysis.simple_chord_events
-        : status.analysis.chord_events
+  const onRecording = (update: RecordingUpdate) => {
+    if (update.kind === 'started') {
+      replaceSong(null)
+      setStatus({ kind: 'recording', chart: null })
+    } else if (update.kind === 'progress') {
+      setCurrentTime(update.seconds)
+    } else if (update.kind === 'chart') {
+      setStatus({ kind: 'recording', chart: update.chart })
+    } else {
+      replaceSong(update.url)
+      setStatus((previous) => recorded(previous, update.analysis))
+    }
+  }
+
+  const chart = chartOf(status)
+  const analysis = chart?.analysis
+  const events = !analysis
+    ? []
+    : view === 'simple'
+      ? analysis.simple_chord_events
+      : analysis.chord_events
+  const ready = status.kind === 'ready' && audioUrl !== null
 
   return (
     <main>
@@ -53,39 +113,33 @@ export default function App() {
       <p>{APP_TAGLINE}</p>
       {/* Both ways to bring audio in sit together (ADR-0040). */}
       <div className="sources">
-        <input type="file" accept="audio/*" onChange={onFile} />
-        <RecordControls />
+        <input
+          type="file"
+          accept="audio/*"
+          onChange={onFile}
+          disabled={status.kind === 'recording'}
+        />
+        <RecordControls onRecording={onRecording} />
       </div>
       {status.kind === 'analyzing' && <p>Analyzing… (this can take a while)</p>}
       {status.kind === 'error' && <p className="error">{status.message}</p>}
-      {status.kind === 'ready' && audioUrl && (
-        <>
-          {/* Playback on top; the chord panel keeps what you read together (ADR-0038). */}
-          <section className="playback" aria-label="Playback">
-            <Player src={audioUrl} onTime={setCurrentTime} loop={loop} playbackRate={speed} />
-            <SpeedControls speed={speed} onSpeedChange={setSpeed} />
-          </section>
-          <section className="chord-panel" aria-label="Chords">
-            <div className="chord-panel-header">
-              <ViewToggle view={view} onViewChange={setView} />
-            </div>
-            <LookAhead events={events} currentTime={currentTime} playbackRate={speed} />
-            {/* Keyed by view: a click remembered in one view must not extend a range in the other. */}
-            <Timeline
-              key={view}
-              events={events}
-              currentTime={currentTime}
-              loop={loop}
-              onSelectChords={(first, last) => setLoop(loopFromChords(events, first, last))}
-            />
-            <LoopControls
-              events={events}
-              currentTime={currentTime}
-              loop={loop}
-              onLoopChange={setLoop}
-            />
-          </section>
-        </>
+      {status.kind === 'ready' && status.coverage && <p className="error">{status.coverage}</p>}
+      {/* Playback on top; the chord panel keeps what you read together (ADR-0038). */}
+      {ready && (
+        <section className="playback" aria-label="Playback">
+          <Player src={audioUrl} onTime={setCurrentTime} loop={loop} playbackRate={speed} />
+          <SpeedControls speed={speed} onSpeedChange={setSpeed} />
+        </section>
+      )}
+      {chart && (ready || status.kind === 'recording') && (
+        <ChordPanel
+          events={events}
+          committedUntil={chart.committedUntil}
+          currentTime={currentTime}
+          view={view}
+          onViewChange={setView}
+          practice={ready ? { loop, onLoopChange: setLoop, playbackRate: speed } : null}
+        />
       )}
     </main>
   )

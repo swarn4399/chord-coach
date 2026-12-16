@@ -28,10 +28,6 @@ body {
   gap: 0.5rem 1rem;
 }
 
-.recording-playback {
-  flex-basis: 100%;
-}
-
 .chord-panel {
   padding: 0.75rem 1rem;
   border: 1px solid #8884;
@@ -84,6 +80,15 @@ body {
 .chord-block.passing {
   opacity: 0.45;
   font-weight: 400;
+}
+
+.chord-block.provisional {
+  border: 1px dashed currentColor;
+  font-style: italic;
+}
+
+.chord-block:disabled {
+  cursor: default;
 }
 
 .chord-block.current {
@@ -144,7 +149,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.loop-hint {
+.loop-hint,
+.panel-note {
   margin: 0;
   font-size: 0.85rem;
   opacity: 0.7;

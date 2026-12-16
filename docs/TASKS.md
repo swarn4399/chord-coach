@@ -173,7 +173,9 @@ First point it's usable for practice.
 - [ ] **4.3** fpcalc fingerprint.
   *Gate:* fingerprint match on a re-recorded song. ⬜
 - [ ] **4.4** Save/reopen UI.
-  *Gate:* persistence test. ⬜
+  *Gate:* persistence test. ⬜ Include mic recordings: until then a recording lives only
+  in the page, so reloading or recording again loses it - raised in 3.3b's design for a
+  song caught once, e.g. off the radio.
 - [ ] **4.5** Click-to-correct with top-3.
   *Gate:* persistence test. ⬜
 - [ ] **4.6** Corrections feed back into the eval set.

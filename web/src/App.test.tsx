@@ -1,11 +1,24 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { sampleAnalysis } from './api/generated-fixtures'
+import { sampleAnalysis, sampleChartMessage } from './api/generated-fixtures'
+import type { ChartMessage } from './api/generated-types'
+import { startMic, type MicCapture } from './capture/mic'
+import {
+  CONNECTION_LOST,
+  openRecordingStream,
+  UNREACHABLE,
+  type FinalChart,
+  type RecordingStream,
+} from './capture/stream'
 
 // The real mic module loads an AudioWorklet, which jsdom can't.
 vi.mock('./capture/mic', () => ({ startMic: vi.fn() }))
+vi.mock('./capture/stream', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./capture/stream')>()),
+  openRecordingStream: vi.fn(),
+}))
 
 // Task 2.7's gate: where each group of controls sits (ADR-0038).
 beforeEach(() => {
@@ -64,5 +77,97 @@ describe('App layout', () => {
       expect(comesBefore(inOrder[i - 1] as Element, inOrder[i] as Element)).toBe(true)
     }
     expect(comesBefore(screen.getByRole('region', { name: 'Playback' }), chords)).toBe(true)
+  })
+})
+
+describe('App with a recording (ADR-0043)', () => {
+  let sendChunk: (samples: Float32Array<ArrayBuffer>) => void
+  let pushChart: (chart: ChartMessage) => void
+  let failStream: (message: string) => void
+  let finishStop: (final: FinalChart) => void
+
+  beforeEach(() => {
+    vi.mocked(startMic).mockImplementation(async (onChunk) => {
+      sendChunk = onChunk
+      return { stop: async () => {} } as unknown as MicCapture
+    })
+    vi.mocked(openRecordingStream).mockImplementation(async (onFailure, onChart) => {
+      failStream = onFailure
+      pushChart = onChart
+      const stream = {
+        send: () => {},
+        stop: () => new Promise<FinalChart>((resolve) => (finishStop = resolve)),
+        close: () => {},
+      }
+      return stream as unknown as RecordingStream
+    })
+  })
+
+  const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement
+  const record = () =>
+    act(async () => fireEvent.click(screen.getByRole('button', { name: 'Record' })))
+  const stop = () =>
+    act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop' })))
+
+  it('keeps the loaded song when Record fails to start', async () => {
+    vi.mocked(openRecordingStream).mockRejectedValue(new Error(UNREACHABLE))
+    await loadSong()
+    await record()
+
+    expect(screen.getByRole('region', { name: 'Playback' })).toBeTruthy()
+    expect(screen.getByLabelText('Now playing')).toBeTruthy()
+  })
+
+  it('replaces the song with the live chart while recording', async () => {
+    await loadSong()
+    await record()
+
+    const chords = screen.getByRole('region', { name: 'Chords' })
+    expect(screen.queryByRole('region', { name: 'Playback' })).toBeNull()
+    expect(within(chords).getByRole('group', { name: 'Chord view' })).toBeTruthy()
+    expect(within(chords).queryByLabelText('Now playing')).toBeNull()
+    expect(within(chords).getByText('First chords in a few seconds…')).toBeTruthy()
+    expect(fileInput().disabled).toBe(true)
+
+    act(() => sendChunk(new Float32Array(2205)))
+    act(() => pushChart(sampleChartMessage))
+    expect(within(chords).getByRole('button', { name: 'Am7' })).toBeTruthy()
+    expect(within(chords).queryByText('First chords in a few seconds…')).toBeNull()
+  })
+
+  it('makes the finished recording the song, with its final chart', async () => {
+    render(<App />)
+    await record()
+    act(() => pushChart(sampleChartMessage))
+    await stop()
+    expect(fileInput().disabled).toBe(true) // still stopping
+    await act(async () => finishStop({ samples: 2205, analysis: sampleAnalysis }))
+
+    const playback = screen.getByRole('region', { name: 'Playback' })
+    expect(playback.querySelector('audio')?.getAttribute('src')).toBe('blob:song')
+    expect(screen.getByLabelText('Now playing')).toBeTruthy()
+    expect(screen.queryByText(/Dashed chords/)).toBeNull()
+    expect(fileInput().disabled).toBe(false)
+  })
+
+  it('keeps the last live chart when the server fails, saying how much it covers', async () => {
+    render(<App />)
+    await record()
+    act(() => pushChart(sampleChartMessage))
+    act(() => failStream(CONNECTION_LOST))
+
+    expect(screen.getByText(CONNECTION_LOST)).toBeTruthy()
+    expect(screen.getByText('The chart covers the first 2 s.')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Playback' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Am7' })).toBeTruthy()
+  })
+
+  it('keeps the recording playable when the server fails before any chart', async () => {
+    render(<App />)
+    await record()
+    act(() => failStream(CONNECTION_LOST))
+
+    expect(screen.getByText('No chords arrived before the recording ended.')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Playback' })).toBeTruthy()
   })
 })

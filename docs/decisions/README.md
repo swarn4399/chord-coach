@@ -48,8 +48,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0040](0040-mic-capture.md) | Mic capture: Record beside the file picker, measured rate, playback after Stop | Accepted |
 | [0041](0041-ws-protocol-v1.md) | WebSocket protocol v1: one recording per connection into an AudioBuffer | Accepted |
 | [0042](0042-progressive-reanalysis.md) | Progressive re-analysis: whole-buffer passes, a commit line 10 s back, protocol v2 | Accepted |
+| [0043](0043-live-chart-on-the-page.md) | The live chart on the page: a progress view, then the recording becomes the song | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0042 record
-decisions made live during tasks 0.1–3.3, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0043 record
+decisions made live during tasks 0.1–3.3b, where implementation surfaced a choice the
 roadmap hadn't anticipated.

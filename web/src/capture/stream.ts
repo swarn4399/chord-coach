@@ -1,5 +1,6 @@
 // Streams one mic recording to the server's `/record` WebSocket, protocol v2 (ADR-0041, ADR-0042).
 import type {
+  Analysis,
   ChartMessage,
   ErrorMessage,
   StartMessage,
@@ -21,22 +22,27 @@ const STOP: StopMessage = { type: 'stop' }
 export type RecordingStream = {
   /** Sends one chunk as float32 samples (little-endian, as every browser platform is). */
   send: (samples: Float32Array<ArrayBuffer>) => void
-  /** Ends the recording; resolves with the number of samples the server buffered. */
-  stop: () => Promise<number>
+  /** Ends the recording; resolves with what the server buffered and its final chart. */
+  stop: () => Promise<FinalChart>
   /** Closes the connection without stopping, e.g. when the page goes away. */
   close: () => void
 }
 
-type Outcome = { samples: number } | { message: string }
+export type FinalChart = { samples: number; analysis: Analysis }
+
+type Outcome = FinalChart | { message: string }
 
 /**
  * Connects and sends `start`. Rejects with UNREACHABLE if the connection can't be
- * opened. Afterwards, a server error or a dropped connection rejects a pending `stop`,
- * or otherwise is passed to `onFailure`.
+ * opened. Each live chart goes to `onChart`. Afterwards, a server error or a dropped
+ * connection rejects a pending `stop`, or otherwise is passed to `onFailure`.
  */
-export function openRecordingStream(onFailure: (message: string) => void): Promise<RecordingStream> {
+export function openRecordingStream(
+  onFailure: (message: string) => void,
+  onChart: (chart: ChartMessage) => void,
+): Promise<RecordingStream> {
   const socket = new WebSocket(`ws://${location.host}/record`)
-  let stopping: { resolve: (samples: number) => void; reject: (error: Error) => void } | null =
+  let stopping: { resolve: (final: FinalChart) => void; reject: (error: Error) => void } | null =
     null
   let finished = false
 
@@ -44,7 +50,7 @@ export function openRecordingStream(onFailure: (message: string) => void): Promi
     if (finished) return
     finished = true
     socket.close()
-    if ('samples' in outcome) stopping?.resolve(outcome.samples)
+    if ('samples' in outcome) stopping?.resolve(outcome)
     else if (stopping) stopping.reject(new Error(outcome.message))
     else onFailure(outcome.message)
   }
@@ -71,9 +77,15 @@ export function openRecordingStream(onFailure: (message: string) => void): Promi
     }
     socket.onmessage = (event: MessageEvent<string>) => {
       const message = JSON.parse(event.data) as ChartMessage | StoppedMessage | ErrorMessage
-      // Live charts aren't shown yet; the page draws them from task 3.3b.
-      if ('committed_until' in message) return
-      finish('samples' in message ? { samples: message.samples } : { message: message.message })
+      if ('committed_until' in message) {
+        if (!finished) onChart(message)
+        return
+      }
+      finish(
+        'samples' in message
+          ? { samples: message.samples, analysis: message.analysis }
+          : { message: message.message },
+      )
     }
     socket.onclose = () => {
       if (opened) finish({ message: CONNECTION_LOST })

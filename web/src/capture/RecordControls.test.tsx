@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { sampleAnalysis, sampleChartMessage } from '../api/generated-fixtures'
+import type { ChartMessage } from '../api/generated-types'
 import { startMic, type MicCapture } from './mic'
-import { RecordControls } from './RecordControls'
+import { RecordControls, type RecordingUpdate } from './RecordControls'
 import { openRecordingStream, UNREACHABLE, type RecordingStream } from './stream'
 
 vi.mock('./mic', () => ({ startMic: vi.fn() }))
@@ -13,6 +15,8 @@ vi.mock('./stream', async (importOriginal) => ({
 
 let sendChunk: (samples: Float32Array<ArrayBuffer>) => void
 let failStream: (message: string) => void
+let pushChart: (chart: ChartMessage) => void
+let onRecording: Mock<(update: RecordingUpdate) => void>
 let mic: { stop: ReturnType<typeof vi.fn> }
 let stream: { send: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }
 let now: number
@@ -35,7 +39,7 @@ const clickStop = () => act(async () => fireEvent.click(screen.getByRole('button
 
 const startRecording = async () => {
   const grant = fakeMic()
-  render(<RecordControls />)
+  render(<RecordControls onRecording={onRecording} />)
   await act(async () => clickRecord()) // the stream opens, then the mic is asked for
   await act(async () => grant())
 }
@@ -52,9 +56,15 @@ beforeEach(() => {
   now = 0
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   mic = { stop: vi.fn(async () => {}) }
-  stream = { send: vi.fn(), stop: vi.fn(async () => 6615), close: vi.fn() }
-  vi.mocked(openRecordingStream).mockImplementation(async (onFailure) => {
+  stream = {
+    send: vi.fn(),
+    stop: vi.fn(async () => ({ samples: 6615, analysis: sampleAnalysis })),
+    close: vi.fn(),
+  }
+  onRecording = vi.fn()
+  vi.mocked(openRecordingStream).mockImplementation(async (onFailure, onChart) => {
     failStream = onFailure
+    pushChart = onChart
     return stream as unknown as RecordingStream
   })
   URL.createObjectURL = () => 'blob:recording'
@@ -69,7 +79,7 @@ afterEach(() => {
 describe('RecordControls', () => {
   it('shows a disabled "Starting…" while the mic is being opened', async () => {
     fakeMic()
-    render(<RecordControls />)
+    render(<RecordControls onRecording={onRecording} />)
     await act(async () => clickRecord())
     const button = screen.getByRole('button', { name: 'Starting…' })
     expect((button as HTMLButtonElement).disabled).toBe(true)
@@ -84,7 +94,20 @@ describe('RecordControls', () => {
     )
   })
 
-  it('on Stop releases the mic, shows both counts and offers playback', async () => {
+  it('reports the start, the seconds recorded and each live chart', async () => {
+    await startRecording()
+    sendChunks(2)
+    act(() => pushChart(sampleChartMessage))
+
+    expect(onRecording.mock.calls).toEqual([
+      [{ kind: 'started' }],
+      [{ kind: 'progress', seconds: 0.1 }],
+      [{ kind: 'progress', seconds: 0.2 }],
+      [{ kind: 'chart', chart: sampleChartMessage }],
+    ])
+  })
+
+  it('on Stop releases the mic, shows both counts and hands over the recording', async () => {
     await startRecording()
     sendChunks(3)
     await clickStop()
@@ -94,7 +117,11 @@ describe('RecordControls', () => {
     expect(screen.getByRole('status').textContent).toBe(
       'Recorded: 0.3 s, 6,615 samples ≈ 22,050 Hz, 3 chunks · server received 6,615 samples',
     )
-    expect(document.querySelector('audio')?.getAttribute('src')).toBe('blob:recording')
+    expect(onRecording).toHaveBeenLastCalledWith({
+      kind: 'finished',
+      url: 'blob:recording',
+      analysis: sampleAnalysis,
+    })
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
   })
 
@@ -104,6 +131,20 @@ describe('RecordControls', () => {
     await clickStop()
     const button = screen.getByRole('button', { name: 'Stopping…' })
     expect((button as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('hands over the audio without a chart when the server fails while stopping', async () => {
+    stream.stop.mockRejectedValue(new Error('analysis failed: model broke'))
+    await startRecording()
+    sendChunks(1)
+    await clickStop()
+
+    expect(screen.getByText('analysis failed: model broke')).toBeTruthy()
+    expect(onRecording).toHaveBeenLastCalledWith({
+      kind: 'finished',
+      url: 'blob:recording',
+      analysis: null,
+    })
   })
 
   it('neither sends nor counts chunks that arrive after Stop', async () => {
@@ -117,33 +158,39 @@ describe('RecordControls', () => {
 
   it('never opens the mic when the server is unreachable', async () => {
     vi.mocked(openRecordingStream).mockRejectedValue(new Error(UNREACHABLE))
-    render(<RecordControls />)
+    render(<RecordControls onRecording={onRecording} />)
     await act(async () => clickRecord())
     expect(screen.getByText(UNREACHABLE)).toBeTruthy()
     expect(startMic).not.toHaveBeenCalled()
+    expect(onRecording).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
   })
 
-  it('stops the mic when the server fails mid-recording, keeping playback', async () => {
+  it('stops the mic when the server fails mid-recording, still handing over the audio', async () => {
     await startRecording()
     sendChunks(2)
     act(() => failStream('Lost the connection to the analysis server.'))
 
     expect(mic.stop).toHaveBeenCalledOnce()
     expect(screen.getByText('Lost the connection to the analysis server.')).toBeTruthy()
-    expect(document.querySelector('audio')?.getAttribute('src')).toBe('blob:recording')
+    expect(onRecording).toHaveBeenLastCalledWith({
+      kind: 'finished',
+      url: 'blob:recording',
+      analysis: null,
+    })
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
   })
 
   it('stops the mic once it opens if the server failed meanwhile', async () => {
     const grant = fakeMic()
-    render(<RecordControls />)
+    render(<RecordControls onRecording={onRecording} />)
     await act(async () => clickRecord())
     act(() => failStream('bad start'))
     await act(async () => grant())
 
     expect(mic.stop).toHaveBeenCalledOnce()
     expect(screen.getByText('bad start')).toBeTruthy()
+    expect(onRecording).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
   })
 
@@ -153,7 +200,7 @@ describe('RecordControls', () => {
     ['NotReadableError', 'NotReadableError: busy'],
   ])('explains a %s, closes the stream and returns to Record', async (name, message) => {
     vi.mocked(startMic).mockRejectedValue(new DOMException('busy', name))
-    render(<RecordControls />)
+    render(<RecordControls onRecording={onRecording} />)
     await act(async () => clickRecord())
     expect(screen.getByText(message)).toBeTruthy()
     expect(stream.close).toHaveBeenCalledOnce()
