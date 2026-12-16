@@ -147,9 +147,15 @@ First point it's usable for practice.
   server." and never opens the mic; stopping the server mid-recording stops the mic,
   shows "Lost the connection to the analysis server." and keeps playback up to that
   moment. See [0041](decisions/0041-ws-protocol-v1.md).
-- [ ] **3.3** Progressive re-analysis scheduler + chart stabilization.
+- [x] **3.3** Progressive re-analysis scheduler + chart stabilization.
   *Gate:* test that already-shown chords flip less than N times on a replayed
-  recording. ⬜
+  recording. ✅ — N = 1: 90 s of Let It Be replayed through `/record` with real BTC gave
+  0 changes to committed chords in both views (37 Detailed and 38 Simple provisional
+  changes, which are allowed), and the final chart equals a file analysis. Checked by
+  the user in Chrome: Record and Stop work with matching sample counts, `chart` messages
+  arrive every ~5 s with `committed_until` rising from 0, and `stopped` carries the
+  final chart under the same `song_id`. The page draws the live chart in 3.3b. See
+  [0042](decisions/0042-progressive-reanalysis.md).
 - [ ] **3.3b** The page shows the live chart: provisional chords drawn differently, the
   final chart on Stop, and how a recording shares the panel with a loaded file.
   *Gate:* component tests + a Chrome check. ⬜
