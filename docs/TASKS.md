@@ -156,9 +156,17 @@ First point it's usable for practice.
   arrive every ~5 s with `committed_until` rising from 0, and `stopped` carries the
   final chart under the same `song_id`. The page draws the live chart in 3.3b. See
   [0042](decisions/0042-progressive-reanalysis.md).
-- [ ] **3.3b** The page shows the live chart: provisional chords drawn differently, the
+- [x] **3.3b** The page shows the live chart: provisional chords drawn differently, the
   final chart on Stop, and how a recording shares the panel with a loaded file.
-  *Gate:* component tests + a Chrome check. ⬜
+  *Gate:* component tests + a Chrome check. ✅ — the stream client, `RecordControls`,
+  `Timeline`, `ChordPanel` and the recording flow through `App` are tested. Checked by
+  the user in Chrome with a song played from another device: Record replaces the loaded
+  song, chords appear and dashed ones turn solid; after Stop the recording is the song
+  and loops at 0.75×; stopping the server mid-recording keeps the last chart with "The
+  chart covers the first 30 s." and the dashed-chords note, and the audio plays up to
+  the drop. One 61 s recording had no chords in its last 11 s: the model heard none in
+  that song's ending (a gap by design, ADR-0025). See
+  [0043](decisions/0043-live-chart-on-the-page.md).
 - [ ] **3.4** Repeated-section detection.
   *Gate:* synthetic AABA structure detected. ⬜
 - [ ] **3.5** File-vs-mic eval on 5 songs.
