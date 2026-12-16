@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { sampleAnalysis, sampleChartMessage } from './api/generated-fixtures'
 import type { ChartMessage } from './api/generated-types'
+import { useServerOnline } from './api/health'
 import { startMic, type MicCapture } from './capture/mic'
 import {
   CONNECTION_LOST,
@@ -15,6 +16,8 @@ import {
 
 // The real mic module loads an AudioWorklet, which jsdom can't.
 vi.mock('./capture/mic', () => ({ startMic: vi.fn() }))
+// Its timing is health.test.ts's; here each test says whether the server is up.
+vi.mock('./api/health', () => ({ useServerOnline: vi.fn() }))
 vi.mock('./capture/stream', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./capture/stream')>()),
   openRecordingStream: vi.fn(),
@@ -27,6 +30,7 @@ beforeEach(() => {
     vi.fn(async () => new Response(JSON.stringify(sampleAnalysis), { status: 200 })),
   )
   URL.createObjectURL = () => 'blob:song'
+  vi.mocked(useServerOnline).mockReturnValue(true)
   URL.revokeObjectURL = () => {}
 })
 
@@ -169,5 +173,55 @@ describe('App with a recording (ADR-0043)', () => {
 
     expect(screen.getByText('No chords arrived before the recording ended.')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Playback' })).toBeTruthy()
+  })
+})
+
+describe('App with the server offline (ADR-0044)', () => {
+  const offline = 'Analysis server offline — start it with make serve'
+  const setServerOnline = (online: boolean) => vi.mocked(useServerOnline).mockReturnValue(online)
+  const offlineLine = () => document.querySelector('.server-offline')
+
+  it('says so and disables loading a file and recording', () => {
+    setServerOnline(false)
+    const { container } = render(<App />)
+
+    expect(offlineLine()?.textContent).toBe(offline)
+    expect((container.querySelector('input[type="file"]') as HTMLInputElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Record' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('keeps a loaded song playable and loopable', async () => {
+    const { container, rerender } = render(<App />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'song.mp3')] } })
+    await screen.findByRole('region', { name: 'Chords' })
+    setServerOnline(false)
+    rerender(<App />)
+
+    expect(offlineLine()).not.toBeNull()
+
+    expect(screen.getByRole('region', { name: 'Playback' })).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Set A' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('clears the line and the lost-connection message when the server is back', async () => {
+    vi.mocked(startMic).mockImplementation(async () => ({ stop: async () => {} }) as unknown as MicCapture)
+    let failStream: (message: string) => void = () => {}
+    vi.mocked(openRecordingStream).mockImplementation(async (onFailure) => {
+      failStream = onFailure
+      return { send: () => {}, stop: async () => ({}), close: () => {} } as unknown as RecordingStream
+    })
+    const { rerender } = render(<App />)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Record' })))
+    act(() => failStream(CONNECTION_LOST))
+    setServerOnline(false)
+    rerender(<App />)
+    expect(offlineLine()?.textContent).toBe(offline)
+
+    setServerOnline(true)
+    rerender(<App />)
+    expect(offlineLine()).toBeNull()
+    expect(screen.queryByText(CONNECTION_LOST)).toBeNull()
+    expect(screen.getByText('No chords arrived before the recording ended.')).toBeTruthy()
   })
 })

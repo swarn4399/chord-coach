@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { Analysis, ChartMessage } from '../api/generated-types'
 import { startMic, type MicCapture } from './mic'
 import { TARGET_SAMPLE_RATE_HZ } from './resample'
-import { openRecordingStream, UNREACHABLE, type RecordingStream } from './stream'
+import { CONNECTION_LOST, openRecordingStream, UNREACHABLE, type RecordingStream } from './stream'
 import { encodeWav } from './wav'
 
 /**
@@ -173,8 +173,20 @@ class Recorder {
   }
 }
 
-function useRecorder(onRecording: (update: RecordingUpdate) => void) {
+/** The failures the server-offline line covers; they clear once the server is back. */
+const CONNECTION_MESSAGES = [UNREACHABLE, CONNECTION_LOST]
+
+function useRecorder(onRecording: (update: RecordingUpdate) => void, serverOnline: boolean) {
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  // Cleared when the server comes back, not merely while it's up: right after a drop the
+  // page still thinks it's up until the next check, and the message must stay.
+  const [wasOnline, setWasOnline] = useState(serverOnline)
+  if (serverOnline !== wasOnline) {
+    setWasOnline(serverOnline)
+    if (serverOnline && status.kind === 'failed' && CONNECTION_MESSAGES.includes(status.message)) {
+      setStatus({ kind: 'idle' })
+    }
+  }
   const latest = useRef(onRecording)
   useEffect(() => {
     latest.current = onRecording
@@ -198,14 +210,16 @@ const statusLine = (status: Status) => {
 
 type RecordControlsProps = {
   onRecording: (update: RecordingUpdate) => void
+  /** While the server is offline Record is disabled; Stop never is (ADR-0044). */
+  serverOnline: boolean
 }
 
 /**
  * Record/Stop for the mic, streaming to the server, with a status line showing the
  * audio arriving. The live charts and the finished recording go to `onRecording`.
  */
-export function RecordControls({ onRecording }: RecordControlsProps) {
-  const { status, recorder } = useRecorder(onRecording)
+export function RecordControls({ onRecording, serverOnline }: RecordControlsProps) {
+  const { status, recorder } = useRecorder(onRecording, serverOnline)
   const line = statusLine(status)
   return (
     <>
@@ -217,7 +231,7 @@ export function RecordControls({ onRecording }: RecordControlsProps) {
         <button
           type="button"
           onClick={() => void recorder.record()}
-          disabled={status.kind === 'starting' || status.kind === 'stopping'}
+          disabled={status.kind === 'starting' || status.kind === 'stopping' || !serverOnline}
         >
           {status.kind === 'starting' ? 'Starting…' : status.kind === 'stopping' ? 'Stopping…' : 'Record'}
         </button>

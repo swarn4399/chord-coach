@@ -5,7 +5,7 @@ import { sampleAnalysis, sampleChartMessage } from '../api/generated-fixtures'
 import type { ChartMessage } from '../api/generated-types'
 import { startMic, type MicCapture } from './mic'
 import { RecordControls, type RecordingUpdate } from './RecordControls'
-import { openRecordingStream, UNREACHABLE, type RecordingStream } from './stream'
+import { CONNECTION_LOST, openRecordingStream, UNREACHABLE, type RecordingStream } from './stream'
 
 vi.mock('./mic', () => ({ startMic: vi.fn() }))
 vi.mock('./stream', async (importOriginal) => ({
@@ -39,7 +39,7 @@ const clickStop = () => act(async () => fireEvent.click(screen.getByRole('button
 
 const startRecording = async () => {
   const grant = fakeMic()
-  render(<RecordControls onRecording={onRecording} />)
+  render(<RecordControls onRecording={onRecording} serverOnline />)
   await act(async () => clickRecord()) // the stream opens, then the mic is asked for
   await act(async () => grant())
 }
@@ -79,7 +79,7 @@ afterEach(() => {
 describe('RecordControls', () => {
   it('shows a disabled "Starting…" while the mic is being opened', async () => {
     fakeMic()
-    render(<RecordControls onRecording={onRecording} />)
+    render(<RecordControls onRecording={onRecording} serverOnline />)
     await act(async () => clickRecord())
     const button = screen.getByRole('button', { name: 'Starting…' })
     expect((button as HTMLButtonElement).disabled).toBe(true)
@@ -158,7 +158,7 @@ describe('RecordControls', () => {
 
   it('never opens the mic when the server is unreachable', async () => {
     vi.mocked(openRecordingStream).mockRejectedValue(new Error(UNREACHABLE))
-    render(<RecordControls onRecording={onRecording} />)
+    render(<RecordControls onRecording={onRecording} serverOnline />)
     await act(async () => clickRecord())
     expect(screen.getByText(UNREACHABLE)).toBeTruthy()
     expect(startMic).not.toHaveBeenCalled()
@@ -169,10 +169,10 @@ describe('RecordControls', () => {
   it('stops the mic when the server fails mid-recording, still handing over the audio', async () => {
     await startRecording()
     sendChunks(2)
-    act(() => failStream('Lost the connection to the analysis server.'))
+    act(() => failStream(CONNECTION_LOST))
 
     expect(mic.stop).toHaveBeenCalledOnce()
-    expect(screen.getByText('Lost the connection to the analysis server.')).toBeTruthy()
+    expect(screen.getByText(CONNECTION_LOST)).toBeTruthy()
     expect(onRecording).toHaveBeenLastCalledWith({
       kind: 'finished',
       url: 'blob:recording',
@@ -183,7 +183,7 @@ describe('RecordControls', () => {
 
   it('stops the mic once it opens if the server failed meanwhile', async () => {
     const grant = fakeMic()
-    render(<RecordControls onRecording={onRecording} />)
+    render(<RecordControls onRecording={onRecording} serverOnline />)
     await act(async () => clickRecord())
     act(() => failStream('bad start'))
     await act(async () => grant())
@@ -200,7 +200,7 @@ describe('RecordControls', () => {
     ['NotReadableError', 'NotReadableError: busy'],
   ])('explains a %s, closes the stream and returns to Record', async (name, message) => {
     vi.mocked(startMic).mockRejectedValue(new DOMException('busy', name))
-    render(<RecordControls onRecording={onRecording} />)
+    render(<RecordControls onRecording={onRecording} serverOnline />)
     await act(async () => clickRecord())
     expect(screen.getByText(message)).toBeTruthy()
     expect(stream.close).toHaveBeenCalledOnce()
@@ -212,5 +212,42 @@ describe('RecordControls', () => {
     cleanup()
     expect(mic.stop).toHaveBeenCalledOnce()
     expect(stream.close).toHaveBeenCalledOnce()
+  })
+
+  it('disables Record while the server is offline, but never Stop', async () => {
+    const grant = fakeMic()
+    const { rerender } = render(<RecordControls onRecording={onRecording} serverOnline={false} />)
+    const record = screen.getByRole('button', { name: 'Record' }) as HTMLButtonElement
+    expect(record.disabled).toBe(true)
+
+    rerender(<RecordControls onRecording={onRecording} serverOnline />)
+    await act(async () => clickRecord())
+    await act(async () => grant())
+    rerender(<RecordControls onRecording={onRecording} serverOnline={false} />)
+    expect((screen.getByRole('button', { name: 'Stop' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('clears a connection message once the server is back, not before', async () => {
+    const grant = fakeMic()
+    const { rerender } = render(<RecordControls onRecording={onRecording} serverOnline />)
+    await act(async () => clickRecord())
+    await act(async () => grant())
+    act(() => failStream(CONNECTION_LOST))
+    expect(screen.getByText(CONNECTION_LOST)).toBeTruthy() // the next check hasn't run yet
+
+    rerender(<RecordControls onRecording={onRecording} serverOnline={false} />)
+    expect(screen.getByText(CONNECTION_LOST)).toBeTruthy()
+    rerender(<RecordControls onRecording={onRecording} serverOnline />)
+    expect(screen.queryByText(CONNECTION_LOST)).toBeNull()
+  })
+
+  it('keeps a mic error when the server comes back', async () => {
+    vi.mocked(startMic).mockRejectedValue(new DOMException('busy', 'NotFoundError'))
+    const { rerender } = render(<RecordControls onRecording={onRecording} serverOnline />)
+    await act(async () => clickRecord())
+    rerender(<RecordControls onRecording={onRecording} serverOnline={false} />)
+    rerender(<RecordControls onRecording={onRecording} serverOnline />)
+
+    expect(screen.getByText('No microphone found.')).toBeTruthy()
   })
 })

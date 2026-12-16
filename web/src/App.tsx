@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
 import type { Analysis, ChartMessage } from './api/generated-types'
+import { useServerOnline } from './api/health'
 import { APP_NAME, APP_TAGLINE } from './app-info'
 import { RecordControls, type RecordingUpdate } from './capture/RecordControls'
 import { ChordPanel } from './chart/ChordPanel'
@@ -60,6 +61,7 @@ export default function App() {
   const [loop, setLoop] = useState<Loop | null>(null)
   const [speed, setSpeed] = useState(1)
   const [view, setView] = useState<ChartView>('simple')
+  const serverOnline = useServerOnline()
 
   const replaceSong = (url: string | null) => {
     if (audioUrl) URL.revokeObjectURL(audioUrl)
@@ -117,9 +119,15 @@ export default function App() {
           type="file"
           accept="audio/*"
           onChange={onFile}
-          disabled={status.kind === 'recording'}
+          disabled={status.kind === 'recording' || !serverOnline}
         />
-        <RecordControls onRecording={onRecording} />
+        <RecordControls onRecording={onRecording} serverOnline={serverOnline} />
+        {/* Shown only when something is wrong (ADR-0044). */}
+        {!serverOnline && (
+          <span className="server-offline" role="status">
+            Analysis server offline — start it with <code>make serve</code>
+          </span>
+        )}
       </div>
       {status.kind === 'analyzing' && <p>Analyzing… (this can take a while)</p>}
       {status.kind === 'error' && <p className="error">{status.message}</p>}

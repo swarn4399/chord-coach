@@ -39,8 +39,19 @@ body {
   justify-content: flex-end;
 }
 
-.error {
+.error,
+.server-offline {
   color: #c62828;
+}
+
+.server-offline::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .timeline {

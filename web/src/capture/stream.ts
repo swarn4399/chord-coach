@@ -10,7 +10,8 @@ import type {
 import { TARGET_SAMPLE_RATE_HZ } from './resample'
 
 export const UNREACHABLE = "Couldn't reach the analysis server."
-export const CONNECTION_LOST = 'Lost the connection to the analysis server.'
+export const CONNECTION_LOST =
+  'The connection to the analysis server was lost during this recording.'
 
 const START: StartMessage = {
   type: 'start',

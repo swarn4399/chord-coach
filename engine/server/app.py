@@ -1,9 +1,10 @@
-"""FastAPI app: `POST /analyze` and the `/record` WebSocket.
+"""FastAPI app: `POST /analyze`, `GET /health` and the `/record` WebSocket.
 
 `POST /analyze` turns an uploaded audio file into an `Analysis`, running the same
-`pipeline.analyze` as the CLI (ADR-0032). `/record` takes one streamed mic recording
-into an `AudioBuffer` (ADR-0041), re-analysing it as it grows (protocol v2, ADR-0042).
-Run locally with `make serve`.
+`pipeline.analyze` as the CLI (ADR-0032). `GET /health` tells the page the server is up
+(ADR-0044). `/record` takes one streamed mic recording into an `AudioBuffer`
+(ADR-0041), re-analysing it as it grows (protocol v2, ADR-0042). Run locally with
+`make serve`.
 """
 
 from __future__ import annotations
@@ -47,6 +48,12 @@ app = FastAPI(title="Chord Coach")
 def get_model(name: str) -> ChordModel:
     """Each model is loaded once per process: BTC's checkpoint takes seconds to load."""
     return load_model(name)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    """The page checks this every few seconds; it does no work and loads no model."""
+    return {"status": "ok"}
 
 
 @app.post("/analyze")

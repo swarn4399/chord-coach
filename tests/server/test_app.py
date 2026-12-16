@@ -1,4 +1,5 @@
-"""Task 2.1's gate: POST /analyze, with a fake model so no checkpoint is needed."""
+"""Task 2.1's gate: POST /analyze, with a fake model so no checkpoint is needed; and
+GET /health (ADR-0044)."""
 
 from __future__ import annotations
 
@@ -96,3 +97,15 @@ def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeM
 
 def test_analyze_requires_a_file(client: TestClient, fake_model: _FakeModel) -> None:
     assert client.post("/analyze").status_code == 422
+
+
+def test_health_answers_ok_without_loading_a_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_model(name: str) -> None:
+        raise AssertionError(f"/health loaded {name!r}")
+
+    monkeypatch.setattr(server, "get_model", no_model)
+
+    response = TestClient(server.app).get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}

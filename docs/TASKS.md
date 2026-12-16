@@ -167,6 +167,10 @@ First point it's usable for practice.
   the drop. One 61 s recording had no chords in its last 11 s: the model heard none in
   that song's ending (a gap by design, ADR-0025). See
   [0043](decisions/0043-live-chart-on-the-page.md).
+- [ ] **3.3c** Server status: the page notices when the analysis server is offline, says
+  how to start it and disables Record and the file picker until it's back; the
+  lost-connection message reads as past and clears when the server returns.
+  *Gate:* component tests + a Chrome check (stop and restart `make serve`). ⬜
 - [ ] **3.4** Repeated-section detection.
   *Gate:* synthetic AABA structure detected. ⬜
 - [ ] **3.5** File-vs-mic eval on 5 songs.
