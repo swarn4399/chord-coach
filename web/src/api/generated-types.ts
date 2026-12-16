@@ -59,6 +59,21 @@ export interface AudioClip {
   source: "mic" | "file" | "display_capture";
 }
 /**
+ * The chart so far, sent after each re-analysis pass while recording.
+ *
+ * Always the whole chart, in both views. A chord ending at or before
+ * `committed_until` (seconds) is committed and won't change until `stop`; later ones
+ * are provisional and may.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "ChartMessage".
+ */
+export interface ChartMessage {
+  analysis: Analysis;
+  committed_until: number;
+  type?: "chart";
+}
+/**
  * A user's correction to one ChordEvent in an Analysis.
  *
  * Stored apart from the chart itself (ADR-0008) so the model's original output is
@@ -132,7 +147,7 @@ export interface Song {
  */
 export interface StartMessage {
   clip: AudioClip;
-  protocol_version: 1;
+  protocol_version: 2;
   type?: "start";
 }
 /**
@@ -145,12 +160,14 @@ export interface StopMessage {
   type?: "stop";
 }
 /**
- * The server's reply to `stop`: how many samples it buffered.
+ * The server's reply to `stop`: how many samples it buffered, and the final chart
+ * from a full pass over the whole recording, which replaces every earlier chart.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "StoppedMessage".
  */
 export interface StoppedMessage {
+  analysis: Analysis;
   samples: number;
   type?: "stopped";
 }

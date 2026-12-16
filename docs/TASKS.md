@@ -150,6 +150,9 @@ First point it's usable for practice.
 - [ ] **3.3** Progressive re-analysis scheduler + chart stabilization.
   *Gate:* test that already-shown chords flip less than N times on a replayed
   recording. ⬜
+- [ ] **3.3b** The page shows the live chart: provisional chords drawn differently, the
+  final chart on Stop, and how a recording shares the panel with a loaded file.
+  *Gate:* component tests + a Chrome check. ⬜
 - [ ] **3.4** Repeated-section detection.
   *Gate:* synthetic AABA structure detected. ⬜
 - [ ] **3.5** File-vs-mic eval on 5 songs.

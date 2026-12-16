@@ -2,7 +2,8 @@
 
 `POST /analyze` turns an uploaded audio file into an `Analysis`, running the same
 `pipeline.analyze` as the CLI (ADR-0032). `/record` takes one streamed mic recording
-into an `AudioBuffer` (protocol v1, ADR-0041). Run locally with `make serve`.
+into an `AudioBuffer` (ADR-0041), re-analysing it as it grows (protocol v2, ADR-0042).
+Run locally with `make serve`.
 """
 
 from __future__ import annotations
@@ -27,10 +28,12 @@ from engine.core.types import Analysis
 from engine.models.base import ChordModel
 from engine.models.registry import MODEL_NAMES, load_model
 from engine.pipeline import analyze
+from engine.server.progressive import AnalysisFailedError, ProgressiveAnalysis
 from engine.server.protocol import (
     CLIENT_MESSAGE,
     PROTOCOL_VERSION,
     SAMPLE_RATE_HZ,
+    ChartMessage,
     ErrorMessage,
     StartMessage,
     StopMessage,
@@ -80,24 +83,45 @@ def new_audio_buffer() -> AudioBuffer:
     return AudioBuffer()
 
 
+def record_model() -> ChordModel:
+    """The model live recordings are analysed with; a dependency so tests can swap it."""
+    return get_model("btc")
+
+
 @app.websocket("/record")
 async def record(
-    websocket: WebSocket, buffer: Annotated[AudioBuffer, Depends(new_audio_buffer)]
+    websocket: WebSocket,
+    buffer: Annotated[AudioBuffer, Depends(new_audio_buffer)],
+    model: Annotated[ChordModel, Depends(record_model)],
 ) -> None:
-    """One mic recording: start, binary audio frames, stop (protocol v1, ADR-0041).
+    """One mic recording: start, binary audio frames, stop (ADR-0041), with a chart
+    after each re-analysis pass and the final chart on stop (protocol v2, ADR-0042).
 
-    The buffer lives as long as the connection. A protocol error is reported with an
-    `ErrorMessage` and the connection is closed.
+    The buffer lives as long as the connection. A protocol error or a failed analysis
+    is reported with an `ErrorMessage` and the connection is closed.
     """
     await websocket.accept()
+
+    async def send_chart(chart: ChartMessage) -> None:
+        await websocket.send_text(chart.model_dump_json())
+
+    progressive = ProgressiveAnalysis(buffer, model, send_chart)
     try:
-        await _receive_recording(websocket, buffer)
+        await _receive_recording(websocket, progressive)
     except _ProtocolError as error:
-        await websocket.send_text(ErrorMessage(message=str(error)).model_dump_json())
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        await _close_with_error(websocket, str(error), status.WS_1008_POLICY_VIOLATION)
+    except AnalysisFailedError as error:
+        await _close_with_error(websocket, str(error), status.WS_1011_INTERNAL_ERROR)
+    finally:
+        progressive.close()
 
 
-async def _receive_recording(websocket: WebSocket, buffer: AudioBuffer) -> None:
+async def _close_with_error(websocket: WebSocket, message: str, code: int) -> None:
+    await websocket.send_text(ErrorMessage(message=message).model_dump_json())
+    await websocket.close(code=code)
+
+
+async def _receive_recording(websocket: WebSocket, progressive: ProgressiveAnalysis) -> None:
     """Reads start, then audio until stop; returns when the client disconnects."""
     first = await _receive(websocket)
     if first is None:
@@ -107,11 +131,13 @@ async def _receive_recording(websocket: WebSocket, buffer: AudioBuffer) -> None:
     _check_start(_parse(first))
     while (frame := await _receive(websocket)) is not None:
         if isinstance(frame, bytes):
-            buffer.append(_samples(frame))
+            progressive.append(_samples(frame))
             continue
         if isinstance(_parse(frame), StartMessage):
             raise _ProtocolError("'start' arrived twice")
-        await websocket.send_text(StoppedMessage(samples=len(buffer)).model_dump_json())
+        analysis = await progressive.finish()
+        stopped = StoppedMessage(samples=progressive.sample_count, analysis=analysis)
+        await websocket.send_text(stopped.model_dump_json())
         if await _receive(websocket) is not None:
             raise _ProtocolError("nothing may follow 'stop'")
         return

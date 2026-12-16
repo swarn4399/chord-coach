@@ -14,6 +14,7 @@ dependencies = [
     "pyrubberband>=0.4.0",
     "python-multipart>=0.0.34",
     "pyyaml>=6.0.4",
+    "soundfile>=0.14.0",
     "torch>=2.15.0",
     "uvicorn>=0.56.0",
     "websockets>=17.4",
@@ -87,7 +88,7 @@ ignore_missing_imports = true
 module = ["mir_eval", "mir_eval.*"]
 ignore_missing_imports = true
 
-# soundfile ships no type information either (used to write the gate WAV in test_record).
+# soundfile ships no type information either (pipeline.analyze_samples writes WAVs with it).
 [[tool.mypy.overrides]]
 module = ["soundfile"]
 ignore_missing_imports = true

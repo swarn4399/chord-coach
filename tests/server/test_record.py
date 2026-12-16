@@ -1,4 +1,5 @@
-"""The `/record` WebSocket, protocol v1 (ADR-0041). The first test is task 3.2's gate."""
+"""The `/record` WebSocket's ingestion and protocol rules (ADR-0041, protocol v2 since
+ADR-0042). The first test is task 3.2's gate; re-analysis is tested in test_progressive."""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
+from fake_model import FakeModel, fake_model_in_app
 from fastapi.testclient import TestClient
 from numpy.typing import NDArray
 from starlette.websockets import WebSocketDisconnect
@@ -17,11 +19,19 @@ from engine.server.app import app, new_audio_buffer
 
 START = {
     "type": "start",
-    "protocol_version": 1,
+    "protocol_version": 2,
     "clip": {"sample_rate_hz": 22050, "channels": 1, "source": "mic"},
 }
 STOP = {"type": "stop"}
 FRAME_SAMPLES = 2205  # the page's ~100 ms batches (ADR-0040)
+
+pytestmark = pytest.mark.usefixtures("fake_model")
+
+
+@pytest.fixture
+def fake_model() -> Iterator[FakeModel]:
+    with fake_model_in_app() as model:
+        yield model
 
 
 @pytest.fixture
@@ -65,14 +75,15 @@ def test_a_streamed_wav_arrives_in_the_buffer_identically(
         ws.send_json(STOP)
         reply = ws.receive_json()
 
-    assert reply == {"type": "stopped", "samples": samples.size}
+    assert reply["type"] == "stopped"
+    assert reply["samples"] == samples.size
     np.testing.assert_array_equal(buffers[0].samples(), samples)
 
 
 @pytest.mark.parametrize(
     ("frames", "expected"),
     [
-        ([{**START, "protocol_version": 2}], "protocol version 2 not supported"),
+        ([{**START, "protocol_version": 1}], "protocol version 1 not supported; server speaks 2"),
         (
             [{**START, "clip": {**START["clip"], "sample_rate_hz": 48000}}],  # type: ignore[dict-item]
             "sample rate 48000 Hz not supported",

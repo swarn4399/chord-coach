@@ -1,5 +1,6 @@
-// Streams one mic recording to the server's `/record` WebSocket, protocol v1 (ADR-0041).
+// Streams one mic recording to the server's `/record` WebSocket, protocol v2 (ADR-0041, ADR-0042).
 import type {
+  ChartMessage,
   ErrorMessage,
   StartMessage,
   StopMessage,
@@ -12,7 +13,7 @@ export const CONNECTION_LOST = 'Lost the connection to the analysis server.'
 
 const START: StartMessage = {
   type: 'start',
-  protocol_version: 1,
+  protocol_version: 2,
   clip: { sample_rate_hz: TARGET_SAMPLE_RATE_HZ, channels: 1, source: 'mic' },
 }
 const STOP: StopMessage = { type: 'stop' }
@@ -69,7 +70,9 @@ export function openRecordingStream(onFailure: (message: string) => void): Promi
       resolve(stream)
     }
     socket.onmessage = (event: MessageEvent<string>) => {
-      const message = JSON.parse(event.data) as StoppedMessage | ErrorMessage
+      const message = JSON.parse(event.data) as ChartMessage | StoppedMessage | ErrorMessage
+      // Live charts aren't shown yet; the page draws them from task 3.3b.
+      if ('committed_until' in message) return
       finish('samples' in message ? { samples: message.samples } : { message: message.message })
     }
     socket.onclose = () => {

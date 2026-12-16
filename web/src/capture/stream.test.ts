@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sampleAnalysis, sampleChartMessage } from '../api/generated-fixtures'
 import { CONNECTION_LOST, openRecordingStream, UNREACHABLE } from './stream'
 
 /** Records what the client sends; the test plays the server's side. */
@@ -45,18 +46,30 @@ describe('openRecordingStream', () => {
     const chunk = Float32Array.of(0.1, -0.2)
     stream.send(chunk)
     const stopped = stream.stop()
-    socket.reply({ type: 'stopped', samples: 2 })
+    socket.reply({ type: 'stopped', samples: 2, analysis: sampleAnalysis })
 
     expect(socket.url).toBe(`ws://${location.host}/record`)
     expect(JSON.parse(socket.sent[0] as string)).toEqual({
       type: 'start',
-      protocol_version: 1,
+      protocol_version: 2,
       clip: { sample_rate_hz: 22050, channels: 1, source: 'mic' },
     })
     expect(socket.sent[1]).toBe(chunk)
     expect(JSON.parse(socket.sent[2] as string)).toEqual({ type: 'stop' })
     expect(await stopped).toBe(2)
     expect(socket.closed).toBe(true)
+  })
+
+  it('ignores live charts while recording and stopping', async () => {
+    const onFailure = vi.fn()
+    const { stream, socket } = await open(onFailure)
+    socket.reply(sampleChartMessage)
+    const stopped = stream.stop()
+    socket.reply(sampleChartMessage)
+    socket.reply({ type: 'stopped', samples: 0, analysis: sampleAnalysis })
+
+    expect(await stopped).toBe(0)
+    expect(onFailure).not.toHaveBeenCalled()
   })
 
   it('rejects when the server can not be reached', async () => {

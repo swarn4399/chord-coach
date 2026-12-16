@@ -37,7 +37,13 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         FrameProbs,
         Song,
     )
-    from engine.server.protocol import ErrorMessage, StartMessage, StopMessage, StoppedMessage
+    from engine.server.protocol import (
+        ChartMessage,
+        ErrorMessage,
+        StartMessage,
+        StopMessage,
+        StoppedMessage,
+    )
 
     return (
         Song,
@@ -48,6 +54,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         Correction,
         StartMessage,
         StopMessage,
+        ChartMessage,
         StoppedMessage,
         ErrorMessage,
     )

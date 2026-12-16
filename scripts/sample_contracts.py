@@ -13,7 +13,13 @@ from datetime import UTC, datetime
 from pydantic import BaseModel
 
 from engine.core.types import Analysis, AudioClip, ChordEvent, Correction, FrameProbs, Song
-from engine.server.protocol import ErrorMessage, StartMessage, StopMessage, StoppedMessage
+from engine.server.protocol import (
+    ChartMessage,
+    ErrorMessage,
+    StartMessage,
+    StopMessage,
+    StoppedMessage,
+)
 
 _WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -93,9 +99,10 @@ def build_samples() -> dict[str, BaseModel]:
         "Analysis": analysis,
         "Correction": correction,
         "StartMessage": StartMessage(
-            protocol_version=1, clip=AudioClip(sample_rate_hz=22050, source="mic")
+            protocol_version=2, clip=AudioClip(sample_rate_hz=22050, source="mic")
         ),
         "StopMessage": StopMessage(),
-        "StoppedMessage": StoppedMessage(samples=271215),
+        "ChartMessage": ChartMessage(analysis=analysis, committed_until=12.0),
+        "StoppedMessage": StoppedMessage(samples=271215, analysis=analysis),
         "ErrorMessage": ErrorMessage(message="'start' arrived twice"),
     }
