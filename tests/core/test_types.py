@@ -13,6 +13,7 @@ from engine.core.types import (
     ChordEvent,
     Correction,
     FrameProbs,
+    Section,
     Song,
 )
 
@@ -125,12 +126,13 @@ def test_correction_wraps_original_and_corrected_events() -> None:
     assert correction.corrected.quality == "min"
 
 
-def test_analysis_carries_both_views_through_json() -> None:
+def test_analysis_carries_both_views_and_sections_through_json() -> None:
     analysis = Analysis(
         song_id="song-1",
         model_name="btc",
         chord_events=(_chord_event(quality="min7"),),
         simple_chord_events=(_chord_event(quality="min"),),
+        sections=(Section(label="A", start_time=0.0, end_time=1.0),),
         created_at=NOW,
     )
 
@@ -138,13 +140,24 @@ def test_analysis_carries_both_views_through_json() -> None:
 
     assert restored == analysis
     assert restored.simple_chord_events[0].quality == "min"
+    assert restored.sections[0].label == "A"
 
 
-def test_analysis_requires_simple_chord_events() -> None:
-    with pytest.raises(ValidationError, match="simple_chord_events"):
-        Analysis(  # type: ignore[call-arg]  # the missing field is the point
-            song_id="song-1",
-            model_name="btc",
-            chord_events=(_chord_event(),),
-            created_at=NOW,
-        )
+@pytest.mark.parametrize("missing", ["simple_chord_events", "sections"])
+def test_analysis_requires_its_derived_views(missing: str) -> None:
+    fields: dict[str, object] = {
+        "song_id": "song-1",
+        "model_name": "btc",
+        "chord_events": (_chord_event(),),
+        "simple_chord_events": (),
+        "sections": (),
+        "created_at": NOW,
+    }
+    del fields[missing]
+    with pytest.raises(ValidationError, match=missing):
+        Analysis(**fields)  # type: ignore[arg-type]
+
+
+def test_section_rejects_end_before_start() -> None:
+    with pytest.raises(ValidationError, match="end_time must be greater"):
+        Section(label="A", start_time=2.0, end_time=1.0)

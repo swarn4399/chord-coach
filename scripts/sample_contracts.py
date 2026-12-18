@@ -12,7 +12,15 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel
 
-from engine.core.types import Analysis, AudioClip, ChordEvent, Correction, FrameProbs, Song
+from engine.core.types import (
+    Analysis,
+    AudioClip,
+    ChordEvent,
+    Correction,
+    FrameProbs,
+    Section,
+    Song,
+)
 from engine.server.protocol import (
     ChartMessage,
     ErrorMessage,
@@ -73,12 +81,16 @@ def build_samples() -> dict[str, BaseModel]:
         id=_SIMPLE_EVENT_ID, start_time=0.0, end_time=2.25, root_pitch_class=9, quality="min7"
     )
 
+    # The whole two-bar sample chart is one section.
+    section = Section(label="A", start_time=0.0, end_time=2.25)
+
     analysis = Analysis(
         id=_ANALYSIS_ID,
         song_id=song.id,
         model_name="btc",
         chord_events=(original_event, passing_event),
         simple_chord_events=(simple_event,),
+        sections=(section,),
         created_at=_WHEN,
     )
 
@@ -96,13 +108,17 @@ def build_samples() -> dict[str, BaseModel]:
         "AudioClip": clip,
         "FrameProbs": frame_probs,
         "ChordEvent": passing_event,
+        "Section": section,
         "Analysis": analysis,
         "Correction": correction,
         "StartMessage": StartMessage(
             protocol_version=2, clip=AudioClip(sample_rate_hz=22050, source="mic")
         ),
         "StopMessage": StopMessage(),
-        "ChartMessage": ChartMessage(analysis=analysis, committed_until=12.0),
+        # A live chart carries no sections (ADR-0045).
+        "ChartMessage": ChartMessage(
+            analysis=analysis.model_copy(update={"sections": ()}), committed_until=12.0
+        ),
         "StoppedMessage": StoppedMessage(samples=271215, analysis=analysis),
         "ErrorMessage": ErrorMessage(message="'start' arrived twice"),
     }

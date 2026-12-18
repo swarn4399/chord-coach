@@ -50,8 +50,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0042](0042-progressive-reanalysis.md) | Progressive re-analysis: whole-buffer passes, a commit line 10 s back, protocol v2 | Accepted |
 | [0043](0043-live-chart-on-the-page.md) | The live chart on the page: a progress view, then the recording becomes the song | Accepted |
 | [0044](0044-server-status.md) | Server status: shown only when offline, and blocking failures before they happen | Accepted |
+| [0045](0045-section-detection.md) | Repeated sections from the Simple chart, carried in `Analysis` (contract v3) | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0044 record
-decisions made live during tasks 0.1–3.3c, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0045 record
+decisions made live during tasks 0.1–3.4, where implementation surfaced a choice the
 roadmap hadn't anticipated.

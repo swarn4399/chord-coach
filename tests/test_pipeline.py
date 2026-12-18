@@ -1,13 +1,16 @@
-"""`pipeline.analyze_samples`: samples reach the model exactly, through a temporary WAV."""
+"""`pipeline.analyze_samples`: samples reach the model exactly, through a temporary WAV,
+and the chart keeps the beats it was segmented on."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import numpy as np
+import pytest
 import soundfile as sf
 from numpy.typing import NDArray
 
+from engine import pipeline
 from engine.core.types import FrameProbs
 from engine.pipeline import analyze_samples
 
@@ -35,8 +38,16 @@ def test_the_model_gets_exactly_the_samples_given() -> None:
     samples = np.random.default_rng(0).uniform(-1, 1, 22050).astype(np.float32)
     model = _ReadingModel()
 
-    events = analyze_samples(samples, 22050, model)
+    chart = analyze_samples(samples, 22050, model)
 
     assert model.samples is not None
     np.testing.assert_array_equal(model.samples, samples)
-    assert [event.root_pitch_class for event in events] == [0]
+    assert [event.root_pitch_class for event in chart.events] == [0]
+
+
+def test_the_chart_keeps_its_beats(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pipeline, "detect_beats", lambda _samples, _rate: (0.25, 0.75))
+
+    chart = analyze_samples(np.zeros(22050, dtype=np.float32), 22050, _ReadingModel())
+
+    assert chart.beat_times == (0.25, 0.75)

@@ -30,7 +30,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if not args.audio.is_file():
         parser.error(f"no such file: {args.audio}")
-    events = analyze(args.audio, load_model(args.model))
+    events = analyze(args.audio, load_model(args.model)).events
     print(format_chart(events if args.detailed else simplify(events)))
     return 0
 

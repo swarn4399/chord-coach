@@ -8,8 +8,10 @@ export interface ContractTypesRoot {
  *
  * `chord_events` is the Detailed view: the full chord vocabulary. `simple_chord_events`
  * is the Simple view, `analysis.vocab.simplify(chord_events)`, sent alongside so the
- * web toggle is instant and the reduction rules live only in Python (ADR-0037). It is
- * derived data: once Analyses are stored (Slice 4), recompute it rather than store it.
+ * web toggle is instant and the reduction rules live only in Python (ADR-0037).
+ * `sections` splits a finished chart into repeated parts (ADR-0045); it is empty on a
+ * live chart that is still growing. Both are derived data: once Analyses are stored
+ * (Slice 4), recompute them rather than store them.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "Analysis".
@@ -19,6 +21,7 @@ export interface Analysis {
   created_at: string;
   id?: string;
   model_name: string;
+  sections: Section[];
   simple_chord_events: ChordEvent[];
   song_id: string;
 }
@@ -41,6 +44,20 @@ export interface ChordEvent {
   is_passing?: boolean;
   quality: string;
   root_pitch_class: number;
+  start_time: number;
+}
+/**
+ * One stretch of a song, lettered by what it repeats: "A A B A" (ADR-0045).
+ *
+ * Sections with the same label have (mostly) the same chords. Letters go in order of
+ * first appearance; they don't say which part is the verse or the chorus.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "Section".
+ */
+export interface Section {
+  end_time: number;
+  label: string;
   start_time: number;
 }
 /**

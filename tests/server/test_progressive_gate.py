@@ -100,5 +100,5 @@ def test_committed_chords_never_change_on_a_replayed_recording() -> None:
     expected = analyze_samples(samples, SAMPLE_RATE_HZ, get_model("btc"))
     assert stopped["type"] == "stopped"
     assert _without_ids(stopped["analysis"]["chord_events"]) == _without_ids(
-        [event.model_dump(mode="json") for event in expected]
+        [event.model_dump(mode="json") for event in expected.events]
     )

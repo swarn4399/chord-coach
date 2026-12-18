@@ -4,7 +4,8 @@ Each time the buffer has grown by `PASS_INTERVAL_SECONDS` of audio and no pass i
 running, the whole recording so far is analysed in a worker thread, so audio keeps
 arriving meanwhile; a pass that would overlap a running one is skipped, not queued.
 Each result goes through `stabilize` and out as a `ChartMessage`. `finish` waits for a
-running pass, discards it, and returns the final chart from a full pass.
+running pass, discards it, and returns the final chart from a full pass, with its
+sections; live charts carry none (ADR-0045).
 """
 
 from __future__ import annotations
@@ -19,11 +20,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from engine.analysis.audio_buffer import AudioBuffer
+from engine.analysis.sections import find_sections
 from engine.analysis.stabilize import StableChart, stabilize
 from engine.analysis.vocab import simplify
-from engine.core.types import Analysis, ChordEvent
+from engine.core.types import Analysis, ChordEvent, Section
 from engine.models.base import ChordModel
-from engine.pipeline import analyze_samples
+from engine.pipeline import Chart, analyze_samples
 from engine.server.protocol import SAMPLE_RATE_HZ, ChartMessage
 
 PASS_INTERVAL_SECONDS: Final[float] = 5.0
@@ -80,8 +82,9 @@ class ProgressiveAnalysis:
         if self._error:
             raise self._error
         samples = self._buffer.samples()
-        events = await self._analyze(samples) if samples.size else ()
-        return self._analysis(events, simplify(events))
+        chart = await self._analyze(samples) if samples.size else Chart((), ())
+        simple = simplify(chart.events)
+        return self._analysis(chart.events, simple, find_sections(simple, chart.beat_times))
 
     def close(self) -> None:
         """The connection is gone: abandon a running pass (its thread runs to the end)."""
@@ -90,7 +93,7 @@ class ProgressiveAnalysis:
 
     async def _run_pass(self, samples: NDArray[np.float32]) -> None:
         try:
-            events = await self._analyze(samples)
+            chart = await self._analyze(samples)
         except AnalysisFailedError as error:
             self._error = error
             return
@@ -100,23 +103,30 @@ class ProgressiveAnalysis:
             self._running = False
         if self._stopping:
             return
-        self._chart = stabilize(self._chart, events, samples.size / SAMPLE_RATE_HZ)
-        analysis = self._analysis(self._chart.detailed, self._chart.simple)
+        self._chart = stabilize(self._chart, chart.events, samples.size / SAMPLE_RATE_HZ)
+        # A growing chart gets no sections: its letters would change every pass (ADR-0045).
+        analysis = self._analysis(self._chart.detailed, self._chart.simple, ())
         await self._send_chart(
             ChartMessage(analysis=analysis, committed_until=self._chart.committed_until)
         )
 
-    async def _analyze(self, samples: NDArray[np.float32]) -> tuple[ChordEvent, ...]:
+    async def _analyze(self, samples: NDArray[np.float32]) -> Chart:
         try:
             return await asyncio.to_thread(analyze_samples, samples, SAMPLE_RATE_HZ, self._model)
         except Exception as error:
             raise AnalysisFailedError(f"analysis failed: {error}") from error
 
-    def _analysis(self, events: tuple[ChordEvent, ...], simple: tuple[ChordEvent, ...]) -> Analysis:
+    def _analysis(
+        self,
+        events: tuple[ChordEvent, ...],
+        simple: tuple[ChordEvent, ...],
+        sections: tuple[Section, ...],
+    ) -> Analysis:
         return Analysis(
             song_id=self._song_id,
             model_name=self._model.name,
             chord_events=events,
             simple_chord_events=simple,
+            sections=sections,
             created_at=datetime.now(UTC),
         )

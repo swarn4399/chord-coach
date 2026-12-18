@@ -18,6 +18,8 @@ from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
 from engine.analysis.audio_buffer import AudioBuffer
+from engine.core.types import Section
+from engine.server import progressive as progressive_module
 from engine.server.app import app
 from engine.server.progressive import AnalysisFailedError, ProgressiveAnalysis
 
@@ -66,6 +68,21 @@ def test_a_chart_follows_every_5_seconds_of_audio(fake_model: FakeModel) -> None
     assert second["analysis"]["model_name"] == "fake"
     assert second["analysis"]["song_id"] == first["analysis"]["song_id"]
     assert [reply["type"] for reply in replies] == ["stopped"]
+
+
+def test_only_the_stopped_chart_has_sections(
+    fake_model: FakeModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    section = Section(label="A", start_time=0.0, end_time=5.0)
+    monkeypatch.setattr(progressive_module, "find_sections", lambda *_: (section,))
+    with TestClient(app).websocket_connect("/record") as ws:
+        ws.send_json(START)
+        _send_seconds(ws, 5)
+        chart = ws.receive_json()
+        [stopped] = _stop(ws)
+
+    assert chart["analysis"]["sections"] == []
+    assert stopped["analysis"]["sections"] == [section.model_dump(mode="json")]
 
 
 def test_a_pass_is_skipped_not_queued_while_one_is_running(fake_model: FakeModel) -> None:

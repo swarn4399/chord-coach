@@ -178,6 +178,9 @@ First point it's usable for practice.
   coverage line stays. See [0044](decisions/0044-server-status.md).
 - [ ] **3.4** Repeated-section detection.
   *Gate:* synthetic AABA structure detected. ⬜
+- [ ] **3.4b** The page shows the detected sections: a section strip on the chord panel,
+  click a section to loop it (through ADR-0035's `Loop`).
+  *Gate:* component tests + a Chrome/🎧 check. ⬜
 - [ ] **3.5** File-vs-mic eval on 5 songs.
   *Gate:* 🎧 the drop recorded in the progress log. ⬜
 

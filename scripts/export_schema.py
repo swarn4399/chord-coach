@@ -35,6 +35,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         ChordEvent,
         Correction,
         FrameProbs,
+        Section,
         Song,
     )
     from engine.server.protocol import (
@@ -50,6 +51,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         AudioClip,
         FrameProbs,
         ChordEvent,
+        Section,
         Analysis,
         Correction,
         StartMessage,

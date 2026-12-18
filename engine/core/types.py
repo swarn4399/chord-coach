@@ -1,4 +1,4 @@
-"""Shared contract types: Song, AudioClip, FrameProbs, ChordEvent, Analysis, Correction.
+"""Shared contract types: Song, AudioClip, FrameProbs, ChordEvent, Section, Analysis, Correction.
 
 The only layer every other layer may depend on (see the layer rule in CLAUDE.md). Every
 type here is a frozen, schema-strict pydantic model: once built, an instance can't be
@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # Bump this whenever any type in this module changes shape. There is no migration
 # framework yet (ADR-0015), so for now this is a marker that something here changed,
 # tracked via ADRs per CLAUDE.md's Contract rules - not a machine-readable migration.
-CONTRACTS_SCHEMA_VERSION: Final[int] = 2
+CONTRACTS_SCHEMA_VERSION: Final[int] = 3
 
 
 def _new_id() -> str:
@@ -113,13 +113,33 @@ class ChordEvent(ContractModel):
         return self
 
 
+class Section(ContractModel):
+    """One stretch of a song, lettered by what it repeats: "A A B A" (ADR-0045).
+
+    Sections with the same label have (mostly) the same chords. Letters go in order of
+    first appearance; they don't say which part is the verse or the chorus.
+    """
+
+    label: str = Field(min_length=1)
+    start_time: float = Field(ge=0)
+    end_time: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _check_time_order(self) -> Section:
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be greater than start_time")
+        return self
+
+
 class Analysis(ContractModel):
     """The derived chord chart for a Song: a sequence of ChordEvents from one model run.
 
     `chord_events` is the Detailed view: the full chord vocabulary. `simple_chord_events`
     is the Simple view, `analysis.vocab.simplify(chord_events)`, sent alongside so the
-    web toggle is instant and the reduction rules live only in Python (ADR-0037). It is
-    derived data: once Analyses are stored (Slice 4), recompute it rather than store it.
+    web toggle is instant and the reduction rules live only in Python (ADR-0037).
+    `sections` splits a finished chart into repeated parts (ADR-0045); it is empty on a
+    live chart that is still growing. Both are derived data: once Analyses are stored
+    (Slice 4), recompute them rather than store them.
     """
 
     id: str = Field(default_factory=_new_id)
@@ -127,6 +147,7 @@ class Analysis(ContractModel):
     model_name: str = Field(min_length=1)
     chord_events: tuple[ChordEvent, ...]
     simple_chord_events: tuple[ChordEvent, ...]
+    sections: tuple[Section, ...]
     created_at: datetime
 
 

@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from engine.analysis.vocab import simplify
-from engine.core.types import Analysis, FrameProbs
+from engine.core.types import Analysis, ChordEvent, FrameProbs, Section
 from engine.server import app as server
 
 
@@ -82,6 +82,24 @@ def test_analyze_returns_the_simple_view_alongside_the_detailed_one(
     analysis = Analysis.model_validate(response.json())
     assert analysis.simple_chord_events
     assert analysis.simple_chord_events == simplify(analysis.chord_events)
+
+
+def test_analyze_returns_the_sections_of_the_simple_view(
+    client: TestClient, fake_model: _FakeModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    section = Section(label="A", start_time=0.0, end_time=4.0)
+    seen: list[tuple[ChordEvent, ...]] = []
+
+    def find_sections(events: tuple[ChordEvent, ...], _beats: object) -> tuple[Section, ...]:
+        seen.append(events)
+        return (section,)
+
+    monkeypatch.setattr(server, "find_sections", find_sections)
+    response = client.post("/analyze", files={"file": ("song.wav", _silent_wav(), "audio/wav")})
+
+    analysis = Analysis.model_validate(response.json())
+    assert analysis.sections == (section,)
+    assert seen == [analysis.simple_chord_events]
 
 
 def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeModel) -> None:

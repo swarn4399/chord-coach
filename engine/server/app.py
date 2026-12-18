@@ -24,6 +24,7 @@ from numpy.typing import NDArray
 from pydantic import ValidationError
 
 from engine.analysis.audio_buffer import AudioBuffer
+from engine.analysis.sections import find_sections
 from engine.analysis.vocab import simplify
 from engine.core.types import Analysis
 from engine.models.base import ChordModel
@@ -58,7 +59,7 @@ def health() -> dict[str, str]:
 
 @app.post("/analyze")
 def analyze_upload(file: UploadFile, model: str = "btc") -> Analysis:
-    """The chord chart for an uploaded audio file, in both Detailed and Simple views.
+    """The chord chart for an uploaded audio file: Detailed and Simple views, and sections.
 
     `song_id` is a fresh id: songs aren't stored until the library exists (Slice 4).
     """
@@ -71,12 +72,14 @@ def analyze_upload(file: UploadFile, model: str = "btc") -> Analysis:
         audio = Path(tmp) / f"upload{suffix}"
         with audio.open("wb") as out:
             shutil.copyfileobj(file.file, out)
-        events = analyze(audio, chord_model)
+        chart = analyze(audio, chord_model)
+    simple = simplify(chart.events)
     return Analysis(
         song_id=str(uuid4()),
         model_name=model,
-        chord_events=events,
-        simple_chord_events=simplify(events),
+        chord_events=chart.events,
+        simple_chord_events=simple,
+        sections=find_sections(simple, chart.beat_times),
         created_at=datetime.now(UTC),
     )
 
