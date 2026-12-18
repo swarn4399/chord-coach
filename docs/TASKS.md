@@ -184,9 +184,17 @@ First point it's usable for practice.
   rule picked half-song sections, so the user chose "covers the most of the song", 85%
   and an 8 s minimum from a side-by-side table; the user reviewed the final output. Not
   visible on the page until 3.4b. See [0045](decisions/0045-section-detection.md).
-- [ ] **3.4b** The page shows the detected sections: a section strip on the chord panel,
+- [x] **3.4b** The page shows the detected sections: a section strip on the chord panel,
   click a section to loop it (through ADR-0035's `Loop`).
-  *Gate:* component tests + a Chrome/🎧 check. ⬜
+  *Gate:* component tests + a Chrome/🎧 check. ✅ — `SectionLane`, the section lookup,
+  `loopFromSections`, the `Player` seek and the click-to-loop flow through `App` are
+  tested. Checked by the user in Chrome with Let It Be. The check found that a loop
+  picked mid-playback didn't loop and froze the chords until pause/play, a bug from 3.2's
+  frame loop. Fixed test-first in `24051f7`, and re-checked by the user. See
+  [0046](decisions/0046-section-lane.md).
+- [ ] **3.4c** The timeline stops following the playhead for a moment while you scroll it,
+  so you can look ahead during playback (today it pulls the view straight back).
+  *Gate:* component tests + a Chrome check. ⬜
 - [ ] **3.5** File-vs-mic eval on 5 songs.
   *Gate:* 🎧 the drop recorded in the progress log. ⬜
 
