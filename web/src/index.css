@@ -108,6 +108,70 @@ body {
   opacity: 1;
 }
 
+/* The section lane (ADR-0046): a strip above the chord blocks. */
+.timeline-track.has-sections {
+  height: 5.75rem;
+}
+
+.has-sections .chord-block {
+  top: 1.75rem;
+}
+
+.section-block {
+  position: absolute;
+  top: 0;
+  height: 1.5rem;
+  box-sizing: border-box;
+  padding: 0 0.4rem;
+  overflow: hidden;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: none;
+  border-right: 2px solid Canvas;
+}
+
+/* One muted colour per letter; they repeat after six letters. */
+.section-colour-0 {
+  background: #1e88e540;
+}
+
+.section-colour-1 {
+  background: #43a04740;
+}
+
+.section-colour-2 {
+  background: #8e24aa40;
+}
+
+.section-colour-3 {
+  background: #f4511e40;
+}
+
+.section-colour-4 {
+  background: #00897b40;
+}
+
+.section-colour-5 {
+  background: #c0ca3340;
+}
+
+.section-block.current {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.section-block.in-loop {
+  box-shadow: inset 0 -4px 0 #f9a825;
+}
+
+.section-block.current.in-loop {
+  box-shadow:
+    inset 0 0 0 2px currentColor,
+    inset 0 -4px 0 #f9a825;
+}
+
 .playhead {
   position: absolute;
   top: 0;

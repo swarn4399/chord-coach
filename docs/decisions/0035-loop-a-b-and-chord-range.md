@@ -1,6 +1,6 @@
 # 0035. Looping: A–B snapped to chord changes, and "section" as a chord range for now
 
-**Status:** Accepted
+**Status:** Accepted; "no click-to-seek" for loop clicks is superseded by [0046](0046-section-lane.md)
 **Date:** 2026-12-13
 
 ## Context

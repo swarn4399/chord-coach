@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
-import type { ChordEvent } from '../api/generated-types'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ChordEvent, Section } from '../api/generated-types'
 import { ChordPanel, type Practice } from './ChordPanel'
 
 const chord = (start_time: number, end_time: number, root_pitch_class: number): ChordEvent => ({
@@ -13,11 +13,22 @@ const chord = (start_time: number, end_time: number, root_pitch_class: number): 
 
 // C 0-2 | F 2-4
 const events = [chord(0, 2, 0), chord(2, 4, 5)]
-const practice: Practice = { loop: null, onLoopChange: () => {}, playbackRate: 1 }
+// A 0-2 | B 2-4
+const sections: Section[] = [
+  { label: 'A', start_time: 0, end_time: 2 },
+  { label: 'B', start_time: 2, end_time: 4 },
+]
+const practice: Practice = {
+  loop: null,
+  onLoopChange: () => {},
+  onLoopPicked: () => {},
+  playbackRate: 1,
+}
 
 const renderPanel = (
   overrides: Partial<{
     events: ChordEvent[]
+    sections: Section[]
     committedUntil: number | null
     practice: Practice | null
   }>,
@@ -25,6 +36,7 @@ const renderPanel = (
   render(
     <ChordPanel
       events={events}
+      sections={[]}
       committedUntil={null}
       currentTime={0}
       view="simple"
@@ -73,5 +85,31 @@ describe('ChordPanel for a song', () => {
     cleanup()
     renderPanel({ committedUntil: 4 })
     expect(screen.queryByText(/Dashed chords/)).toBeNull()
+  })
+})
+
+describe('ChordPanel sections (ADR-0046)', () => {
+  it('shows no section lane while recording', () => {
+    renderPanel({ sections, committedUntil: 0, practice: null })
+    expect(screen.queryByRole('button', { name: 'Section A' })).toBeNull()
+  })
+
+  it('shows no section lane for a song without sections', () => {
+    renderPanel({})
+    expect(screen.queryByRole('button', { name: 'Section A' })).toBeNull()
+  })
+
+  it('loops a clicked section or chord and jumps to it; Set A/B only change the loop', () => {
+    const onLoopPicked = vi.fn()
+    const onLoopChange = vi.fn()
+    renderPanel({ sections, practice: { ...practice, onLoopPicked, onLoopChange } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Section B' }))
+    fireEvent.click(screen.getByRole('button', { name: 'C' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set A' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear loop' }))
+
+    expect(onLoopPicked.mock.calls).toEqual([[{ start: 2, end: 4 }], [{ start: 0, end: 2 }]])
+    expect(onLoopChange.mock.calls).toEqual([[null]])
   })
 })

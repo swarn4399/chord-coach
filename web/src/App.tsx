@@ -59,6 +59,8 @@ export default function App() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [loop, setLoop] = useState<Loop | null>(null)
+  // A new object per request, so picking the same loop again jumps again (ADR-0046).
+  const [seekTo, setSeekTo] = useState<{ time: number } | null>(null)
   const [speed, setSpeed] = useState(1)
   const [view, setView] = useState<ChartView>('simple')
   const serverOnline = useServerOnline()
@@ -108,6 +110,10 @@ export default function App() {
       ? analysis.simple_chord_events
       : analysis.chord_events
   const ready = status.kind === 'ready' && audioUrl !== null
+  const pickLoop = (picked: Loop) => {
+    setLoop(picked)
+    setSeekTo({ time: picked.start })
+  }
 
   return (
     <main>
@@ -135,18 +141,29 @@ export default function App() {
       {/* Playback on top; the chord panel keeps what you read together (ADR-0038). */}
       {ready && (
         <section className="playback" aria-label="Playback">
-          <Player src={audioUrl} onTime={setCurrentTime} loop={loop} playbackRate={speed} />
+          <Player
+            src={audioUrl}
+            onTime={setCurrentTime}
+            loop={loop}
+            playbackRate={speed}
+            seekTo={seekTo}
+          />
           <SpeedControls speed={speed} onSpeedChange={setSpeed} />
         </section>
       )}
       {chart && (ready || status.kind === 'recording') && (
         <ChordPanel
           events={events}
+          sections={analysis?.sections ?? []}
           committedUntil={chart.committedUntil}
           currentTime={currentTime}
           view={view}
           onViewChange={setView}
-          practice={ready ? { loop, onLoopChange: setLoop, playbackRate: speed } : null}
+          practice={
+            ready
+              ? { loop, onLoopChange: setLoop, onLoopPicked: pickLoop, playbackRate: speed }
+              : null
+          }
         />
       )}
     </main>

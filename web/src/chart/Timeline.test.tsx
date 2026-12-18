@@ -82,3 +82,44 @@ describe('Timeline while recording', () => {
     ).toBe(true)
   })
 })
+
+describe('Timeline sections (ADR-0046)', () => {
+  const sections = [
+    { label: 'A', start_time: 0, end_time: 4 },
+    { label: 'B', start_time: 4, end_time: 8 },
+  ]
+
+  it('draws the section lane above the chords when there are sections', () => {
+    const onSelectSections = vi.fn()
+    const { container } = render(
+      <Timeline
+        events={events}
+        currentTime={0}
+        loop={null}
+        onSelectChords={() => {}}
+        sections={sections}
+        onSelectSections={onSelectSections}
+      />,
+    )
+
+    expect(container.querySelector('.timeline-track.has-sections')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Section B' }))
+    expect(onSelectSections).toHaveBeenCalledWith(1, 1)
+  })
+
+  it('has no lane without sections', () => {
+    const { container } = render(
+      <Timeline
+        events={events}
+        currentTime={0}
+        loop={null}
+        onSelectChords={() => {}}
+        sections={[]}
+        onSelectSections={() => {}}
+      />,
+    )
+
+    expect(container.querySelector('.section-block')).toBeNull()
+    expect(container.querySelector('.has-sections')).toBeNull()
+  })
+})

@@ -45,8 +45,8 @@ export function LoopControls({ events, currentTime, loop, onLoopChange }: LoopCo
       </span>
       </div>
       <p className="loop-hint">
-        Loop a passage: press Set A, then Set B, or click a chord on the timeline and
-        shift-click another.
+        Loop a passage: press Set A, then Set B, or click a chord or a section on the
+        timeline and shift-click another.
       </p>
     </>
   )

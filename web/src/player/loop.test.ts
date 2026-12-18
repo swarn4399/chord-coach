@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ChordEvent } from '../api/generated-types'
-import { loopFromAB, loopFromChords, loopRestart, snapToChordBoundary } from './loop'
+import {
+  loopFromAB,
+  loopFromChords,
+  loopFromSections,
+  loopRestart,
+  snapToChordBoundary,
+} from './loop'
 
 const chord = (start_time: number, end_time: number): ChordEvent => ({
   start_time,
@@ -45,6 +51,22 @@ describe('loopFromChords', () => {
     ['a reversed range', 2, 0, { start: 1, end: 8 }],
   ])('%s', (_name, i, j, expected) => {
     expect(loopFromChords(events, i, j)).toEqual(expected)
+  })
+})
+
+describe('loopFromSections', () => {
+  const sections = [
+    { label: 'A', start_time: 0, end_time: 10 },
+    { label: 'A', start_time: 10, end_time: 20 },
+    { label: 'B', start_time: 20, end_time: 28 },
+  ]
+
+  it.each([
+    ['one section', 2, 2, { start: 20, end: 28 }],
+    ['a forward range', 0, 1, { start: 0, end: 20 }],
+    ['a reversed range', 2, 0, { start: 0, end: 28 }],
+  ])('%s', (_name, i, j, expected) => {
+    expect(loopFromSections(sections, i, j)).toEqual(expected)
   })
 })
 

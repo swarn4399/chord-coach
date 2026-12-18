@@ -225,3 +225,16 @@ describe('App with the server offline (ADR-0044)', () => {
     expect(screen.getByText('No chords arrived before the recording ended.')).toBeTruthy()
   })
 })
+
+describe('App sections (ADR-0046)', () => {
+  it('loops a clicked section and moves playback to its start', async () => {
+    const { container, chords } = await loadSong()
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    audio.currentTime = 1.5
+
+    fireEvent.click(within(chords).getByRole('button', { name: 'Section A' }))
+
+    expect(within(chords).getByLabelText('Loop').textContent).toBe('Loop 0:00.0 – 0:02.3')
+    expect(audio.currentTime).toBe(0)
+  })
+})

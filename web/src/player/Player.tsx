@@ -6,6 +6,8 @@ type PlayerProps = {
   onTime: (seconds: number) => void
   loop: Loop | null
   playbackRate: number
+  /** Jump here once each time a new request arrives; playing or paused stays as it was. */
+  seekTo: { time: number } | null
 }
 
 /**
@@ -17,8 +19,10 @@ type PlayerProps = {
  *
  * The speed is also set as the default rate, since loading a new file resets the rate to
  * the default. Pitch correction stays on, so slowed audio keeps its key.
+ *
+ * A `seekTo` request moves the playhead, e.g. to a loop picked on the timeline (ADR-0046).
  */
-export function Player({ src, onTime, loop, playbackRate }: PlayerProps) {
+export function Player({ src, onTime, loop, playbackRate, seekTo }: PlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
 
   useEffect(() => {
@@ -28,6 +32,11 @@ export function Player({ src, onTime, loop, playbackRate }: PlayerProps) {
     audio.defaultPlaybackRate = playbackRate
     audio.playbackRate = playbackRate
   }, [playbackRate, src])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (audio && seekTo) audio.currentTime = seekTo.time
+  }, [seekTo])
 
   useEffect(() => {
     const audio = audioRef.current

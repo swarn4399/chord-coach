@@ -1,4 +1,4 @@
-import type { ChordEvent } from '../api/generated-types'
+import type { ChordEvent, Section } from '../api/generated-types'
 
 export type Loop = { start: number; end: number }
 
@@ -26,8 +26,21 @@ export function loopFromAB(a: number, b: number): Loop | null {
 
 /** A loop covering exactly the chords from index `i` to index `j`, in either order. */
 export function loopFromChords(events: readonly ChordEvent[], i: number, j: number): Loop {
-  const first = events[Math.min(i, j)]
-  const last = events[Math.max(i, j)]
+  return spanning(events, i, j)
+}
+
+/** A loop covering exactly the sections from index `i` to index `j`, in either order. */
+export function loopFromSections(sections: readonly Section[], i: number, j: number): Loop {
+  return spanning(sections, i, j)
+}
+
+function spanning(
+  spans: readonly { start_time: number; end_time: number }[],
+  i: number,
+  j: number,
+): Loop {
+  const first = spans[Math.min(i, j)]
+  const last = spans[Math.max(i, j)]
   return { start: first.start_time, end: last.end_time }
 }
 

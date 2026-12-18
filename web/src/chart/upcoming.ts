@@ -1,5 +1,5 @@
 import type { ChordEvent } from '../api/generated-types'
-import { chordAt, lastStartingAtOrBefore } from './lookup'
+import { spanAt, lastStartingAtOrBefore } from './lookup'
 
 const UPCOMING_COUNT = 3
 
@@ -17,7 +17,7 @@ export function lookAhead(events: readonly ChordEvent[], t: number): LookAhead {
   const firstUpcoming = lastStartingAtOrBefore(events, t) + 1
   const upcoming = events.slice(firstUpcoming, firstUpcoming + UPCOMING_COUNT)
   return {
-    current: chordAt(events, t),
+    current: spanAt(events, t),
     upcoming,
     secondsToNext: upcoming.length > 0 ? upcoming[0].start_time - t : null,
   }

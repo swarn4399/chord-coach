@@ -40,7 +40,7 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0032](0032-pipeline-layer-and-analyze-endpoint.md) | `engine/pipeline.py` layer and the `POST /analyze` endpoint | Accepted |
 | [0033](0033-web-player-timeline.md) | Web player: horizontal timeline, frame-rate sync, Detailed view, dev proxy | Accepted |
 | [0034](0034-look-ahead-view.md) | Look-ahead view: current + next three chords, countdown in seconds | Accepted |
-| [0035](0035-loop-a-b-and-chord-range.md) | Looping: A–B snapped to chord changes, and "section" as a chord range for now | Accepted |
+| [0035](0035-loop-a-b-and-chord-range.md) | Looping: A–B snapped to chord changes, and "section" as a chord range for now | Accepted; no click-to-seek superseded by 0046 |
 | [0036](0036-slow-down.md) | Slow-down: three preset speeds, pitch kept, countdown in real seconds | Accepted |
 | [0037](0037-simple-view-in-analysis.md) | Simple/Detailed toggle: both views in one Analysis, opening in Simple | Accepted |
 | [0038](0038-player-layout.md) | Player layout: a playback row, then one chord panel | Accepted |
@@ -51,8 +51,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0043](0043-live-chart-on-the-page.md) | The live chart on the page: a progress view, then the recording becomes the song | Accepted |
 | [0044](0044-server-status.md) | Server status: shown only when offline, and blocking failures before they happen | Accepted |
 | [0045](0045-section-detection.md) | Repeated sections from the Simple chart, carried in `Analysis` (contract v3) | Accepted |
+| [0046](0046-section-lane.md) | Section lane on the timeline; clicking a chord or section loops it and jumps there | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0045 record
-decisions made live during tasks 0.1–3.4, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0046 record
+decisions made live during tasks 0.1–3.4b, where implementation surfaced a choice the
 roadmap hadn't anticipated.

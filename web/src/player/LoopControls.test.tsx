@@ -36,7 +36,9 @@ describe('LoopControls', () => {
   it('explains how to make a loop', () => {
     render(<LoopControls events={events} currentTime={0} loop={null} onLoopChange={() => {}} />)
 
-    expect(screen.getByText(/press Set A, then Set B/).textContent).toContain('shift-click')
+    const hint = screen.getByText(/press Set A, then Set B/).textContent
+    expect(hint).toContain('a chord or a section')
+    expect(hint).toContain('shift-click')
   })
 
   it('keeps Set B disabled until A is set', () => {
