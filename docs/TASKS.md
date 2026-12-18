@@ -176,8 +176,14 @@ First point it's usable for practice.
   are disabled; starting it clears the line and enables both; stopping it mid-recording
   shows the reworded message then the line, and restarting clears both while the
   coverage line stays. See [0044](decisions/0044-server-status.md).
-- [ ] **3.4** Repeated-section detection.
-  *Gate:* synthetic AABA structure detected. ⬜
+- [x] **3.4** Repeated-section detection.
+  *Gate:* synthetic AABA structure detected. ✅ — AABA is found clean and with one wrong
+  chord in a repeat; a song with no repeats is one section; when the second half repeats
+  the first, the six-times verse wins over the half. Sections ride in `Analysis`
+  (contract v3) on finished charts only. On six eval songs the approved "longest first"
+  rule picked half-song sections, so the user chose "covers the most of the song", 85%
+  and an 8 s minimum from a side-by-side table; the user reviewed the final output. Not
+  visible on the page until 3.4b. See [0045](decisions/0045-section-detection.md).
 - [ ] **3.4b** The page shows the detected sections: a section strip on the chord panel,
   click a section to loop it (through ADR-0035's `Loop`).
   *Gate:* component tests + a Chrome/🎧 check. ⬜
