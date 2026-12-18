@@ -61,6 +61,8 @@ export function Player({ src, onTime, loop, playbackRate, seekTo }: PlayerProps)
     audio.addEventListener('pause', stop)
     audio.addEventListener('ended', stop)
     audio.addEventListener('seeked', report)
+    // A loop picked mid-playback re-runs this effect without a new 'play' event.
+    if (!audio.paused) start()
     return () => {
       cancelAnimationFrame(frame)
       audio.removeEventListener('play', start)
