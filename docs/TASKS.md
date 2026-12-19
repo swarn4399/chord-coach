@@ -192,9 +192,14 @@ First point it's usable for practice.
   picked mid-playback didn't loop and froze the chords until pause/play, a bug from 3.2's
   frame loop. Fixed test-first in `24051f7`, and re-checked by the user. See
   [0046](decisions/0046-section-lane.md).
-- [ ] **3.4c** The timeline stops following the playhead for a moment while you scroll it,
+- [x] **3.4c** The timeline stops following the playhead for a moment while you scroll it,
   so you can look ahead during playback (today it pulls the view straight back).
-  *Gate:* component tests + a Chrome check. ⬜
+  *Gate:* component tests + a Chrome check. ✅ — the seek and scroll-target checks
+  (`follow.ts`) and `Timeline`'s hold, 3 s resume, click and seek resume, and loop-restart
+  exception are tested. Checked by the user in Chrome with Let It Be: hand scrolls hold
+  the view and it catches up 3 s later; chord or section clicks and seeks follow at once;
+  loop restarts leave the view alone. See
+  [0047](decisions/0047-timeline-follow-pauses-on-scroll.md).
 - [ ] **3.5** File-vs-mic eval on 5 songs.
   *Gate:* 🎧 the drop recorded in the progress log. ⬜
 
