@@ -33,7 +33,9 @@ types:
 
 # Enforces the layer rule in §5 of the architecture: core <- analysis/theory/models
 # <- library <- server. A module importing "up" the hierarchy fails the build, not
-# just a code review comment.
+# just a code review comment. lint-imports draws a progress spinner that crashes on a
+# Windows cp1252 console, failing this step at random; UTF-8 output avoids that.
+boundaries: export PYTHONIOENCODING := utf-8
 boundaries:
 	uv run lint-imports
 
