@@ -50,13 +50,32 @@ def to_labeled_intervals(
     return np.array(intervals, dtype=np.float64).reshape(-1, 2), labels
 
 
+def crop(
+    intervals: npt.NDArray[np.float64], labels: Sequence[str], start: float, end: float
+) -> tuple[npt.NDArray[np.float64], list[str]]:
+    """The labelled intervals cut to `start`-`end`, so two charts are scored on the same span."""
+    keep = (intervals[:, 1] > start) & (intervals[:, 0] < end)
+    kept = [label for label, kept in zip(labels, keep, strict=True) if kept]
+    return np.clip(intervals[keep], start, end), kept
+
+
 def score_song(
     events: Sequence[ChordEvent],
     ref_intervals: npt.NDArray[np.float64],
     ref_labels: Sequence[str],
 ) -> Scores:
-    est_intervals, est_labels = to_labeled_intervals(events)
-    scores = mir_eval.chord.evaluate(ref_intervals, list(ref_labels), est_intervals, est_labels)
+    return score_intervals(*to_labeled_intervals(events), ref_intervals, ref_labels)
+
+
+def score_intervals(
+    est_intervals: npt.NDArray[np.float64],
+    est_labels: Sequence[str],
+    ref_intervals: npt.NDArray[np.float64],
+    ref_labels: Sequence[str],
+) -> Scores:
+    scores = mir_eval.chord.evaluate(
+        ref_intervals, list(ref_labels), est_intervals, list(est_labels)
+    )
     return {metric: float(scores[metric]) for metric in METRICS}
 
 

@@ -2,8 +2,9 @@
 
 The annotations are fetched by `make fetch-eval-annotations`. The audio is the user's
 own copy of each track, placed at `eval/data/audio/<song id>.<ext>`. It is git-ignored
-like all audio (CLAUDE.md). The annotations were made against the 1987 CD pressings, so
-other masterings can shift the timing a little.
+like all audio (CLAUDE.md), as are the mic recordings `make eval-mic` compares it with,
+at `eval/data/mic/<song id>.wav` (ADR-0048). The annotations were made against the 1987
+CD pressings, so other masterings can shift the timing a little.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ EVAL_DIR: Final = Path(__file__).resolve().parent
 DATA_DIR: Final = EVAL_DIR / "data"
 AUDIO_DIR: Final = DATA_DIR / "audio"
 ANNOTATIONS_DIR: Final = DATA_DIR / "isophonics"
+MIC_DIR: Final = DATA_DIR / "mic"
 
 
 def baseline_path(model: str) -> Path:
@@ -41,6 +43,11 @@ class EvalSong:
             if candidate.is_file():
                 return candidate
         return None
+
+    def find_mic_recording(self) -> Path | None:
+        """The page's WAV of this song played through a speaker, saved with ⋮ → Download."""
+        candidate = MIC_DIR / f"{self.id}.wav"
+        return candidate if candidate.is_file() else None
 
 
 _BEATLES: Final = "chordlab/The Beatles"

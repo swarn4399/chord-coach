@@ -6,7 +6,14 @@ import numpy as np
 import pytest
 
 from engine.core.types import ChordEvent
-from eval.harness import METRICS, regressions, score_song, to_labeled_intervals, weighted_mean
+from eval.harness import (
+    METRICS,
+    crop,
+    regressions,
+    score_song,
+    to_labeled_intervals,
+    weighted_mean,
+)
 
 
 def _event(start: float, end: float, root: int, quality: str) -> ChordEvent:
@@ -55,3 +62,12 @@ def test_regressions_only_flags_drops_beyond_tolerance() -> None:
     scores = dict(baseline, root=0.796, mirex=0.79)
 
     assert regressions(scores, baseline, tolerance=0.005) == ["mirex"]
+
+
+def test_crop_keeps_only_the_span_cutting_the_intervals_at_its_edges() -> None:
+    intervals = np.array([[0.0, 2.0], [2.0, 4.0], [4.0, 6.0], [6.0, 8.0]])
+
+    cropped, labels = crop(intervals, ["C", "F", "G", "A"], 3.0, 5.5)
+
+    assert cropped.tolist() == [[3.0, 4.0], [4.0, 5.5]]
+    assert labels == ["F", "G"]

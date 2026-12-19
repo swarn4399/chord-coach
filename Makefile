@@ -4,7 +4,7 @@
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
 # used anywhere.
 
-.PHONY: setup fmt lint types boundaries gen-types check-types-gen serve fetch-btc-assets fetch-chordino fetch-eval-annotations eval eval-baseline test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries gen-types check-types-gen serve fetch-btc-assets fetch-chordino fetch-eval-annotations eval eval-baseline eval-mic test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done. Delegates to a Python script rather
 # than listing the steps below as prerequisites: a composite target with prerequisites
@@ -73,6 +73,11 @@ eval:
 
 eval-baseline:
 	uv run python -m eval.run --model $(MODEL) --update-baseline
+
+# File vs mic (ADR-0048): your recordings of eval songs, saved from the page as
+# eval/data/mic/<song id>.wav, scored against the file versions. Reports, never gates.
+eval-mic:
+	uv run python -m eval.mic
 
 test:
 	uv run pytest

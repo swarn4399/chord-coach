@@ -53,8 +53,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0045](0045-section-detection.md) | Repeated sections from the Simple chart, carried in `Analysis` (contract v3) | Accepted |
 | [0046](0046-section-lane.md) | Section lane on the timeline; clicking a chord or section loops it and jumps there | Accepted |
 | [0047](0047-timeline-follow-pauses-on-scroll.md) | The timeline stops following the playhead for a moment while you scroll it | Accepted |
+| [0048](0048-file-vs-mic-eval.md) | File-vs-mic eval: real recordings, lined up by onsets, scored on the same span | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0047 record
-decisions made live during tasks 0.1–3.4c, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0048 record
+decisions made live during tasks 0.1–3.5, where implementation surfaced a choice the
 roadmap hadn't anticipated.
