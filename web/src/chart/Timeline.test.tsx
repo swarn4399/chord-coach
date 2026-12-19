@@ -15,7 +15,10 @@ const chord = (start_time: number, end_time: number, root_pitch_class: number): 
 // C 0-2 | F 2-4 | G 4-6 | A 6-8
 const events = [chord(0, 2, 0), chord(2, 4, 5), chord(4, 6, 7), chord(6, 8, 9)]
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 describe('Timeline loop selection', () => {
   it('selects a clicked chord, and extends the range with shift-click', () => {
@@ -121,5 +124,84 @@ describe('Timeline sections (ADR-0046)', () => {
 
     expect(container.querySelector('.section-block')).toBeNull()
     expect(container.querySelector('.has-sections')).toBeNull()
+  })
+})
+
+describe('Timeline following the playhead (ADR-0047)', () => {
+  // 400 px visible = 5 s at 80 px/s; following keeps the playhead between 0 and 300 px in.
+  const setUp = (loop: { start: number; end: number } | null = null) => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    const props = {
+      events,
+      loop,
+      onSelectChords: () => {},
+      sections: [{ label: 'A', start_time: 0, end_time: 8 }],
+      onSelectSections: () => {},
+    }
+    const { container, rerender } = render(<Timeline {...props} currentTime={0} />)
+    const strip = container.querySelector<HTMLDivElement>('.timeline')
+    if (!strip) throw new Error('no timeline')
+    Object.defineProperty(strip, 'clientWidth', { value: 400 })
+    const playAt = (currentTime: number) =>
+      rerender(<Timeline {...props} currentTime={currentTime} />)
+    const scrollByHand = (scrollLeft: number) => {
+      strip.scrollLeft = scrollLeft
+      fireEvent.scroll(strip)
+    }
+    return { now, strip, playAt, scrollByHand }
+  }
+
+  it('stays where the user scrolled, then follows again 3 s later', () => {
+    const { now, strip, playAt, scrollByHand } = setUp()
+    playAt(4)
+    expect(strip.scrollLeft).toBe(220)
+
+    scrollByHand(0)
+    playAt(4.5)
+    expect(strip.scrollLeft).toBe(0)
+
+    now.mockReturnValue(4001)
+    playAt(4.6)
+    expect(strip.scrollLeft).toBe(268)
+  })
+
+  it("doesn't count its own scrolling as the user's", () => {
+    const { strip, playAt } = setUp()
+    playAt(4)
+    fireEvent.scroll(strip)
+    playAt(4.9)
+    playAt(5.8)
+    playAt(6.6)
+    expect(strip.scrollLeft).toBe(428)
+  })
+
+  it('follows again at once after a seek', () => {
+    const { strip, playAt, scrollByHand } = setUp()
+    playAt(4)
+    scrollByHand(0)
+    playAt(6)
+    expect(strip.scrollLeft).toBe(380)
+  })
+
+  it('stays put when the loop restarts', () => {
+    const { strip, playAt, scrollByHand } = setUp({ start: 1, end: 4 })
+    playAt(3.9)
+    scrollByHand(1000)
+    playAt(1)
+    expect(strip.scrollLeft).toBe(1000)
+  })
+
+  it('follows again at once after a chord or section click', () => {
+    const { strip, playAt, scrollByHand } = setUp()
+    playAt(4)
+    scrollByHand(1000)
+    fireEvent.click(screen.getByRole('button', { name: 'F' }))
+    playAt(4.5)
+    expect(strip.scrollLeft).toBe(260)
+
+    scrollByHand(1000)
+    fireEvent.click(screen.getByRole('button', { name: 'Section A' }))
+    playAt(5)
+    expect(strip.scrollLeft).toBe(300)
   })
 })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
 import type { ChordEvent, Section } from '../api/generated-types'
 import type { Loop } from '../player/loop'
+import { FOLLOW_PAUSE_MS, followScrollLeft, isUserSeek } from './follow'
 import { spanAt } from './lookup'
 import { SectionLane } from './SectionLane'
 import { chordSymbol } from './symbol'
@@ -24,8 +25,12 @@ type TimelineProps = {
 /**
  * The chord chart as a horizontal strip: one block per chord, as wide as it lasts, with
  * a playhead. The current chord is highlighted, passing chords are dimmed and chords inside
- * the loop are marked. A finished song's sections run in a lane above the chords. When the
- * playhead leaves the visible part, the strip scrolls to put it a quarter of the way in.
+ * the loop are marked. A finished song's sections run in a lane above the chords.
+ *
+ * The strip follows the playhead: when it leaves the first three quarters of the visible
+ * part, the strip scrolls to put it a quarter of the way in. Scrolling by hand stops the
+ * following for a few seconds; a chord or section click or a seek brings it back at once,
+ * while the loop restarting doesn't (ADR-0047).
  */
 export function Timeline({
   events,
@@ -38,6 +43,11 @@ export function Timeline({
 }: TimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<number | null>(null)
+  // Following the playhead: when it may resume, where the strip last scrolled itself, and
+  // the time it last saw (to spot seeks).
+  const heldUntilRef = useRef(0)
+  const ownScrollRef = useRef<number | null>(null)
+  const previousTimeRef = useRef(currentTime)
   const current = spanAt(events, currentTime)
   const playheadX = currentTime * PX_PER_SECOND
   // While recording, the playhead runs ahead of the last chord analysed.
@@ -47,20 +57,37 @@ export function Timeline({
   useEffect(() => {
     const strip = scrollRef.current
     if (!strip) return
-    const visibleWidth = strip.clientWidth
-    if (playheadX < strip.scrollLeft || playheadX > strip.scrollLeft + visibleWidth * 0.75) {
-      strip.scrollLeft = playheadX - visibleWidth * 0.25
+    if (isUserSeek(previousTimeRef.current, currentTime, loop)) heldUntilRef.current = 0
+    previousTimeRef.current = currentTime
+    if (Date.now() < heldUntilRef.current) return
+    const target = followScrollLeft(playheadX, strip.scrollLeft, strip.clientWidth)
+    if (target === null) return
+    strip.scrollLeft = target
+    ownScrollRef.current = strip.scrollLeft
+  }, [currentTime, playheadX, loop])
+
+  const onScroll = () => {
+    const strip = scrollRef.current
+    const own = ownScrollRef.current
+    if (strip && (own === null || Math.abs(strip.scrollLeft - own) > 1)) {
+      heldUntilRef.current = Date.now() + FOLLOW_PAUSE_MS
     }
-  }, [playheadX])
+  }
 
   const onBlockClick = (index: number, click: MouseEvent) => {
     const anchor = click.shiftKey && anchorRef.current !== null ? anchorRef.current : index
     anchorRef.current = anchor
+    heldUntilRef.current = 0
     onSelectChords?.(anchor, index)
   }
 
+  const onSectionClick = (first: number, last: number) => {
+    heldUntilRef.current = 0
+    onLaneSelect?.(first, last)
+  }
+
   return (
-    <div className="timeline" ref={scrollRef}>
+    <div className="timeline" ref={scrollRef} onScroll={onScroll}>
       <div
         className={onLaneSelect ? 'timeline-track has-sections' : 'timeline-track'}
         style={{ width }}
@@ -71,7 +98,7 @@ export function Timeline({
             currentTime={currentTime}
             loop={loop}
             pxPerSecond={PX_PER_SECOND}
-            onSelectSections={onLaneSelect}
+            onSelectSections={onSectionClick}
           />
         )}
         {events.map((event, index) => {
