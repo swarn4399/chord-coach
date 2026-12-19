@@ -200,8 +200,16 @@ First point it's usable for practice.
   the view and it catches up 3 s later; chord or section clicks and seeks follow at once;
   loop restarts leave the view alone. See
   [0047](decisions/0047-timeline-follow-pauses-on-scroll.md).
-- [ ] **3.5** File-vs-mic eval on 5 songs.
-  *Gate:* 🎧 the drop recorded in the progress log. ⬜
+- [x] **3.5** File-vs-mic eval on 5 songs.
+  *Gate:* 🎧 the drop recorded in the progress log. ✅ — `make eval-mic` lines recordings
+  saved from the page up with the eval files (onset matching, clarity and halves checks,
+  tested on synthetic audio) and scores both on the recorded span. The user recorded
+  ISHST, Help!, Yesterday, Something and Let It Be (first 96 s) on a phone speaker into
+  the laptop mic: majmin 0.869 → 0.848 (−2.1 points), sevenths 0.790 → 0.637 (−15.2),
+  mostly ISHST; Something keeps its 7ths. The clarity threshold became 1.2 after
+  measuring (ISHST scores 1.4). Results in the
+  [2026-12-18 progress log](progress/2026-12-18.md). See
+  [0048](decisions/0048-file-vs-mic-eval.md).
 
 ## Slice 4: Library + corrections
 
