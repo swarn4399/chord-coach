@@ -246,7 +246,10 @@ First point it's usable for practice.
 
 ## Slice 6: Eval write-up
 
-- [ ] README results table, demo GIF, then make the repo public. ⬜
+- [ ] README results table, demo GIF, then make the repo public. ⬜ Include the 3.5
+  file-vs-mic table. Before publishing, check why I Saw Her Standing There loses its 7ths
+  through the mic (sevenths 0.908 → 0.496, while Something keeps them): listen to which
+  chords lose the 7 and why. Raised in 3.5's results (ADR-0048).
 
 ---
 
