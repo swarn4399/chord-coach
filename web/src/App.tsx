@@ -1,11 +1,13 @@
-import { useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
-import type { Analysis, ChartMessage } from './api/generated-types'
+import type { Analysis, ChartMessage, SongListing } from './api/generated-types'
 import { useServerOnline } from './api/health'
+import { deleteSong, listSongs, openSong, songAudioUrl, songId } from './api/songs'
 import { APP_NAME, APP_TAGLINE } from './app-info'
 import { RecordControls, type RecordingUpdate } from './capture/RecordControls'
 import { ChordPanel } from './chart/ChordPanel'
 import type { ChartView } from './chart/ViewToggle'
+import { SongList } from './library/SongList'
 import { Player } from './player/Player'
 import { SpeedControls } from './player/SpeedControls'
 import type { Loop } from './player/loop'
@@ -14,7 +16,8 @@ import type { Loop } from './player/loop'
  * The current song: a loaded file or a recording, whichever came in last (ADR-0043).
  * A recording shows its live chart, then becomes the song when it finishes. If it
  * failed, the song keeps the last live chart, its commit line and a note on how much
- * it covers.
+ * it covers. A saved upload opened from the list has no audio until its file is picked
+ * again (`fileToPick`, ADR-0052).
  */
 type Status =
   | { kind: 'idle' }
@@ -26,6 +29,7 @@ type Status =
       analysis: Analysis | null
       committedUntil: number | null
       coverage: string | null
+      fileToPick: string | null
     }
 
 const coverage = (chart: ChartMessage | null) => {
@@ -37,13 +41,16 @@ const coverage = (chart: ChartMessage | null) => {
 
 /** The song a finished recording becomes: its final chart, or else its last live one. */
 const recorded = (previous: Status, analysis: Analysis | null): Status => {
-  if (analysis) return { kind: 'ready', analysis, committedUntil: null, coverage: null }
+  if (analysis) {
+    return { kind: 'ready', analysis, committedUntil: null, coverage: null, fileToPick: null }
+  }
   const chart = previous.kind === 'recording' ? previous.chart : null
   return {
     kind: 'ready',
     analysis: chart?.analysis ?? null,
     committedUntil: chart?.committed_until ?? null,
     coverage: coverage(chart),
+    fileToPick: null,
   }
 }
 
@@ -64,6 +71,17 @@ export default function App() {
   const [speed, setSpeed] = useState(1)
   const [view, setView] = useState<ChartView>('simple')
   const serverOnline = useServerOnline()
+  const [songs, setSongs] = useState<SongListing[]>([])
+  // The recording just saved, offered for Discard until another song replaces it.
+  const [recordedId, setRecordedId] = useState<string | null>(null)
+
+  // A failed listing keeps the last list: the offline line already says why (ADR-0044).
+  const refreshSongs = useCallback(() => {
+    listSongs().then(setSongs, () => {})
+  }, [])
+  useEffect(() => {
+    if (serverOnline) refreshSongs()
+  }, [serverOnline, refreshSongs])
 
   const replaceSong = (url: string | null) => {
     if (audioUrl) URL.revokeObjectURL(audioUrl)
@@ -76,13 +94,15 @@ export default function App() {
     const file = event.target.files?.[0]
     if (!file) return
     replaceSong(URL.createObjectURL(file))
+    setRecordedId(null)
     setStatus({ kind: 'analyzing' })
     // A recording started meanwhile replaces the file, so its result is dropped.
     const settle = (next: Status) =>
       setStatus((previous) => (previous.kind === 'analyzing' ? next : previous))
     try {
       const analysis = await analyzeFile(file)
-      settle({ kind: 'ready', analysis, committedUntil: null, coverage: null })
+      settle({ kind: 'ready', analysis, committedUntil: null, coverage: null, fileToPick: null })
+      refreshSongs()
     } catch (error) {
       settle({ kind: 'error', message: String(error) })
     }
@@ -91,6 +111,7 @@ export default function App() {
   const onRecording = (update: RecordingUpdate) => {
     if (update.kind === 'started') {
       replaceSong(null)
+      setRecordedId(null)
       setStatus({ kind: 'recording', chart: null })
     } else if (update.kind === 'progress') {
       setCurrentTime(update.seconds)
@@ -99,7 +120,45 @@ export default function App() {
     } else {
       replaceSong(update.url)
       setStatus((previous) => recorded(previous, update.analysis))
+      // Only a recording with a final chart was saved (ADR-0052).
+      if (update.analysis) {
+        setRecordedId(update.analysis.song_id)
+        refreshSongs()
+      }
     }
+  }
+
+  const openFromList = async ({ song }: SongListing) => {
+    setRecordedId(null)
+    try {
+      const opened = await openSong(songId(song))
+      const mic = opened.source === 'mic'
+      replaceSong(mic ? songAudioUrl(songId(song)) : null)
+      setStatus({
+        kind: 'ready',
+        analysis: opened.analysis,
+        committedUntil: null,
+        coverage: null,
+        fileToPick: mic ? null : song.title,
+      })
+    } catch (error) {
+      setStatus({ kind: 'error', message: String(error) })
+    }
+  }
+
+  const removeSong = async (id: string) => {
+    try {
+      await deleteSong(id)
+    } catch (error) {
+      setStatus({ kind: 'error', message: String(error) })
+      return
+    }
+    if (status.kind === 'ready' && status.analysis?.song_id === id) {
+      replaceSong(null)
+      setStatus({ kind: 'idle' })
+    }
+    if (recordedId === id) setRecordedId(null)
+    refreshSongs()
   }
 
   const chart = chartOf(status)
@@ -110,6 +169,12 @@ export default function App() {
       ? analysis.simple_chord_events
       : analysis.chord_events
   const ready = status.kind === 'ready' && audioUrl !== null
+  const openId = status.kind === 'ready' ? (status.analysis?.song_id ?? null) : null
+  const busy = status.kind === 'analyzing' || status.kind === 'recording'
+  const justSaved =
+    recordedId !== null &&
+    recordedId === openId &&
+    songs.some(({ song }) => songId(song) === recordedId)
   const pickLoop = (picked: Loop) => {
     setLoop(picked)
     setSeekTo({ time: picked.start })
@@ -135,9 +200,32 @@ export default function App() {
           </span>
         )}
       </div>
+      <SongList
+        songs={songs}
+        openId={openId}
+        disabled={busy || !serverOnline}
+        onOpen={openFromList}
+        onDelete={({ song }) => removeSong(songId(song))}
+      />
       {status.kind === 'analyzing' && <p>Analyzing… (this can take a while)</p>}
       {status.kind === 'error' && <p className="error">{status.message}</p>}
       {status.kind === 'ready' && status.coverage && <p className="error">{status.coverage}</p>}
+      {justSaved && (
+        <p className="saved-note">
+          Saved to your songs.{' '}
+          <button type="button" onClick={() => removeSong(recordedId)}>
+            Discard
+          </button>
+        </p>
+      )}
+      {status.kind === 'ready' && status.fileToPick && (
+        <p className="pick-file">
+          <label>
+            Pick the file <strong>{status.fileToPick}</strong> to play along:{' '}
+            <input type="file" accept="audio/*" onChange={onFile} disabled={!serverOnline} />
+          </label>
+        </p>
+      )}
       {/* Playback on top; the chord panel keeps what you read together (ADR-0038). */}
       {ready && (
         <section className="playback" aria-label="Playback">
@@ -151,7 +239,7 @@ export default function App() {
           <SpeedControls speed={speed} onSpeedChange={setSpeed} />
         </section>
       )}
-      {chart && (ready || status.kind === 'recording') && (
+      {chart && (status.kind === 'ready' || status.kind === 'recording') && (
         <ChordPanel
           events={events}
           sections={analysis?.sections ?? []}

@@ -32,7 +32,8 @@ type ChordPanelProps = {
  * section lane) and loop controls. While recording (no `practice`), only the toggle and
  * the timeline, with a line until the first chords arrive and a note on dashed
  * (provisional) chords. A song kept from a failed recording notes any dashed chords left
- * (ADR-0043).
+ * (ADR-0043). A saved upload opened without its file (no `practice`, a final chart) shows
+ * just the toggle and the timeline (ADR-0052).
  */
 export function ChordPanel({
   events,
@@ -43,6 +44,7 @@ export function ChordPanel({
   onViewChange,
   practice,
 }: ChordPanelProps) {
+  const live = !practice && committedUntil !== null
   return (
     <section className="chord-panel" aria-label="Chords">
       <div className="chord-panel-header">
@@ -51,7 +53,7 @@ export function ChordPanel({
       {practice && (
         <LookAhead events={events} currentTime={currentTime} playbackRate={practice.playbackRate} />
       )}
-      {!practice && events.length === 0 && (
+      {live && events.length === 0 && (
         <p className="panel-note">First chords in a few seconds…</p>
       )}
       {/* Keyed by view: a click remembered in one view must not extend a range in the other. */}
@@ -73,7 +75,7 @@ export function ChordPanel({
             : undefined
         }
       />
-      {!practice && <p className="panel-note">Dashed chords may still change.</p>}
+      {live && <p className="panel-note">Dashed chords may still change.</p>}
       {practice && committedUntil !== null && events.some((e) => e.end_time > committedUntil) && (
         <p className="panel-note">Dashed chords weren't confirmed before the recording ended.</p>
       )}

@@ -69,6 +69,17 @@ describe('ChordPanel while recording', () => {
   })
 })
 
+describe('ChordPanel for a saved song opened without its file (ADR-0052)', () => {
+  it('shows the view toggle and the timeline, with no recording notes', () => {
+    const { container } = renderPanel({ practice: null })
+
+    expect(screen.getByRole('group', { name: 'Chord view' })).toBeTruthy()
+    expect(container.querySelector('.timeline')).not.toBeNull()
+    expect(screen.queryByLabelText('Now playing')).toBeNull()
+    expect(screen.queryByText('Dashed chords may still change.')).toBeNull()
+  })
+})
+
 describe('ChordPanel for a song', () => {
   it('has the look-ahead and loop buttons, and no recording notes', () => {
     renderPanel({})

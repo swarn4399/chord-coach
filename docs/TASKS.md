@@ -234,13 +234,15 @@ First point it's usable for practice.
   the audio and hashes it, `Library.find_song(audio)` looks it up. Chromaprint left out:
   it can't match a different performance and is weakest on a mic recording of a speaker.
   See [0051](decisions/0051-file-hash-not-chromaprint.md).
-- [ ] **4.4** Save/reopen UI.
-  *Gate:* persistence test. ⬜ Include mic recordings: until then a recording lives only
-  in the page, so reloading or recording again loses it - raised in 3.3b's design for a
-  song caught once, e.g. off the radio. Only mic recordings keep audio; an uploaded song
-  is reopened by picking its file again. Decide where the server finds `data/` and the
-  recordings' file format (ADR-0049). Decide what the page does when an uploaded file is
-  already saved (`Library.find_song`, ADR-0051).
+- [x] **4.4** Save/reopen UI.
+  *Gate:* persistence test. ✅ An upload is listed and reopens unchanged from a new
+  `Library` on the same folder; a re-upload returns the saved chart without running the
+  model; a finished recording is saved with playable FLAC; delete removes it. Every
+  analysed song is saved as it is analysed, with Discard right after a recording; an
+  upload reopens as a chart that asks for its file to play. `/songs` routes, a "Your
+  songs" list, the library in `data/`. Test folders became packages so
+  `tests/server/conftest.py` could exist. See [0052](decisions/0052-save-and-reopen.md).
+  Follow-up, not yet a task: renaming songs.
 - [ ] **4.5** Click-to-correct with top-3.
   *Gate:* persistence test. ⬜ Decide where the top 3 come from (frame probabilities
   aren't stored: rerun the model or add a table) and what a correction made in the Simple

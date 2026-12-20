@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { sampleAnalysis, sampleChartMessage } from './api/generated-fixtures'
-import type { ChartMessage } from './api/generated-types'
+import { sampleAnalysis, sampleChartMessage, sampleSongListing } from './api/generated-fixtures'
+import type { ChartMessage, SongListing } from './api/generated-types'
 import { useServerOnline } from './api/health'
 import { startMic, type MicCapture } from './capture/mic'
 import {
@@ -23,12 +23,26 @@ vi.mock('./capture/stream', async (importOriginal) => ({
   openRecordingStream: vi.fn(),
 }))
 
+/** The saved songs `GET /songs` answers with; tests change it to fill the list. */
+let savedSongs: SongListing[]
+
+/** The server: `/songs` lists `savedSongs`, `/songs/<id>` opens one, and anything else
+ * (an upload) answers with the sample chart. */
+const fakeServer = vi.fn(async (url: string, init?: RequestInit) => {
+  if (init?.method === 'DELETE') {
+    savedSongs = savedSongs.filter(({ song }) => `/songs/${song.id}` !== url)
+    return new Response(null, { status: 204 })
+  }
+  if (url === '/songs') return new Response(JSON.stringify(savedSongs))
+  const listing = savedSongs.find(({ song }) => `/songs/${song.id}` === url)
+  const body = listing ? { ...listing, analysis: { ...sampleAnalysis, song_id: listing.song.id } } : sampleAnalysis
+  return new Response(JSON.stringify(body), { status: 200 })
+})
+
 // Task 2.7's gate: where each group of controls sits (ADR-0038).
 beforeEach(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => new Response(JSON.stringify(sampleAnalysis), { status: 200 })),
-  )
+  savedSongs = []
+  vi.stubGlobal('fetch', fakeServer)
   URL.createObjectURL = () => 'blob:song'
   vi.mocked(useServerOnline).mockReturnValue(true)
   URL.revokeObjectURL = () => {}
@@ -236,5 +250,101 @@ describe('App sections (ADR-0046)', () => {
 
     expect(within(chords).getByLabelText('Loop').textContent).toBe('Loop 0:00.0 – 0:02.3')
     expect(audio.currentTime).toBe(0)
+  })
+})
+
+describe('App with the song library (ADR-0052)', () => {
+  const recording: SongListing = {
+    song: { ...sampleSongListing.song, id: 'rec', title: 'Recording 20 Dec 2026, 14:05' },
+    source: 'mic',
+  }
+  const upload: SongListing = {
+    song: { ...sampleSongListing.song, id: 'up', title: 'let_it_be' },
+    source: 'file',
+  }
+  const list = () => screen.getByRole('region', { name: 'Your songs' })
+
+  beforeEach(() => {
+    savedSongs = [recording, upload]
+  })
+
+  it('lists the saved songs under the controls', async () => {
+    const { container } = render(<App />)
+
+    await within(list()).findByRole('button', { name: 'let_it_be' })
+    const sources = container.querySelector('.sources') as Element
+    expect(comesBefore(sources, list())).toBe(true)
+  })
+
+  it('opens a saved recording with its audio', async () => {
+    const { container } = render(<App />)
+
+    fireEvent.click(await within(list()).findByRole('button', { name: recording.song.title }))
+
+    await screen.findByRole('region', { name: 'Playback' })
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/songs/rec/audio')
+    expect(screen.getByLabelText('Now playing')).toBeTruthy()
+    expect(
+      within(list()).getByRole('button', { name: recording.song.title }).getAttribute('aria-current'),
+    ).toBe('true')
+  })
+
+  it('opens a saved upload as a chart, asking for its file to play along', async () => {
+    render(<App />)
+
+    fireEvent.click(await within(list()).findByRole('button', { name: 'let_it_be' }))
+
+    const chords = await screen.findByRole('region', { name: 'Chords' })
+    expect(within(chords).getByRole('button', { name: 'Am7' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Playback' })).toBeNull()
+    expect(screen.getByLabelText(/Pick the file let_it_be to play along/)).toBeTruthy()
+  })
+
+  it('plays the upload once its file is picked again', async () => {
+    render(<App />)
+    fireEvent.click(await within(list()).findByRole('button', { name: 'let_it_be' }))
+    const pick = await screen.findByLabelText(/Pick the file let_it_be/)
+
+    fireEvent.change(pick, { target: { files: [new File(['x'], 'let_it_be.mp3')] } })
+
+    await screen.findByRole('region', { name: 'Playback' })
+    expect(screen.queryByLabelText(/Pick the file/)).toBeNull()
+  })
+
+  it('clears the page when the open song is deleted', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<App />)
+    fireEvent.click(await within(list()).findByRole('button', { name: recording.song.title }))
+    await screen.findByRole('region', { name: 'Playback' })
+
+    fireEvent.click(within(list()).getByRole('button', { name: `Delete ${recording.song.title}` }))
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Chords' })).toBeNull())
+    expect(within(list()).queryByRole('button', { name: recording.song.title })).toBeNull()
+    vi.restoreAllMocks()
+  })
+
+  it('offers Discard after a recording is saved, which deletes it', async () => {
+    let finishStop: (final: FinalChart) => void = () => {}
+    vi.mocked(startMic).mockImplementation(async () => ({ stop: async () => {} }) as unknown as MicCapture)
+    vi.mocked(openRecordingStream).mockImplementation(
+      async () =>
+        ({
+          send: () => {},
+          stop: () => new Promise<FinalChart>((resolve) => (finishStop = resolve)),
+          close: () => {},
+        }) as unknown as RecordingStream,
+    )
+    render(<App />)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Record' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop' })))
+    savedSongs = [{ ...recording, song: { ...recording.song, id: sampleAnalysis.song_id } }, upload]
+    await act(async () => finishStop({ samples: 2205, analysis: sampleAnalysis }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Chords' })).toBeNull())
+    expect(screen.queryByText(/Saved to your songs/)).toBeNull()
+    expect(savedSongs).toEqual([upload])
   })
 })
