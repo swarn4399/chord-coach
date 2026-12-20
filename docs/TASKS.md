@@ -220,9 +220,13 @@ First point it's usable for practice.
   version check, foreign keys, cascading deletes, the mic-only audio path, one correction
   per span and the `CHECK` constraints. Frame probabilities aren't stored (reversing part
   of ADR-0008), nor is uploaded audio. See [0049](decisions/0049-library-schema-v1.md).
-- [ ] **4.2** Repository layer.
-  *Gate:* repo layer tests on a temp DB. ⬜ Decide how the contract's `Correction` (two
-  whole `ChordEvent`s) maps to the corrections table's span and labels (ADR-0049).
+- [x] **4.2** Repository layer.
+  *Gate:* repo layer tests on a temp DB. ✅ — `Library(folder)` saves, lists, loads and
+  deletes songs, a connection per operation; load recomputes the Simple view and
+  sections, and the analysis comes back equal to the one saved. A mic recording's audio
+  file is written with its rows, removed if the insert fails or the song is deleted, and
+  never overwritten. 11 tests on a temporary folder. Corrections moved to 4.5. See
+  [0050](decisions/0050-repository-layer.md).
 - [ ] **4.3** fpcalc fingerprint.
   *Gate:* fingerprint match on a re-recorded song. ⬜ Adds the fingerprint column (schema
   v2), and decides what a match does in the app; measure whether Chromaprint matches a
@@ -236,7 +240,9 @@ First point it's usable for practice.
 - [ ] **4.5** Click-to-correct with top-3.
   *Gate:* persistence test. ⬜ Decide where the top 3 come from (frame probabilities
   aren't stored: rerun the model or add a table) and what a correction made in the Simple
-  view maps to (ADR-0049).
+  view maps to (ADR-0049). Adds the corrections' repository functions, and decides how the
+  contract's `Correction` (two whole `ChordEvent`s) maps to the table's span and labels
+  (ADR-0050).
 - [ ] **4.6** Corrections feed back into the eval set.
   *Gate:* persistence test. ⬜ Corrections only mark where the model was wrong; scoring
   needs songs checked all the way through. Decide whether that's worth the user's time

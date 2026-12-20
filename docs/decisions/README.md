@@ -55,8 +55,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0047](0047-timeline-follow-pauses-on-scroll.md) | The timeline stops following the playhead for a moment while you scroll it | Accepted |
 | [0048](0048-file-vs-mic-eval.md) | File-vs-mic eval: real recordings, lined up by onsets, scored on the same span | Accepted |
 | [0049](0049-library-schema-v1.md) | Library schema v1: only what can't be recomputed | Accepted |
+| [0050](0050-repository-layer.md) | Repository layer: a `Library` folder that saves, lists, loads and deletes songs | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0049 record
-decisions made live during tasks 0.1–4.1, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0050 record
+decisions made live during tasks 0.1–4.2, where implementation surfaced a choice the
 roadmap hadn't anticipated.
