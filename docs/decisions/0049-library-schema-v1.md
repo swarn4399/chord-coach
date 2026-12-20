@@ -1,6 +1,7 @@
 # 0049. Library schema v1: only what can't be recomputed
 
-**Status:** Accepted
+**Status:** Accepted; the schema is now v2, which adds a file hash instead of a
+Chromaprint fingerprint ([0051](0051-file-hash-not-chromaprint.md))
 **Date:** 2026-12-19
 
 ## Context

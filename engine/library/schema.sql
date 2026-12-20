@@ -1,6 +1,6 @@
--- The song library (ADR-0049). Applied once by repo.open_library to an empty database;
--- changing anything here needs an ADR and a bump to user_version (and to
--- repo.SCHEMA_VERSION, which must match it).
+-- The song library (ADR-0049; v2 adds file_hash, ADR-0051). Applied once by
+-- repo.open_library to an empty database; changing anything here needs an ADR and a
+-- bump to user_version (and to repo.SCHEMA_VERSION, which must match it).
 --
 -- Ids are UUID strings and timestamps ISO-8601 UTC text, as in engine/core/types.py.
 -- Only what can't be recomputed is stored: the Simple view and the sections are derived
@@ -15,6 +15,9 @@ CREATE TABLE songs (
     -- Relative to the library folder. Only mic recordings keep their audio: an uploaded
     -- file is already on the user's device and is picked again to reopen it.
     audio_path       TEXT,
+    -- SHA-256 of the song's audio bytes, as lowercase hex: recognises a file that is
+    -- uploaded again (ADR-0051).
+    file_hash        TEXT NOT NULL UNIQUE CHECK (length(file_hash) = 64),
     CHECK ((source = 'mic') = (audio_path IS NOT NULL))
 ) STRICT;
 
@@ -69,4 +72,4 @@ CREATE TABLE corrections (
     UNIQUE (analysis_id, start_time, end_time)
 ) STRICT;
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;

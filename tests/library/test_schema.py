@@ -1,7 +1,8 @@
-"""The library schema on a temporary database (task 4.1, ADR-0049)."""
+"""The library schema on a temporary database (tasks 4.1 and 4.3, ADR-0049, ADR-0051)."""
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import struct
 from collections.abc import Callable, Iterator
@@ -42,6 +43,7 @@ def _song(db: sqlite3.Connection, song_id: str = "s1", **overrides: SqlValue) ->
         "created_at": NOW,
         "source": "file",
         "audio_path": None,
+        "file_hash": hashlib.sha256(song_id.encode()).hexdigest(),
     }
     _insert(db, "songs", **(values | overrides))
 
@@ -122,12 +124,14 @@ def test_reopening_a_library_keeps_its_rows(db_path: Path) -> None:
         second.close()
 
 
-def test_a_library_from_another_schema_version_is_refused(db_path: Path) -> None:
+# Version 1 had no file hash and gets no migration: no real v1 library exists (ADR-0051).
+@pytest.mark.parametrize("version", [1, SCHEMA_VERSION + 1])
+def test_a_library_from_another_schema_version_is_refused(db_path: Path, version: int) -> None:
     other = sqlite3.connect(db_path)
-    other.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
+    other.execute(f"PRAGMA user_version = {version}")
     other.close()
 
-    with pytest.raises(RuntimeError, match=f"schema version {SCHEMA_VERSION + 1}"):
+    with pytest.raises(RuntimeError, match=f"schema version {version}"):
         open_library(db_path)
 
 
@@ -159,6 +163,13 @@ def test_only_mic_recordings_keep_an_audio_path(db: sqlite3.Connection) -> None:
         _song(db, "file-with-audio", source="file", audio_path="audio/x.mp3")
 
 
+def test_two_songs_cannot_share_a_file_hash(db: sqlite3.Connection) -> None:
+    _song(db, "s1", file_hash="a" * 64)
+
+    with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+        _song(db, "s2", file_hash="a" * 64)
+
+
 def test_correcting_the_same_span_twice_is_one_correction(db: sqlite3.Connection) -> None:
     _song(db)
     _analysis(db)
@@ -174,6 +185,7 @@ def test_correcting_the_same_span_twice_is_one_correction(db: sqlite3.Connection
         ("songs", {"title": ""}),
         ("songs", {"duration_seconds": -1.0}),
         ("songs", {"source": "radio"}),
+        ("songs", {"file_hash": "abc"}),
         ("analyses", {"model_name": ""}),
         ("analyses", {"beat_times": b"\x00" * 7}),
         ("chord_events", {"root_pitch_class": 12}),

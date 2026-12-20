@@ -227,16 +227,20 @@ First point it's usable for practice.
   file is written with its rows, removed if the insert fails or the song is deleted, and
   never overwritten. 11 tests on a temporary folder. Corrections moved to 4.5. See
   [0050](decisions/0050-repository-layer.md).
-- [ ] **4.3** fpcalc fingerprint.
-  *Gate:* fingerprint match on a re-recorded song. ⬜ Adds the fingerprint column (schema
-  v2), and decides what a match does in the app; measure whether Chromaprint matches a
-  mic re-recording at all (ADR-0049).
+- [x] **4.3** File hash: recognise a re-uploaded file (was "fpcalc fingerprint").
+  *Gate:* saving a file, then looking up the same bytes, finds the saved song; different
+  bytes find nothing; a second save of the same bytes is refused. ✅ Schema v2 adds
+  `songs.file_hash` (SHA-256), replacing v1 with no migration; `save_song` always takes
+  the audio and hashes it, `Library.find_song(audio)` looks it up. Chromaprint left out:
+  it can't match a different performance and is weakest on a mic recording of a speaker.
+  See [0051](decisions/0051-file-hash-not-chromaprint.md).
 - [ ] **4.4** Save/reopen UI.
   *Gate:* persistence test. ⬜ Include mic recordings: until then a recording lives only
   in the page, so reloading or recording again loses it - raised in 3.3b's design for a
   song caught once, e.g. off the radio. Only mic recordings keep audio; an uploaded song
   is reopened by picking its file again. Decide where the server finds `data/` and the
-  recordings' file format (ADR-0049).
+  recordings' file format (ADR-0049). Decide what the page does when an uploaded file is
+  already saved (`Library.find_song`, ADR-0051).
 - [ ] **4.5** Click-to-correct with top-3.
   *Gate:* persistence test. ⬜ Decide where the top 3 come from (frame probabilities
   aren't stored: rerun the model or add a table) and what a correction made in the Simple

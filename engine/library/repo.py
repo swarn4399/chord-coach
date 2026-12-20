@@ -2,13 +2,15 @@
 
 A `Library` is one folder holding `library.sqlite3` and `audio/`, where mic recordings
 keep their audio (ADR-0049). It stores a song with its one analysis: the Detailed chords
-and the beats. The Simple view and the sections are recomputed on load (ADR-0050).
+and the beats. The Simple view and the sections are recomputed on load (ADR-0050). Each
+song keeps a hash of its audio bytes, so a file uploaded again is found (ADR-0051).
 `open_library` applies `schema.sql` to a new database and refuses one written by a
 different schema version; there are no migrations yet (ADR-0015).
 """
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import struct
 from collections.abc import Iterator, Sequence
@@ -23,7 +25,7 @@ from engine.analysis.vocab import simplify
 from engine.core.types import Analysis, ChordEvent, Song
 
 # Must equal the `PRAGMA user_version` at the end of schema.sql.
-SCHEMA_VERSION: Final[int] = 1
+SCHEMA_VERSION: Final[int] = 2
 
 _SCHEMA_FILE: Final = Path(__file__).with_name("schema.sql")
 _DB_NAME: Final = "library.sqlite3"
@@ -59,25 +61,24 @@ class Library:
         source: Source,
         analysis: Analysis,
         beat_times: Sequence[float],
-        audio: bytes | None = None,
+        audio: bytes,
         suffix: str = "",
     ) -> SavedSong:
         """Store a song with its analysis and the beats it was segmented on.
 
-        A mic recording passes its audio and the file extension for it (".wav"); an
-        uploaded file passes none, since it stays on the user's device.
+        Every song's audio is hashed. A mic recording also keeps its audio, in a file
+        with `suffix` as its extension (".wav"); an uploaded file stays on the user's
+        device. Saving audio that is already in the library is refused by the database.
         """
         if analysis.song_id != song.id:
             raise ValueError(f"analysis is for song {analysis.song_id}, not {song.id}")
-        if (source == "mic") != (audio is not None):
-            raise ValueError("a mic recording keeps its audio, and only a mic recording does")
         audio_path = None
-        if audio is not None:
+        if source == "mic":
             audio_path = f"{_AUDIO_DIR}/{song.id}{suffix}"
             self._write_new_file(audio_path, audio)
         try:
             with self._connect() as connection:
-                _insert_song(connection, song, source, audio_path)
+                _insert_song(connection, song, source, audio_path, _file_hash(audio))
                 _insert_analysis(connection, analysis, beat_times)
         except BaseException:
             if audio_path is not None:
@@ -92,6 +93,14 @@ class Library:
                 f"SELECT {_SONG_COLUMNS} FROM songs ORDER BY created_at DESC, id"
             ).fetchall()
         return tuple(self._saved_from_row(row) for row in rows)
+
+    def find_song(self, audio: bytes) -> SavedSong | None:
+        """The saved song with exactly these audio bytes, if there is one."""
+        with self._connect() as connection:
+            row = connection.execute(
+                f"SELECT {_SONG_COLUMNS} FROM songs WHERE file_hash = ?", (_file_hash(audio),)
+            ).fetchone()
+        return None if row is None else self._saved_from_row(row)
 
     def load_song(self, song_id: str) -> tuple[SavedSong, Analysis]:
         """A saved song and its analysis, with the Simple view and sections recomputed."""
@@ -180,11 +189,19 @@ def _user_version(connection: sqlite3.Connection) -> int:
     return int(row[0])
 
 
+def _file_hash(audio: bytes) -> str:
+    return hashlib.sha256(audio).hexdigest()
+
+
 def _insert_song(
-    connection: sqlite3.Connection, song: Song, source: Source, audio_path: str | None
+    connection: sqlite3.Connection,
+    song: Song,
+    source: Source,
+    audio_path: str | None,
+    file_hash: str,
 ) -> None:
     connection.execute(
-        f"INSERT INTO songs ({_SONG_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)",
+        f"INSERT INTO songs ({_SONG_COLUMNS}, file_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (
             song.id,
             song.title,
@@ -192,6 +209,7 @@ def _insert_song(
             song.created_at.isoformat(),
             source,
             audio_path,
+            file_hash,
         ),
     )
 
