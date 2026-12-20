@@ -242,7 +242,11 @@ First point it's usable for practice.
   upload reopens as a chart that asks for its file to play. `/songs` routes, a "Your
   songs" list, the library in `data/`. Test folders became packages so
   `tests/server/conftest.py` could exist. See [0052](decisions/0052-save-and-reopen.md).
-  Follow-up, not yet a task: renaming songs.
+- [ ] **4.4b** Rename a saved song.
+  *Gate:* a renamed song keeps its new title after a restart. ⬜ Added on 2026-12-20 after
+  trying 4.4: a recording's time-based name (*Recording 20 Dec 2026, 14:05*) is hard to
+  tell apart in the list. A library `rename_song`, `PATCH /songs/{id}`, and a Rename
+  button in "Your songs"; no schema change (ADR-0052).
 - [ ] **4.5** Click-to-correct with top-3.
   *Gate:* persistence test. ⬜ Decide where the top 3 come from (frame probabilities
   aren't stored: rerun the model or add a table) and what a correction made in the Simple
