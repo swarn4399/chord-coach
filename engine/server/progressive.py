@@ -5,7 +5,8 @@ running, the whole recording so far is analysed in a worker thread, so audio kee
 arriving meanwhile; a pass that would overlap a running one is skipped, not queued.
 Each result goes through `stabilize` and out as a `ChartMessage`. `finish` waits for a
 running pass, discards it, and returns the final chart from a full pass, with its
-sections; live charts carry none (ADR-0045).
+sections, and the beats it was segmented on, for saving (ADR-0052); live charts carry
+no sections (ADR-0045).
 """
 
 from __future__ import annotations
@@ -71,8 +72,8 @@ class ProgressiveAnalysis:
             self._running = True
             self._pass = asyncio.create_task(self._run_pass(self._buffer.samples()))
 
-    async def finish(self) -> Analysis:
-        """The final chart from a full pass over the whole recording.
+    async def finish(self) -> tuple[Analysis, tuple[float, ...]]:
+        """The final chart from a full pass over the whole recording, and its beats.
 
         Waits for a running pass first and discards its result. Raises if any pass failed.
         """
@@ -84,7 +85,8 @@ class ProgressiveAnalysis:
         samples = self._buffer.samples()
         chart = await self._analyze(samples) if samples.size else Chart((), ())
         simple = simplify(chart.events)
-        return self._analysis(chart.events, simple, find_sections(simple, chart.beat_times))
+        sections = find_sections(simple, chart.beat_times)
+        return self._analysis(chart.events, simple, sections), chart.beat_times
 
     def close(self) -> None:
         """The connection is gone: abandon a running pass (its thread runs to the end)."""

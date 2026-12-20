@@ -12,7 +12,6 @@ from typing import Any
 
 import numpy as np
 import pytest
-from fake_model import FakeModel, fake_model_in_app
 from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
@@ -22,6 +21,7 @@ from engine.core.types import Section
 from engine.server import progressive as progressive_module
 from engine.server.app import app
 from engine.server.progressive import AnalysisFailedError, ProgressiveAnalysis
+from tests.server.fake_model import FakeModel, fake_model_in_app
 
 START = {
     "type": "start",

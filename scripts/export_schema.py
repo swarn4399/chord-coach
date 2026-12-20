@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Exports the core contract types and the WebSocket protocol messages as one JSON Schema.
+"""Exports the core contract types, the WebSocket protocol messages and the `/songs`
+responses as one JSON Schema.
 
 Writes to .cache/contracts.schema.json (a build artifact, not committed - see
 .gitignore). `make gen-types` feeds this into json-schema-to-typescript to produce
@@ -45,6 +46,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         StopMessage,
         StoppedMessage,
     )
+    from engine.server.songs import OpenedSong, SongListing
 
     return (
         Song,
@@ -59,6 +61,8 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         ChartMessage,
         StoppedMessage,
         ErrorMessage,
+        SongListing,
+        OpenedSong,
     )
 
 

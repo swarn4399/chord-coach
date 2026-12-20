@@ -144,6 +144,17 @@ export interface FrameProbs {
   vocabulary: [string, ...string[]];
 }
 /**
+ * A saved song with its chart, for the page to open.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "OpenedSong".
+ */
+export interface OpenedSong {
+  analysis: Analysis;
+  song: Song;
+  source: "file" | "mic";
+}
+/**
  * One piece of audio the user wants a chord chart for.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
@@ -154,6 +165,16 @@ export interface Song {
   duration_seconds: number;
   id?: string;
   title: string;
+}
+/**
+ * A saved song as the library list shows it. A mic song has audio to play.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "SongListing".
+ */
+export interface SongListing {
+  song: Song;
+  source: "file" | "mic";
 }
 /**
  * Opens a recording. The server checks `protocol_version` before anything else, so

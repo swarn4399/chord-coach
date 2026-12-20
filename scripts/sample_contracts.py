@@ -1,4 +1,5 @@
-"""One realistic example instance of each core contract type and protocol message.
+"""One realistic example instance of each core contract type, protocol message and
+`/songs` response.
 
 Used by scripts/gen_types.py to generate web/src/api/generated-fixtures.ts: real
 pydantic-validated data, embedded as a TypeScript literal and annotated with the
@@ -28,6 +29,7 @@ from engine.server.protocol import (
     StopMessage,
     StoppedMessage,
 )
+from engine.server.songs import OpenedSong, SongListing
 
 _WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -121,4 +123,6 @@ def build_samples() -> dict[str, BaseModel]:
         ),
         "StoppedMessage": StoppedMessage(samples=271215, analysis=analysis),
         "ErrorMessage": ErrorMessage(message="'start' arrived twice"),
+        "SongListing": SongListing(song=song, source="mic"),
+        "OpenedSong": OpenedSong(song=song, source="file", analysis=analysis),
     }

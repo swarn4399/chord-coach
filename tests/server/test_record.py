@@ -9,13 +9,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from fake_model import FakeModel, fake_model_in_app
 from fastapi.testclient import TestClient
 from numpy.typing import NDArray
 from starlette.websockets import WebSocketDisconnect
 
 from engine.analysis.audio_buffer import AudioBuffer
 from engine.server.app import app, new_audio_buffer
+from tests.server.fake_model import FakeModel, fake_model_in_app
 
 START = {
     "type": "start",
