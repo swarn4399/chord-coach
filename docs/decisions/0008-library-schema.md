@@ -1,6 +1,6 @@
 # 0008. Library schema: SQLite, corrections stored separately from the chart
 
-**Status:** Accepted
+**Status:** Accepted; storing raw frame probabilities is reversed by [0049](0049-library-schema-v1.md)
 **Date:** 2026-12-09
 
 ## Context

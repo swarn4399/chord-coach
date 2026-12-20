@@ -26,7 +26,8 @@ logs/
 *.m4a
 *.ogg
 *.aac
-data/audio/
+# The song library (ADR-0049): data/library.sqlite3, its journal, and data/audio/.
+data/
 # Eval annotations (fetched, no licence to redistribute) and your own song audio.
 eval/data/
 

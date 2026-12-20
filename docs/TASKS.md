@@ -213,20 +213,34 @@ First point it's usable for practice.
 
 ## Slice 4: Library + corrections
 
-- [ ] **4.1** `schema.sql`.
-  *Gate:* repo layer tests on a temp DB. ⬜
+- [x] **4.1** `schema.sql`.
+  *Gate:* repo layer tests on a temp DB. ✅ — `repo.open_library` applies the schema to a
+  new database (four `STRICT` tables: songs, analyses, chord_events, corrections) and
+  refuses another schema version; 23 tests on a temporary database cover the tables, the
+  version check, foreign keys, cascading deletes, the mic-only audio path, one correction
+  per span and the `CHECK` constraints. Frame probabilities aren't stored (reversing part
+  of ADR-0008), nor is uploaded audio. See [0049](decisions/0049-library-schema-v1.md).
 - [ ] **4.2** Repository layer.
-  *Gate:* repo layer tests on a temp DB. ⬜
+  *Gate:* repo layer tests on a temp DB. ⬜ Decide how the contract's `Correction` (two
+  whole `ChordEvent`s) maps to the corrections table's span and labels (ADR-0049).
 - [ ] **4.3** fpcalc fingerprint.
-  *Gate:* fingerprint match on a re-recorded song. ⬜
+  *Gate:* fingerprint match on a re-recorded song. ⬜ Adds the fingerprint column (schema
+  v2), and decides what a match does in the app; measure whether Chromaprint matches a
+  mic re-recording at all (ADR-0049).
 - [ ] **4.4** Save/reopen UI.
   *Gate:* persistence test. ⬜ Include mic recordings: until then a recording lives only
   in the page, so reloading or recording again loses it - raised in 3.3b's design for a
-  song caught once, e.g. off the radio.
+  song caught once, e.g. off the radio. Only mic recordings keep audio; an uploaded song
+  is reopened by picking its file again. Decide where the server finds `data/` and the
+  recordings' file format (ADR-0049).
 - [ ] **4.5** Click-to-correct with top-3.
-  *Gate:* persistence test. ⬜
+  *Gate:* persistence test. ⬜ Decide where the top 3 come from (frame probabilities
+  aren't stored: rerun the model or add a table) and what a correction made in the Simple
+  view maps to (ADR-0049).
 - [ ] **4.6** Corrections feed back into the eval set.
-  *Gate:* persistence test. ⬜
+  *Gate:* persistence test. ⬜ Corrections only mark where the model was wrong; scoring
+  needs songs checked all the way through. Decide whether that's worth the user's time
+  (ADR-0049).
 
 ## Slice 5: Theory
 
