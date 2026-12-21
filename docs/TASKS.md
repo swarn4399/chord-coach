@@ -249,12 +249,14 @@ First point it's usable for practice.
   "Your songs" and beside Discard. Titles are unique ignoring case, enforced in
   `repo.py` (no schema change); automatic titles are numbered *(2)*, *(3)*. See
   [0053](decisions/0053-rename-songs.md).
-- [ ] **4.5** Click-to-correct with top-3.
-  *Gate:* persistence test. ⬜ Decide where the top 3 come from (frame probabilities
-  aren't stored: rerun the model or add a table) and what a correction made in the Simple
-  view maps to (ADR-0049). Adds the corrections' repository functions, and decides how the
-  contract's `Correction` (two whole `ChordEvent`s) maps to the table's span and labels
-  (ADR-0050).
+- [x] **4.5** Click-to-correct with top-3.
+  *Gate:* persistence test. ✅ A fix is kept after reopening the library and shows in both
+  views (`test_repo`, `test_songs`). `segment()` keeps each chord's three likeliest other
+  labels (contract v4); schema v3 stores them, with the library's first migration. A fix
+  relabels a span of the Detailed chart, and the Simple view is recomputed from it; the
+  newest fix replaces any it overlaps, and undo is per fix. "Fix chord" beside the loop
+  buttons opens the suggestions, "Other…" (root, then quality) and Undo; a fixed chord
+  gets a dot. `make eval` unchanged. See [0054](decisions/0054-click-to-correct.md).
 - [ ] **4.6** Corrections feed back into the eval set.
   *Gate:* persistence test. ⬜ Corrections only mark where the model was wrong; scoring
   needs songs checked all the way through. Decide whether that's worth the user's time

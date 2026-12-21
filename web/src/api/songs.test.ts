@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { sampleOpenedSong, sampleSongListing } from './generated-fixtures'
-import { deleteSong, listSongs, openSong, renameSong, songAudioUrl } from './songs'
+import { sampleFixChord, sampleOpenedSong, sampleSongListing } from './generated-fixtures'
+import { deleteSong, fixChord, listSongs, openSong, renameSong, songAudioUrl, undoFix } from './songs'
 
 const answer = (body: unknown, status = 200) =>
   vi.fn(async () => new Response(body === null ? null : JSON.stringify(body), { status }))
@@ -48,6 +48,32 @@ describe('the songs API', () => {
     vi.stubGlobal('fetch', answer({ detail: "A song called 'Help!' already exists" }, 409))
 
     await expect(renameSong('s1', 'Help!')).rejects.toThrow("A song called 'Help!' already exists")
+  })
+
+  it('fixes a chord and gets the song back', async () => {
+    const fetch = answer(sampleOpenedSong)
+    vi.stubGlobal('fetch', fetch)
+
+    expect(await fixChord('s1', sampleFixChord)).toEqual(sampleOpenedSong)
+    expect(fetch).toHaveBeenCalledWith('/songs/s1/corrections', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sampleFixChord),
+    })
+  })
+
+  it('rejects a refused fix with the server’s reason', async () => {
+    vi.stubGlobal('fetch', answer({ detail: "unknown chord quality 'minor'" }, 422))
+
+    await expect(fixChord('s1', sampleFixChord)).rejects.toThrow("unknown chord quality 'minor'")
+  })
+
+  it('undoes a fix and gets the song back', async () => {
+    const fetch = answer(sampleOpenedSong)
+    vi.stubGlobal('fetch', fetch)
+
+    expect(await undoFix('s1', 'c 1')).toEqual(sampleOpenedSong)
+    expect(fetch).toHaveBeenCalledWith('/songs/s1/corrections/c%201', { method: 'DELETE' })
   })
 
   it('reports a failed request with its status', async () => {

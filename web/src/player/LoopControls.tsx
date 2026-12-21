@@ -1,21 +1,27 @@
 import { useState } from 'react'
 import type { ChordEvent } from '../api/generated-types'
-import { loopFromAB, snapToChordBoundary, type Loop } from './loop'
+import { formatTime, loopFromAB, snapToChordBoundary, type Loop } from './loop'
 
 type LoopControlsProps = {
   events: readonly ChordEvent[]
   currentTime: number
   loop: Loop | null
   onLoopChange: (loop: Loop | null) => void
+  /** "Fix chord", for a saved song: enabled when the loop is exactly one chord (ADR-0054). */
+  fixChord?: { enabled: boolean; onClick: () => void }
 }
 
-const formatTime = (seconds: number): string => {
-  const minutes = Math.floor(seconds / 60)
-  return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, '0')}`
-}
-
-/** "Set A" / "Set B" at the playback position, snapped to chord changes, and "Clear". */
-export function LoopControls({ events, currentTime, loop, onLoopChange }: LoopControlsProps) {
+/**
+ * "Set A" / "Set B" at the playback position, snapped to chord changes, and "Clear"; for a
+ * saved song, "Fix chord".
+ */
+export function LoopControls({
+  events,
+  currentTime,
+  loop,
+  onLoopChange,
+  fixChord,
+}: LoopControlsProps) {
   const [pointA, setPointA] = useState<number | null>(null)
 
   const setB = () => {
@@ -43,6 +49,14 @@ export function LoopControls({ events, currentTime, loop, onLoopChange }: LoopCo
       <span aria-label="Loop">
         {loop ? `Loop ${formatTime(loop.start)} – ${formatTime(loop.end)}` : 'No loop'}
       </span>
+      {fixChord && (
+        <>
+          <button type="button" onClick={fixChord.onClick} disabled={!fixChord.enabled}>
+            Fix chord
+          </button>
+          {!fixChord.enabled && <span className="fix-hint">Click one chord to fix it.</span>}
+        </>
+      )}
       </div>
       <p className="loop-hint">
         Loop a passage: press Set A, then Set B, or click a chord or a section on the

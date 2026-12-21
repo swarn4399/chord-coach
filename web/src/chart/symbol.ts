@@ -3,7 +3,7 @@ import type { ChordEvent } from '../api/generated-types'
 // A copy of engine/analysis/vocab.py's _ROOT_NAME and _SYMBOL_SUFFIX (ADR-0033): keep
 // the two in step when a quality is added there. Roots are always sharps; key-aware
 // spelling is task 5.2.
-const ROOT_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+export const ROOT_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 const SYMBOL_SUFFIX: Record<string, string> = {
   maj: '',

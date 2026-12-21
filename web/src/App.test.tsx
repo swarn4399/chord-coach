@@ -2,8 +2,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { sampleAnalysis, sampleChartMessage, sampleSongListing } from './api/generated-fixtures'
-import type { ChartMessage, SongListing } from './api/generated-types'
+import {
+  sampleAnalysis,
+  sampleChartMessage,
+  sampleSong,
+  sampleSongListing,
+} from './api/generated-fixtures'
+import type { ChartMessage, Correction, FixChord, OpenedSong, SongListing } from './api/generated-types'
 import { useServerOnline } from './api/health'
 import { startMic, type MicCapture } from './capture/mic'
 import {
@@ -26,9 +31,51 @@ vi.mock('./capture/stream', async (importOriginal) => ({
 /** The saved songs `GET /songs` answers with; tests change it to fill the list. */
 let savedSongs: SongListing[]
 
-/** The server: `/songs` lists `savedSongs`, `/songs/<id>` opens one, and anything else
- * (an upload) answers with the sample chart. */
+/** The fixes the server holds; it applies them to the sample chart (ADR-0054). */
+let fixes: Correction[]
+
+const openedSong = (id: string): OpenedSong => {
+  const listing = savedSongs.find(({ song }) => `/songs/${song.id}` === id)
+  const fixed = (event: (typeof sampleAnalysis.chord_events)[number]) =>
+    fixes.find(({ corrected }) => corrected.start_time === event.start_time)?.corrected ?? event
+  return {
+    song: listing?.song ?? sampleSong,
+    source: listing?.source ?? 'file',
+    analysis: {
+      ...sampleAnalysis,
+      song_id: listing?.song.id ?? sampleAnalysis.song_id,
+      chord_events: sampleAnalysis.chord_events.map(fixed),
+    },
+    corrections: fixes,
+  }
+}
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
+
+/** The server: `/analyze` answers with the sample chart, `/songs` lists `savedSongs`,
+ * `/songs/<id>` opens one (an upload not listed is the sample song), and fixes go to
+ * `/songs/<id>/corrections`. */
 const fakeServer = vi.fn(async (url: string, init?: RequestInit) => {
+  const [songUrl, fixPath] = url.split('/corrections')
+  if (fixPath !== undefined) {
+    if (init?.method === 'DELETE') {
+      fixes = []
+    } else {
+      const fix = JSON.parse(init?.body as string) as FixChord
+      const original = sampleAnalysis.chord_events.find((e) => e.start_time === fix.start_time)
+      if (!original) throw new Error('no chord at the fix')
+      fixes = [
+        {
+          id: 'fix-1',
+          analysis_id: sampleAnalysis.id ?? '',
+          original,
+          corrected: { ...original, ...fix, id: 'fix-1', alternatives: [] },
+          created_at: '2026-12-21T12:00:00Z',
+        },
+      ]
+    }
+    return json(openedSong(songUrl))
+  }
   if (init?.method === 'PATCH') {
     const { title } = JSON.parse(init.body as string) as { title: string }
     savedSongs = savedSongs.map((listing) =>
@@ -40,15 +87,15 @@ const fakeServer = vi.fn(async (url: string, init?: RequestInit) => {
     savedSongs = savedSongs.filter(({ song }) => `/songs/${song.id}` !== url)
     return new Response(null, { status: 204 })
   }
-  if (url === '/songs') return new Response(JSON.stringify(savedSongs))
-  const listing = savedSongs.find(({ song }) => `/songs/${song.id}` === url)
-  const body = listing ? { ...listing, analysis: { ...sampleAnalysis, song_id: listing.song.id } } : sampleAnalysis
-  return new Response(JSON.stringify(body), { status: 200 })
+  if (url === '/songs') return json(savedSongs)
+  if (url === '/analyze') return json(sampleAnalysis)
+  return json(openedSong(url))
 })
 
 // Task 2.7's gate: where each group of controls sits (ADR-0038).
 beforeEach(() => {
   savedSongs = []
+  fixes = []
   vi.stubGlobal('fetch', fakeServer)
   URL.createObjectURL = () => 'blob:song'
   vi.mocked(useServerOnline).mockReturnValue(true)
@@ -390,5 +437,90 @@ describe('App renaming a saved song (ADR-0053)', () => {
 
     expect(await within(list()).findByRole('button', { name: 'Help!, take 2' })).toBeTruthy()
     expect(screen.queryByLabelText(/New title for/)).toBeNull()
+  })
+})
+
+describe('App fixing a chord (ADR-0054)', () => {
+  const detailed = async () => {
+    const loaded = await loadSong()
+    fireEvent.click(within(loaded.chords).getByRole('button', { name: 'Detailed' }))
+    return loaded
+  }
+  const block = (chords: HTMLElement, name: string) =>
+    within(chords.querySelector('.timeline') as HTMLElement).getByRole('button', { name })
+
+  it('offers Fix chord only once one chord is looped', async () => {
+    const { chords } = await detailed()
+    const fixButton = () =>
+      within(chords).getByRole('button', { name: 'Fix chord' }) as HTMLButtonElement
+
+    expect(fixButton().disabled).toBe(true)
+    expect(within(chords).getByText('Click one chord to fix it.')).toBeTruthy()
+    fireEvent.click(block(chords, 'Am7'))
+    expect(fixButton().disabled).toBe(false)
+  })
+
+  it('fixes a chord with a suggestion, marks it and keeps the loop on it', async () => {
+    const { chords } = await detailed()
+    fireEvent.click(block(chords, 'Am7'))
+    fireEvent.click(within(chords).getByRole('button', { name: 'Fix chord' }))
+
+    const panel = within(chords).getByRole('region', { name: 'Fix chord' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'C6' }))
+
+    const fixed = await waitFor(() => block(chords, 'C6'))
+    expect(fixed.className).toContain('fixed')
+    expect(fixed.getAttribute('title')).toBe('Fixed by you (was Am7)')
+    expect(within(chords).queryByRole('region', { name: 'Fix chord' })).toBeNull()
+    expect(within(chords).getByLabelText('Loop').textContent).toBe('Loop 0:00.0 – 0:02.0')
+  })
+
+  it('undoes a fix, bringing back the model’s chord', async () => {
+    const { chords } = await detailed()
+    fireEvent.click(block(chords, 'Am7'))
+    fireEvent.click(within(chords).getByRole('button', { name: 'Fix chord' }))
+    fireEvent.click(within(chords).getByRole('button', { name: 'C6' }))
+    await waitFor(() => block(chords, 'C6'))
+
+    fireEvent.click(within(chords).getByRole('button', { name: 'Fix chord' }))
+    fireEvent.click(within(chords).getByRole('button', { name: 'Undo fix (was Am7)' }))
+
+    expect((await waitFor(() => block(chords, 'Am7'))).className).not.toContain('fixed')
+  })
+
+  it('marks the fixes of a file uploaded again', async () => {
+    const [original] = sampleAnalysis.chord_events
+    fixes = [
+      {
+        id: 'fix-1',
+        analysis_id: 'a1',
+        original,
+        corrected: { ...original, quality: 'maj7' },
+        created_at: '2026-12-21T12:00:00Z',
+      },
+    ]
+
+    const { chords } = await detailed()
+
+    expect(block(chords, 'Amaj7').className).toContain('fixed')
+  })
+
+  it('offers no fixing for a recording kept after the server failed', async () => {
+    let failStream: (message: string) => void = () => {}
+    let pushChart: (chart: ChartMessage) => void = () => {}
+    vi.mocked(startMic).mockImplementation(async () => ({ stop: async () => {} }) as unknown as MicCapture)
+    vi.mocked(openRecordingStream).mockImplementation(async (onFailure, onChart) => {
+      failStream = onFailure
+      pushChart = onChart
+      return { send: () => {}, stop: async () => ({}), close: () => {} } as unknown as RecordingStream
+    })
+    render(<App />)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Record' })))
+    act(() => pushChart(sampleChartMessage))
+    act(() => failStream(CONNECTION_LOST))
+
+    const chords = await screen.findByRole('region', { name: 'Chords' })
+    expect(within(chords).getByRole('button', { name: 'Set A' })).toBeTruthy()
+    expect(within(chords).queryByRole('button', { name: 'Fix chord' })).toBeNull()
   })
 })

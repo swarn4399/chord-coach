@@ -72,3 +72,40 @@ describe('LoopControls', () => {
     expect(screen.getByLabelText('Loop').textContent).toBe(label)
   })
 })
+
+// Task 4.5: the Fix chord button (ADR-0054).
+describe('LoopControls Fix chord', () => {
+  const show = (fixChord?: { enabled: boolean; onClick: () => void }) =>
+    render(
+      <LoopControls
+        events={events}
+        currentTime={0}
+        loop={null}
+        onLoopChange={() => {}}
+        fixChord={fixChord}
+      />,
+    )
+
+  it('has no Fix chord button for a song that cannot be fixed', () => {
+    show()
+
+    expect(screen.queryByRole('button', { name: 'Fix chord' })).toBeNull()
+  })
+
+  it('greys Fix chord out with a hint until one chord is looped', () => {
+    show({ enabled: false, onClick: () => {} })
+
+    expect((screen.getByRole('button', { name: 'Fix chord' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Click one chord to fix it.')).toBeTruthy()
+  })
+
+  it('opens the fix panel when enabled', () => {
+    const onClick = vi.fn()
+    show({ enabled: true, onClick })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fix chord' }))
+
+    expect(onClick).toHaveBeenCalled()
+    expect(screen.queryByText('Click one chord to fix it.')).toBeNull()
+  })
+})

@@ -2,6 +2,12 @@ import type { ChordEvent, Section } from '../api/generated-types'
 
 export type Loop = { start: number; end: number }
 
+/** A time as m:ss.s, e.g. "1:02.0". */
+export const formatTime = (seconds: number): string => {
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, '0')}`
+}
+
 /** The chord start or end time nearest to `t`, or `t` itself for an empty chart. */
 export function snapToChordBoundary(events: readonly ChordEvent[], t: number): number {
   let nearest = t

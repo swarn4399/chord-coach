@@ -102,6 +102,18 @@ body {
   cursor: default;
 }
 
+/* A chord the user fixed (ADR-0054): a dot in its top corner. */
+.chord-block.fixed::after {
+  content: '';
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #43a047;
+}
+
 .chord-block.current {
   background: #1e88e5;
   color: white;
@@ -300,4 +312,39 @@ body {
 .rename input {
   flex: 1 1 16rem;
   font: inherit;
+}
+
+/* Fixing a chord (ADR-0054): suggestions, then the root and quality rows of Other…. */
+.loop-controls .fix-hint {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.fix-panel {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #8886;
+  border-radius: 6px;
+}
+
+.fix-panel h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fix-choices,
+.fix-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.fix-picker {
+  margin-top: 0.5rem;
+}
+
+.fix-picker button[aria-pressed='true'] {
+  background: #1e88e5;
+  color: white;
 }

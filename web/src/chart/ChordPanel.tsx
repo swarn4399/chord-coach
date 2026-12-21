@@ -1,6 +1,9 @@
-import type { ChordEvent, Section } from '../api/generated-types'
+import { useState } from 'react'
+import type { ChordEvent, Correction, Section } from '../api/generated-types'
 import { LoopControls } from '../player/LoopControls'
 import { loopFromChords, loopFromSections, type Loop } from '../player/loop'
+import { chordInLoop, fixOf } from './fixes'
+import { FixPanel } from './FixPanel'
 import { LookAhead } from './LookAhead'
 import { Timeline } from './Timeline'
 import { ViewToggle, type ChartView } from './ViewToggle'
@@ -15,6 +18,13 @@ export type Practice = {
   playbackRate: number
 }
 
+/** Fixing chords, for a saved song (ADR-0054). Each call rejects with a reason on failure. */
+export type Fixes = {
+  corrections: readonly Correction[]
+  onFix: (chord: ChordEvent, root: number, quality: string) => Promise<void>
+  onUndo: (fix: Correction) => Promise<void>
+}
+
 type ChordPanelProps = {
   events: readonly ChordEvent[]
   /** The finished song's sections (ADR-0045); empty while recording. */
@@ -25,6 +35,8 @@ type ChordPanelProps = {
   view: ChartView
   onViewChange: (view: ChartView) => void
   practice: Practice | null
+  /** Absent for a chart that isn't saved, or while recording. */
+  fixes?: Fixes | null
 }
 
 /**
@@ -33,7 +45,8 @@ type ChordPanelProps = {
  * the timeline, with a line until the first chords arrive and a note on dashed
  * (provisional) chords. A song kept from a failed recording notes any dashed chords left
  * (ADR-0043). A saved upload opened without its file (no `practice`, a final chart) shows
- * just the toggle and the timeline (ADR-0052).
+ * just the toggle and the timeline (ADR-0052). A saved song's chords can be fixed: "Fix
+ * chord" opens the fix panel for the one chord looped (ADR-0054).
  */
 export function ChordPanel({
   events,
@@ -43,8 +56,17 @@ export function ChordPanel({
   view,
   onViewChange,
   practice,
+  fixes = null,
 }: ChordPanelProps) {
   const live = !practice && committedUntil !== null
+  // The span of the chord the fix panel is open for: looping another chord closes it.
+  const [fixingSpan, setFixingSpan] = useState<string | null>(null)
+  const target = practice && fixes ? chordInLoop(events, practice.loop) : undefined
+  const targetSpan = target && `${target.start_time}-${target.end_time}`
+  const closeAfter = async (request: Promise<void>) => {
+    await request
+    setFixingSpan(null)
+  }
   return (
     <section className="chord-panel" aria-label="Chords">
       <div className="chord-panel-header">
@@ -69,6 +91,7 @@ export function ChordPanel({
             : undefined
         }
         sections={sections}
+        corrections={fixes?.corrections}
         onSelectSections={
           practice
             ? (first, last) => practice.onLoopPicked(loopFromSections(sections, first, last))
@@ -85,6 +108,22 @@ export function ChordPanel({
           currentTime={currentTime}
           loop={practice.loop}
           onLoopChange={practice.onLoopChange}
+          fixChord={
+            fixes
+              ? { enabled: target !== undefined, onClick: () => setFixingSpan(targetSpan ?? null) }
+              : undefined
+          }
+        />
+      )}
+      {fixes && target && fixingSpan === targetSpan && (
+        <FixPanel
+          key={targetSpan}
+          chord={target}
+          view={view}
+          fix={fixOf(target, fixes.corrections)}
+          onFix={(root, quality) => closeAfter(fixes.onFix(target, root, quality))}
+          onUndo={(fix) => closeAfter(fixes.onUndo(fix))}
+          onCancel={() => setFixingSpan(null)}
         />
       )}
     </section>

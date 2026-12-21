@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
-import type { ChordEvent, Section } from '../api/generated-types'
+import type { ChordEvent, Correction, Section } from '../api/generated-types'
 import type { Loop } from '../player/loop'
+import { fixOf } from './fixes'
 import { FOLLOW_PAUSE_MS, followScrollLeft, isUserSeek } from './follow'
 import { spanAt } from './lookup'
 import { SectionLane } from './SectionLane'
@@ -20,12 +21,14 @@ type TimelineProps = {
   /** A finished song's sections, drawn as a lane above the chords; none, no lane. */
   sections?: readonly Section[]
   onSelectSections?: (first: number, last: number) => void
+  /** The user's fixes: a fixed chord is marked, with what the model said (ADR-0054). */
+  corrections?: readonly Correction[]
 }
 
 /**
  * The chord chart as a horizontal strip: one block per chord, as wide as it lasts, with
- * a playhead. The current chord is highlighted, passing chords are dimmed and chords inside
- * the loop are marked. A finished song's sections run in a lane above the chords.
+ * a playhead. The current chord is highlighted, passing chords are dimmed, chords inside
+ * the loop are marked and chords the user fixed get a dot. A finished song's sections run in a lane above the chords.
  *
  * The strip follows the playhead: when it leaves the first three quarters of the visible
  * part, the strip scrolls to put it a quarter of the way in. Scrolling by hand stops the
@@ -40,6 +43,7 @@ export function Timeline({
   onSelectChords,
   sections = [],
   onSelectSections,
+  corrections = [],
 }: TimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<number | null>(null)
@@ -111,12 +115,15 @@ export function Timeline({
           if (loop && event.start_time >= loop.start && event.end_time <= loop.end) {
             classes.push('in-loop')
           }
+          const fix = fixOf(event, corrections)
+          if (fix) classes.push('fixed')
           return (
             <button
               type="button"
               key={event.start_time}
               className={classes.join(' ')}
               disabled={!onSelectChords}
+              title={fix && `Fixed by you (was ${chordSymbol(fix.original)})`}
               onClick={(click) => onBlockClick(index, click)}
               style={{
                 left: event.start_time * PX_PER_SECOND,

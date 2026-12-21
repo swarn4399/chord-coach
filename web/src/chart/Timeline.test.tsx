@@ -205,3 +205,22 @@ describe('Timeline following the playhead (ADR-0047)', () => {
     expect(strip.scrollLeft).toBe(300)
   })
 })
+
+// Task 4.5: a fixed chord is marked (ADR-0054).
+describe('Timeline fixes', () => {
+  it('marks a fixed chord with what the model said', () => {
+    const fix = {
+      id: 'c1',
+      analysis_id: 'a1',
+      original: { ...events[1], root_pitch_class: 2, quality: 'min' },
+      corrected: events[1],
+      created_at: '2026-12-21T12:00:00Z',
+    }
+    render(<Timeline events={events} currentTime={0} loop={null} corrections={[fix]} />)
+
+    const fixed = screen.getByRole('button', { name: 'F' })
+    expect(fixed.className).toContain('fixed')
+    expect(fixed.getAttribute('title')).toBe('Fixed by you (was Dm)')
+    expect(screen.getByRole('button', { name: 'C' }).className).not.toContain('fixed')
+  })
+})

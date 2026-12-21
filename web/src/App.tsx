@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
-import type { Analysis, ChartMessage, SongListing } from './api/generated-types'
+import type { Analysis, ChartMessage, Correction, OpenedSong, SongListing } from './api/generated-types'
 import { useServerOnline } from './api/health'
-import { deleteSong, listSongs, openSong, renameSong, songAudioUrl, songId } from './api/songs'
+import {
+  correctionId,
+  deleteSong,
+  fixChord,
+  listSongs,
+  openSong,
+  renameSong,
+  songAudioUrl,
+  songId,
+  undoFix,
+} from './api/songs'
 import { APP_NAME, APP_TAGLINE } from './app-info'
 import { RecordControls, type RecordingUpdate } from './capture/RecordControls'
-import { ChordPanel } from './chart/ChordPanel'
+import { ChordPanel, type Fixes } from './chart/ChordPanel'
 import type { ChartView } from './chart/ViewToggle'
 import { SongList } from './library/SongList'
 import { Player } from './player/Player'
@@ -17,7 +27,8 @@ import type { Loop } from './player/loop'
  * A recording shows its live chart, then becomes the song when it finishes. If it
  * failed, the song keeps the last live chart, its commit line and a note on how much
  * it covers. A saved upload opened from the list has no audio until its file is picked
- * again (`fileToPick`, ADR-0052).
+ * again (`fileToPick`, ADR-0052). A saved song's chart comes with the user's fixes applied,
+ * and `corrections` lists them (ADR-0054).
  */
 type Status =
   | { kind: 'idle' }
@@ -30,6 +41,7 @@ type Status =
       committedUntil: number | null
       coverage: string | null
       fileToPick: string | null
+      corrections: readonly Correction[]
     }
 
 const coverage = (chart: ChartMessage | null) => {
@@ -42,7 +54,14 @@ const coverage = (chart: ChartMessage | null) => {
 /** The song a finished recording becomes: its final chart, or else its last live one. */
 const recorded = (previous: Status, analysis: Analysis | null): Status => {
   if (analysis) {
-    return { kind: 'ready', analysis, committedUntil: null, coverage: null, fileToPick: null }
+    return {
+      kind: 'ready',
+      analysis,
+      committedUntil: null,
+      coverage: null,
+      fileToPick: null,
+      corrections: [],
+    }
   }
   const chart = previous.kind === 'recording' ? previous.chart : null
   return {
@@ -51,8 +70,19 @@ const recorded = (previous: Status, analysis: Analysis | null): Status => {
     committedUntil: chart?.committed_until ?? null,
     coverage: coverage(chart),
     fileToPick: null,
+    corrections: [],
   }
 }
+
+/** A saved song, opened, fixed or unfixed: its chart with the fixes applied. */
+const opened = (song: OpenedSong, fileToPick: string | null): Status => ({
+  kind: 'ready',
+  analysis: song.analysis,
+  committedUntil: null,
+  coverage: null,
+  fileToPick,
+  corrections: song.corrections,
+})
 
 const chartOf = (status: Status) =>
   status.kind === 'ready'
@@ -103,7 +133,8 @@ export default function App() {
       setStatus((previous) => (previous.kind === 'analyzing' ? next : previous))
     try {
       const analysis = await analyzeFile(file)
-      settle({ kind: 'ready', analysis, committedUntil: null, coverage: null, fileToPick: null })
+      // The file may have been saved and fixed before: fetch its fixes to mark them.
+      settle(opened(await openSong(analysis.song_id), null))
       refreshSongs()
     } catch (error) {
       settle({ kind: 'error', message: String(error) })
@@ -133,16 +164,10 @@ export default function App() {
   const openFromList = async ({ song }: SongListing) => {
     setRecordedId(null)
     try {
-      const opened = await openSong(songId(song))
-      const mic = opened.source === 'mic'
+      const saved = await openSong(songId(song))
+      const mic = saved.source === 'mic'
       replaceSong(mic ? songAudioUrl(songId(song)) : null)
-      setStatus({
-        kind: 'ready',
-        analysis: opened.analysis,
-        committedUntil: null,
-        coverage: null,
-        fileToPick: mic ? null : song.title,
-      })
+      setStatus(opened(saved, mic ? null : song.title))
     } catch (error) {
       setStatus({ kind: 'error', message: String(error) })
     }
@@ -169,6 +194,31 @@ export default function App() {
     setRenamingId(null)
     refreshSongs()
   }
+
+  // Only a saved song's final chart can be fixed; the loop stays on the fixed span.
+  const showFixed = async (request: Promise<OpenedSong>) => {
+    const song = await request
+    setStatus((previous) =>
+      previous.kind === 'ready' ? opened(song, previous.fileToPick) : previous,
+    )
+  }
+  const fixesFor = (id: string, corrections: readonly Correction[]): Fixes => ({
+    corrections,
+    onFix: (chord, root, quality) =>
+      showFixed(
+        fixChord(id, {
+          start_time: chord.start_time,
+          end_time: chord.end_time,
+          root_pitch_class: root,
+          quality,
+        }),
+      ),
+    onUndo: (fix) => showFixed(undoFix(id, correctionId(fix))),
+  })
+  const fixes =
+    status.kind === 'ready' && status.analysis && status.committedUntil === null
+      ? fixesFor(status.analysis.song_id, status.corrections)
+      : null
 
   const chart = chartOf(status)
   const analysis = chart?.analysis
@@ -268,6 +318,7 @@ export default function App() {
               ? { loop, onLoopChange: setLoop, onLoopPicked: pickLoop, playbackRate: speed }
               : null
           }
+          fixes={fixes}
         />
       )}
     </main>
