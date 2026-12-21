@@ -265,6 +265,21 @@ First point it's usable for practice.
   fixes, root vs quality, the most common swaps, and which suggestion (if any) had the
   fix, worked out from the stored suggestions. It only reports, and `make eval` stays
   the only ground truth. See [0055](decisions/0055-fix-report.md).
+- [ ] **4.7** Polish from using Slices 0–4.
+  *Gate:* tests for each part. ⬜ Added on 2026-12-21 after a look back over the slices:
+  - An error boundary on the page, so a drawing error shows "Something went wrong" with
+    the error instead of a blank page (4.5's stale-server crash blanked it).
+  - The page warns when the server is out of date: `/health` reports a version the page
+    checks, saying to restart `make serve`. In 4.5 a server from the day before still held
+    port 8000 with old code, and its `--reload` had missed the change.
+  - The progress-log hook ends the file with a newline, so `end-of-file-fixer` stops
+    failing the first try of every commit.
+
+  Notes, not tasks yet: a "Re-analyse" action for saved songs (songs saved before 4.5
+  have no suggestions; what happens to their fixes needs a design), and whether BTC
+  suits music beyond the Beatles-only eval set (such as the *pahadi* song in the
+  library): `make eval-corrections` after some use will show it, and if it's weak,
+  4.6's checked-songs answer key becomes worth the time.
 
 ## Slice 5: Theory
 
