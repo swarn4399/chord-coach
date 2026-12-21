@@ -395,3 +395,25 @@ def test_an_impossible_fix_is_refused(
 def test_fixing_an_unknown_song_is_a_key_error(library: Library) -> None:
     with pytest.raises(KeyError):
         library.add_correction("no-such-song", 2.0, 4.0, 4, "min")
+
+
+# Task 4.6: the fix report reads the model's own chart and the fixes (ADR-0055).
+def test_song_fixes_gives_the_models_chart_and_the_fixes_for_every_song(library: Library) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+    unfixed, unfixed_analysis = _song_and_analysis("Help!", minute=1)
+    library.save_song(unfixed, "file", unfixed_analysis, BEATS, b"other-upload")
+    fix = library.add_correction(song.id, 2.0, 4.0, 4, "min7")
+
+    newest, oldest = library.song_fixes()
+
+    assert (newest.song, newest.model_chart, newest.corrections) == (
+        unfixed,
+        unfixed_analysis.chord_events,
+        (),
+    )
+    assert (oldest.song, oldest.model_chart, oldest.corrections) == (
+        song,
+        analysis.chord_events,
+        (fix,),
+    )

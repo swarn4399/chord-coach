@@ -5,8 +5,8 @@ play one on any speaker and let Chord Coach listen through the browser's mic, an
 builds a play-along chord chart you can loop and slow down. Theory labels explaining
 *why* the transitions sound good are planned (Slice 5).
 
-Status: **Slice 4 — library + corrections**, in progress: songs are saved, reopened and
-renamed (tasks 4.1–4.4b); click-to-correct (4.5) is next. Slices 0–3 are done. See
+Status: **Slices 0–4 are done**: songs are saved, reopened and renamed, and their chords
+can be fixed (tasks 4.1–4.6). Theory (Slice 5) is next. See
 [`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
 
 ## What works today
@@ -22,8 +22,11 @@ renamed (tasks 4.1–4.4b); click-to-correct (4.5) is next. Slices 0–3 are don
   reopens as its chart and plays once you pick its file again, which is recognised
   without re-analysing it. Songs can be renamed or deleted, and a recording discarded
   right after it is made.
+- **Fixing chords:** loop one chord and press *Fix chord* to pick from the model's
+  next-best guesses or any chord. Fixes are saved, marked on the chart and can be undone.
 - **Accuracy eval:** BTC is scored against Isophonics annotations of 10 Beatles songs
-  (`eval/baseline.json`), and file vs mic on your own recordings of them.
+  (`eval/baseline.json`), and file vs mic on your own recordings of them. A report on
+  your fixes shows where you disagreed with the model.
 
 ## Running it
 
@@ -46,6 +49,7 @@ For development:
 make check     # lint, types and tests for both halves — must be green before any commit
 make eval      # accuracy on the eval set; needs `make fetch-eval-annotations` and your own
                # audio in eval/data/audio/ (see eval/songs.py)
+make eval-corrections  # where your chord fixes in data/ disagreed with the model
 ```
 
 ## Layout

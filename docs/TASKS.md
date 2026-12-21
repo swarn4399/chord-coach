@@ -257,10 +257,14 @@ First point it's usable for practice.
   newest fix replaces any it overlaps, and undo is per fix. "Fix chord" beside the loop
   buttons opens the suggestions, "Other…" (root, then quality) and Undo; a fixed chord
   gets a dot. `make eval` unchanged. See [0054](decisions/0054-click-to-correct.md).
-- [ ] **4.6** Corrections feed back into the eval set.
-  *Gate:* persistence test. ⬜ Corrections only mark where the model was wrong; scoring
-  needs songs checked all the way through. Decide whether that's worth the user's time
-  (ADR-0049).
+- [x] **4.6** Corrections feed back into the eval set.
+  *Gate:* persistence test. ✅ Fixes saved in a library are reported the same after it
+  is reopened (`tests/eval/test_corrections.py`). Decided: no checked songs as an answer
+  key, which would cost the user 15–30 minutes a song and trust every fix. Instead,
+  `make eval-corrections` reports where the user disagreed with the model: how many
+  fixes, root vs quality, the most common swaps, and which suggestion (if any) had the
+  fix, worked out from the stored suggestions. It only reports, and `make eval` stays
+  the only ground truth. See [0055](decisions/0055-fix-report.md).
 
 ## Slice 5: Theory
 

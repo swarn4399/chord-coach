@@ -33,6 +33,9 @@ SCHEMA_VERSION: Final[int] = 3
 
 MAX_TITLE_LENGTH: Final[int] = 200
 
+# The app's library: `data/` at the repo root (ADR-0052).
+LIBRARY_FOLDER: Final = Path(__file__).resolve().parents[2] / "data"
+
 _SCHEMA_FILE: Final = Path(__file__).with_name("schema.sql")
 # The script that upgrades a library from each older schema version to the next one.
 _MIGRATIONS: Final = {2: Path(__file__).with_name("migrations") / "2_to_3.sql"}
@@ -62,6 +65,16 @@ class SavedSong:
     song: Song
     source: Source
     audio_file: Path | None
+
+
+@dataclass(frozen=True)
+class SongFixes:
+    """A song's chart as the model made it, before any fix, and the user's fixes to it
+    (ADR-0055)."""
+
+    song: Song
+    model_chart: tuple[ChordEvent, ...]
+    corrections: tuple[Correction, ...]
 
 
 class Library:
@@ -206,6 +219,26 @@ class Library:
             ).rowcount
         if deleted == 0:
             raise KeyError(correction_id)
+
+    def song_fixes(self) -> tuple[SongFixes, ...]:
+        """Every saved song, newest first, with the model's own chart and the user's fixes,
+        for the fix report (ADR-0055). Songs without fixes are included."""
+        fixes: list[SongFixes] = []
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"SELECT {_SONG_COLUMNS} FROM songs ORDER BY created_at DESC, id"
+            ).fetchall()
+            for row in rows:
+                saved = self._saved_from_row(row)
+                analysis_id = _analysis_id(connection, saved.song.id)
+                fixes.append(
+                    SongFixes(
+                        song=saved.song,
+                        model_chart=_load_events(connection, analysis_id),
+                        corrections=_load_corrections(connection, analysis_id),
+                    )
+                )
+        return tuple(fixes)
 
     def delete_song(self, song_id: str) -> None:
         """Remove a song, its analysis and corrections, and its audio file."""
@@ -380,11 +413,7 @@ def _load_analysis(
         "SELECT id, model_name, created_at, beat_times FROM analyses WHERE song_id = ?",
         (song_id,),
     ).fetchone()
-    rows = connection.execute(
-        f"SELECT {_CORRECTION_COLUMNS} FROM corrections WHERE analysis_id = ? ORDER BY start_time",
-        (analysis_id,),
-    ).fetchall()
-    corrections = tuple(_correction_from_row(analysis_id, row) for row in rows)
+    corrections = _load_corrections(connection, analysis_id)
     events = apply_corrections(_load_events(connection, analysis_id), corrections)
     beat_times = struct.unpack(f"<{len(beat_blob) // 8}d", beat_blob)
     simple = simplify(events)
@@ -398,6 +427,15 @@ def _load_analysis(
         created_at=datetime.fromisoformat(created_at),
     )
     return analysis, corrections
+
+
+def _load_corrections(connection: sqlite3.Connection, analysis_id: str) -> tuple[Correction, ...]:
+    """An analysis's fixes, earliest in the song first."""
+    rows = connection.execute(
+        f"SELECT {_CORRECTION_COLUMNS} FROM corrections WHERE analysis_id = ? ORDER BY start_time",
+        (analysis_id,),
+    ).fetchall()
+    return tuple(_correction_from_row(analysis_id, row) for row in rows)
 
 
 def _analysis_id(connection: sqlite3.Connection, song_id: str) -> str:

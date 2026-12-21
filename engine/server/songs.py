@@ -12,7 +12,7 @@ from __future__ import annotations
 import io
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Annotated, Final
+from typing import Annotated
 
 import numpy as np
 import soundfile as sf
@@ -21,10 +21,8 @@ from fastapi.responses import FileResponse
 from numpy.typing import NDArray
 
 from engine.core.types import Analysis, ContractModel, Correction, Song
-from engine.library.repo import Library, SavedSong, Source, TitleTakenError
+from engine.library.repo import LIBRARY_FOLDER, Library, SavedSong, Source, TitleTakenError
 from engine.server.protocol import SAMPLE_RATE_HZ
-
-LIBRARY_FOLDER: Final = Path(__file__).resolve().parents[2] / "data"
 
 
 def get_library() -> Library:
