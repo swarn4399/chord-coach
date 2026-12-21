@@ -167,6 +167,15 @@ export interface Song {
   title: string;
 }
 /**
+ * A new title for a saved song; the library trims and checks it.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "RenameSong".
+ */
+export interface RenameSong {
+  title: string;
+}
+/**
  * A saved song as the library list shows it. A mic song has audio to play.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema

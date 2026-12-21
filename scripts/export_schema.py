@@ -46,7 +46,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         StopMessage,
         StoppedMessage,
     )
-    from engine.server.songs import OpenedSong, SongListing
+    from engine.server.songs import OpenedSong, RenameSong, SongListing
 
     return (
         Song,
@@ -63,6 +63,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         ErrorMessage,
         SongListing,
         OpenedSong,
+        RenameSong,
     )
 
 

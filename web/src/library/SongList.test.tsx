@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sampleSongListing } from '../api/generated-fixtures'
 import type { SongListing } from '../api/generated-types'
@@ -15,8 +15,23 @@ const upload: SongListing = {
 }
 
 const show = (props: Partial<Parameters<typeof SongList>[0]> = {}) => {
-  const handlers = { onOpen: vi.fn(), onDelete: vi.fn() }
-  render(<SongList songs={[recording, upload]} openId={null} disabled={false} {...handlers} {...props} />)
+  const handlers = {
+    onOpen: vi.fn(),
+    onDelete: vi.fn(),
+    onRenameStart: vi.fn(),
+    onRenameCancel: vi.fn(),
+    onRename: vi.fn(async () => {}),
+  }
+  render(
+    <SongList
+      songs={[recording, upload]}
+      openId={null}
+      disabled={false}
+      renamingId={null}
+      {...handlers}
+      {...props}
+    />,
+  )
   return handlers
 }
 
@@ -76,5 +91,63 @@ describe('SongList', () => {
     for (const button of screen.getAllByRole('button')) {
       expect((button as HTMLButtonElement).disabled).toBe(true)
     }
+  })
+})
+
+describe('SongList renaming (ADR-0053)', () => {
+  const box = () => screen.getByLabelText(`New title for ${recording.song.title}`) as HTMLInputElement
+
+  it('starts renaming from a song’s Rename button', () => {
+    const { onRenameStart } = show()
+
+    fireEvent.click(screen.getByRole('button', { name: `Rename ${recording.song.title}` }))
+
+    expect(onRenameStart).toHaveBeenCalledWith(recording)
+  })
+
+  it('shows the title in a box, selected, with the row’s other buttons waiting', () => {
+    show({ renamingId: 'rec' })
+
+    expect(box().value).toBe(recording.song.title)
+    expect(document.activeElement).toBe(box())
+    expect(box().selectionEnd! - box().selectionStart!).toBe(recording.song.title.length)
+    expect(box().maxLength).toBe(200)
+    for (const name of [`Rename ${recording.song.title}`, `Delete ${recording.song.title}`]) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true)
+    }
+  })
+
+  it('saves the typed title on Enter', async () => {
+    const { onRename } = show({ renamingId: 'rec' })
+
+    fireEvent.change(box(), { target: { value: 'Help!, take 2' } })
+    await act(async () => fireEvent.keyDown(box(), { key: 'Enter' }))
+
+    expect(onRename).toHaveBeenCalledWith(recording, 'Help!, take 2')
+  })
+
+  it('cancels on Esc or clicking away', () => {
+    const { onRenameCancel, onRename } = show({ renamingId: 'rec' })
+
+    fireEvent.keyDown(box(), { key: 'Escape' })
+    fireEvent.blur(box())
+
+    expect(onRenameCancel).toHaveBeenCalledTimes(2)
+    expect(onRename).not.toHaveBeenCalled()
+  })
+
+  it('keeps a refused title in the box, with the reason', async () => {
+    show({
+      renamingId: 'rec',
+      onRename: vi.fn(async () => {
+        throw new Error("A song called 'let_it_be' already exists")
+      }),
+    })
+
+    fireEvent.change(box(), { target: { value: 'let_it_be' } })
+    await act(async () => fireEvent.keyDown(box(), { key: 'Enter' }))
+
+    expect(screen.getByText("A song called 'let_it_be' already exists")).toBeTruthy()
+    expect(box().value).toBe('let_it_be')
   })
 })

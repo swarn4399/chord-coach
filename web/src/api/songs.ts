@@ -1,4 +1,5 @@
 // The song library on the server: every analysed song is saved there (ADR-0052).
+// Songs can be renamed; titles are unique, ignoring case (ADR-0053).
 import type { OpenedSong, Song, SongListing } from './generated-types'
 
 /**
@@ -24,6 +25,23 @@ export async function listSongs(): Promise<SongListing[]> {
 export async function openSong(id: string): Promise<OpenedSong> {
   const response = await ok(await fetch(songUrl(id)), 'Opening the song')
   return (await response.json()) as OpenedSong
+}
+
+/**
+ * Gives a song a new title. A refusal (a taken or empty title) rejects with the server's
+ * reason, ready to show under the song (ADR-0053).
+ */
+export async function renameSong(id: string, title: string): Promise<SongListing> {
+  const response = await fetch(songUrl(id), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  })
+  if (!response.ok) {
+    const { detail } = (await response.json().catch(() => ({}))) as { detail?: unknown }
+    throw new Error(typeof detail === 'string' ? detail : `Renaming failed (${response.status})`)
+  }
+  return (await response.json()) as SongListing
 }
 
 export async function deleteSong(id: string): Promise<void> {

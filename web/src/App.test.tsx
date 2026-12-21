@@ -29,6 +29,13 @@ let savedSongs: SongListing[]
 /** The server: `/songs` lists `savedSongs`, `/songs/<id>` opens one, and anything else
  * (an upload) answers with the sample chart. */
 const fakeServer = vi.fn(async (url: string, init?: RequestInit) => {
+  if (init?.method === 'PATCH') {
+    const { title } = JSON.parse(init.body as string) as { title: string }
+    savedSongs = savedSongs.map((listing) =>
+      `/songs/${listing.song.id}` === url ? { ...listing, song: { ...listing.song, title } } : listing,
+    )
+    return new Response(JSON.stringify(savedSongs.find(({ song }) => song.title === title)))
+  }
   if (init?.method === 'DELETE') {
     savedSongs = savedSongs.filter(({ song }) => `/songs/${song.id}` !== url)
     return new Response(null, { status: 204 })
@@ -324,7 +331,7 @@ describe('App with the song library (ADR-0052)', () => {
     vi.restoreAllMocks()
   })
 
-  it('offers Discard after a recording is saved, which deletes it', async () => {
+  const recordAndSave = async () => {
     let finishStop: (final: FinalChart) => void = () => {}
     vi.mocked(startMic).mockImplementation(async () => ({ stop: async () => {} }) as unknown as MicCapture)
     vi.mocked(openRecordingStream).mockImplementation(
@@ -340,11 +347,48 @@ describe('App with the song library (ADR-0052)', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop' })))
     savedSongs = [{ ...recording, song: { ...recording.song, id: sampleAnalysis.song_id } }, upload]
     await act(async () => finishStop({ samples: 2205, analysis: sampleAnalysis }))
+  }
+
+  it('offers Discard after a recording is saved, which deletes it', async () => {
+    await recordAndSave()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
 
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Chords' })).toBeNull())
     expect(screen.queryByText(/Saved to your songs/)).toBeNull()
     expect(savedSongs).toEqual([upload])
+  })
+
+  it('offers Rename after a recording is saved, opening its title in the list', async () => {
+    await recordAndSave()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename' }))
+
+    const box = within(list()).getByLabelText(`New title for ${recording.song.title}`)
+    expect(document.activeElement).toBe(box)
+  })
+})
+
+describe('App renaming a saved song (ADR-0053)', () => {
+  const recording: SongListing = {
+    song: { ...sampleSongListing.song, id: 'rec', title: 'Recording 20 Dec 2026, 14:05' },
+    source: 'mic',
+  }
+  const list = () => screen.getByRole('region', { name: 'Your songs' })
+
+  beforeEach(() => {
+    savedSongs = [recording]
+  })
+
+  it('renames a song from the list', async () => {
+    render(<App />)
+    fireEvent.click(await within(list()).findByRole('button', { name: `Rename ${recording.song.title}` }))
+    const box = screen.getByLabelText(`New title for ${recording.song.title}`)
+
+    fireEvent.change(box, { target: { value: 'Help!, take 2' } })
+    await act(async () => fireEvent.keyDown(box, { key: 'Enter' }))
+
+    expect(await within(list()).findByRole('button', { name: 'Help!, take 2' })).toBeTruthy()
+    expect(screen.queryByLabelText(/New title for/)).toBeNull()
   })
 })

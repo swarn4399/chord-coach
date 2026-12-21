@@ -3,7 +3,9 @@
 A `Library` is one folder holding `library.sqlite3` and `audio/`, where mic recordings
 keep their audio (ADR-0049). It stores a song with its one analysis: the Detailed chords
 and the beats. The Simple view and the sections are recomputed on load (ADR-0050). Each
-song keeps a hash of its audio bytes, so a file uploaded again is found (ADR-0051).
+song keeps a hash of its audio bytes, so a file uploaded again is found (ADR-0051). No
+two songs share a title, ignoring case: a rename to a taken title is refused, and a
+song saved with one is numbered (ADR-0053).
 `open_library` applies `schema.sql` to a new database and refuses one written by a
 different schema version; there are no migrations yet (ADR-0015).
 """
@@ -15,7 +17,7 @@ import sqlite3
 import struct
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Final, Literal
@@ -27,6 +29,8 @@ from engine.core.types import Analysis, ChordEvent, Song
 # Must equal the `PRAGMA user_version` at the end of schema.sql.
 SCHEMA_VERSION: Final[int] = 2
 
+MAX_TITLE_LENGTH: Final[int] = 200
+
 _SCHEMA_FILE: Final = Path(__file__).with_name("schema.sql")
 _DB_NAME: Final = "library.sqlite3"
 _AUDIO_DIR: Final = "audio"
@@ -36,6 +40,10 @@ _EVENT_COLUMNS: Final = (
 )
 
 Source = Literal["file", "mic"]
+
+
+class TitleTakenError(ValueError):
+    """Another song already has this title, ignoring case."""
 
 
 @dataclass(frozen=True)
@@ -69,6 +77,7 @@ class Library:
         Every song's audio is hashed. A mic recording also keeps its audio, in a file
         with `suffix` as its extension (".wav"); an uploaded file stays on the user's
         device. Saving audio that is already in the library is refused by the database.
+        A title another song has is numbered: "Help! (2)", "Help! (3)", ...
         """
         if analysis.song_id != song.id:
             raise ValueError(f"analysis is for song {analysis.song_id}, not {song.id}")
@@ -78,6 +87,8 @@ class Library:
             self._write_new_file(audio_path, audio)
         try:
             with self._connect() as connection:
+                title = _free_title(_titles(connection), song.title)
+                song = song.model_copy(update={"title": title})
                 _insert_song(connection, song, source, audio_path, _file_hash(audio))
                 _insert_analysis(connection, analysis, beat_times)
         except BaseException:
@@ -93,6 +104,24 @@ class Library:
                 f"SELECT {_SONG_COLUMNS} FROM songs ORDER BY created_at DESC, id"
             ).fetchall()
         return tuple(self._saved_from_row(row) for row in rows)
+
+    def rename_song(self, song_id: str, title: str) -> SavedSong:
+        """Give a song a new title, trimmed; raises ValueError if it is empty or longer than
+        MAX_TITLE_LENGTH, and TitleTakenError if another song has it, ignoring case."""
+        title = title.strip()
+        if not 0 < len(title) <= MAX_TITLE_LENGTH:
+            raise ValueError(f"a title must be 1 to {MAX_TITLE_LENGTH} characters")
+        with self._connect() as connection:
+            row = connection.execute(
+                f"SELECT {_SONG_COLUMNS} FROM songs WHERE id = ?", (song_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(song_id)
+            if title.casefold() in _titles(connection, except_id=song_id):
+                raise TitleTakenError(f"A song called '{title}' already exists")
+            connection.execute("UPDATE songs SET title = ? WHERE id = ?", (title, song_id))
+        saved = self._saved_from_row(row)
+        return replace(saved, song=saved.song.model_copy(update={"title": title}))
 
     def find_song(self, audio: bytes) -> SavedSong | None:
         """The saved song with exactly these audio bytes, if there is one."""
@@ -187,6 +216,21 @@ def open_library(path: Path) -> sqlite3.Connection:
 def _user_version(connection: sqlite3.Connection) -> int:
     row = connection.execute("PRAGMA user_version").fetchone()
     return int(row[0])
+
+
+def _titles(connection: sqlite3.Connection, except_id: str = "") -> set[str]:
+    """Every song's title but `except_id`'s, casefolded for comparing."""
+    rows = connection.execute("SELECT title FROM songs WHERE id != ?", (except_id,))
+    return {title.casefold() for (title,) in rows}
+
+
+def _free_title(taken: set[str], title: str) -> str:
+    """`title`, or the first of "title (2)", "title (3)", ... that isn't taken."""
+    candidate, number = title, 1
+    while candidate.casefold() in taken:
+        number += 1
+        candidate = f"{title} ({number})"
+    return candidate
 
 
 def _file_hash(audio: bytes) -> str:

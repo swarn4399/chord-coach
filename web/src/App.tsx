@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
 import type { Analysis, ChartMessage, SongListing } from './api/generated-types'
 import { useServerOnline } from './api/health'
-import { deleteSong, listSongs, openSong, songAudioUrl, songId } from './api/songs'
+import { deleteSong, listSongs, openSong, renameSong, songAudioUrl, songId } from './api/songs'
 import { APP_NAME, APP_TAGLINE } from './app-info'
 import { RecordControls, type RecordingUpdate } from './capture/RecordControls'
 import { ChordPanel } from './chart/ChordPanel'
@@ -74,6 +74,8 @@ export default function App() {
   const [songs, setSongs] = useState<SongListing[]>([])
   // The recording just saved, offered for Discard until another song replaces it.
   const [recordedId, setRecordedId] = useState<string | null>(null)
+  // The song whose title is being edited in the list (ADR-0053).
+  const [renamingId, setRenamingId] = useState<string | null>(null)
 
   // A failed listing keeps the last list: the offline line already says why (ADR-0044).
   const refreshSongs = useCallback(() => {
@@ -161,6 +163,13 @@ export default function App() {
     refreshSongs()
   }
 
+  // A refusal rejects, so the list keeps the box open with the reason.
+  const rename = async ({ song }: SongListing, title: string) => {
+    await renameSong(songId(song), title)
+    setRenamingId(null)
+    refreshSongs()
+  }
+
   const chart = chartOf(status)
   const analysis = chart?.analysis
   const events = !analysis
@@ -206,6 +215,10 @@ export default function App() {
         disabled={busy || !serverOnline}
         onOpen={openFromList}
         onDelete={({ song }) => removeSong(songId(song))}
+        renamingId={renamingId}
+        onRenameStart={({ song }) => setRenamingId(songId(song))}
+        onRenameCancel={() => setRenamingId(null)}
+        onRename={rename}
       />
       {status.kind === 'analyzing' && <p>Analyzing… (this can take a while)</p>}
       {status.kind === 'error' && <p className="error">{status.message}</p>}
@@ -213,6 +226,9 @@ export default function App() {
       {justSaved && (
         <p className="saved-note">
           Saved to your songs.{' '}
+          <button type="button" onClick={() => setRenamingId(recordedId)}>
+            Rename
+          </button>{' '}
           <button type="button" onClick={() => removeSong(recordedId)}>
             Discard
           </button>

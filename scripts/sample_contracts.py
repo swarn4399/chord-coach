@@ -29,7 +29,7 @@ from engine.server.protocol import (
     StopMessage,
     StoppedMessage,
 )
-from engine.server.songs import OpenedSong, SongListing
+from engine.server.songs import OpenedSong, RenameSong, SongListing
 
 _WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -125,4 +125,5 @@ def build_samples() -> dict[str, BaseModel]:
         "ErrorMessage": ErrorMessage(message="'start' arrived twice"),
         "SongListing": SongListing(song=song, source="mic"),
         "OpenedSong": OpenedSong(song=song, source="file", analysis=analysis),
+        "RenameSong": RenameSong(title="Autumn Leaves, live"),
     }

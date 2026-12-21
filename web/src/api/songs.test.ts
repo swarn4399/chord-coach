@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sampleOpenedSong, sampleSongListing } from './generated-fixtures'
-import { deleteSong, listSongs, openSong, songAudioUrl } from './songs'
+import { deleteSong, listSongs, openSong, renameSong, songAudioUrl } from './songs'
 
 const answer = (body: unknown, status = 200) =>
   vi.fn(async () => new Response(body === null ? null : JSON.stringify(body), { status }))
@@ -30,6 +30,24 @@ describe('the songs API', () => {
 
     await deleteSong('s1')
     expect(fetch).toHaveBeenCalledWith('/songs/s1', { method: 'DELETE' })
+  })
+
+  it('renames a song', async () => {
+    const fetch = answer(sampleSongListing)
+    vi.stubGlobal('fetch', fetch)
+
+    expect(await renameSong('s1', 'Help!')).toEqual(sampleSongListing)
+    expect(fetch).toHaveBeenCalledWith('/songs/s1', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"title":"Help!"}',
+    })
+  })
+
+  it('rejects a refused rename with the server’s reason', async () => {
+    vi.stubGlobal('fetch', answer({ detail: "A song called 'Help!' already exists" }, 409))
+
+    await expect(renameSong('s1', 'Help!')).rejects.toThrow("A song called 'Help!' already exists")
   })
 
   it('reports a failed request with its status', async () => {

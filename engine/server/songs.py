@@ -1,4 +1,5 @@
-"""The song library over HTTP: list, open, play and delete saved songs (ADR-0052).
+"""The song library over HTTP: list, open, play, rename and delete saved songs (ADR-0052,
+ADR-0053).
 
 Every analysed song is saved as it is analysed: `/analyze` saves an upload with
 `save_upload` and `/record` a finished recording with `save_recording`, since only
@@ -20,7 +21,7 @@ from fastapi.responses import FileResponse
 from numpy.typing import NDArray
 
 from engine.core.types import Analysis, ContractModel, Song
-from engine.library.repo import Library, SavedSong, Source
+from engine.library.repo import Library, SavedSong, Source, TitleTakenError
 from engine.server.protocol import SAMPLE_RATE_HZ
 
 LIBRARY_FOLDER: Final = Path(__file__).resolve().parents[2] / "data"
@@ -49,6 +50,12 @@ class OpenedSong(ContractModel):
     analysis: Analysis
 
 
+class RenameSong(ContractModel):
+    """A new title for a saved song; the library trims and checks it."""
+
+    title: str
+
+
 router = APIRouter()
 
 
@@ -71,6 +78,19 @@ def song_audio(song_id: str, library: LibraryDep) -> FileResponse:
     if saved.audio_file is None:
         raise HTTPException(404, f"song {song_id} keeps no audio")
     return FileResponse(saved.audio_file, media_type="audio/flac")
+
+
+@router.patch("/songs/{song_id}")
+def rename_song(song_id: str, rename: RenameSong, library: LibraryDep) -> SongListing:
+    """409 if another song has the title, 422 if it is empty or too long."""
+    try:
+        return _listing(library.rename_song(song_id, rename.title))
+    except KeyError:
+        raise HTTPException(404, f"no song {song_id}") from None
+    except TitleTakenError as error:
+        raise HTTPException(409, str(error)) from None
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
 
 
 @router.delete("/songs/{song_id}", status_code=204)

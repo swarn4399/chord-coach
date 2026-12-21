@@ -1,5 +1,6 @@
 """Task 4.4's gate: songs are saved as they are analysed and reopen after a restart
-(ADR-0052). Fake models keep it fast; each test gets a temporary library (conftest)."""
+(ADR-0052); and 4.4b's, renaming them (ADR-0053). Fake models keep it fast; each test
+gets a temporary library (conftest)."""
 
 from __future__ import annotations
 
@@ -146,3 +147,33 @@ def test_unknown_songs_and_an_uploads_audio_are_not_found(client: TestClient) ->
     assert client.get("/songs/no-such-song/audio").status_code == 404
     assert client.delete("/songs/no-such-song").status_code == 404
     assert client.get(f"/songs/{upload.song_id}/audio").status_code == 404
+
+
+@pytest.mark.usefixtures("fake_model")
+def test_a_renamed_song_keeps_its_title_after_a_restart(client: TestClient, tmp_path: Path) -> None:
+    analysis = _record(client, _samples())
+
+    response = client.patch(f"/songs/{analysis.song_id}", json={"title": " Help!, take 2 "})
+    server.app.dependency_overrides[get_library] = lambda: Library(tmp_path / "library")
+
+    assert response.status_code == 200
+    assert SongListing.model_validate(response.json()).song.title == "Help!, take 2"
+    [listed] = _listed(client)
+    assert listed.song.title == "Help!, take 2"
+
+
+@pytest.mark.usefixtures("fake_model")
+def test_a_rename_is_refused_with_the_reason(client: TestClient) -> None:
+    upload = _upload(client, _wav())
+    recording = _record(client, _samples())
+    url = f"/songs/{recording.song_id}"
+
+    taken = client.patch(url, json={"title": "LET_IT_BE"})
+    empty = client.patch(url, json={"title": "  "})
+    unknown = client.patch("/songs/no-such-song", json={"title": "Help!"})
+
+    assert taken.status_code == 409
+    assert taken.json()["detail"] == "A song called 'LET_IT_BE' already exists"
+    assert empty.status_code == 422
+    assert unknown.status_code == 404
+    assert {listed.song.id for listed in _listed(client)} == {upload.song_id, recording.song_id}

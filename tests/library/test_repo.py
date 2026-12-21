@@ -1,4 +1,5 @@
-"""The repository layer on a temporary library folder (tasks 4.2 and 4.3, ADR-0050, ADR-0051)."""
+"""The repository layer on a temporary library folder (tasks 4.2, 4.3 and 4.4b; ADR-0050,
+ADR-0051, ADR-0053)."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ import pytest
 from engine.analysis.sections import find_sections
 from engine.analysis.vocab import simplify
 from engine.core.types import Analysis, ChordEvent, Song
-from engine.library.repo import Library, Source, open_library
+from engine.library.repo import Library, Source, TitleTakenError, open_library
 
 BEAT = 0.5
 # C G Am F, two seconds each, six times over: repeats long enough to become sections.
@@ -223,3 +224,71 @@ def test_saving_the_same_bytes_twice_is_refused(library: Library) -> None:
         library.save_song(second, "file", second_analysis, BEATS, UPLOAD)
 
     assert [saved.song.id for saved in library.list_songs()] == [first.id]
+
+
+def _saved_titled(library: Library, title: str, audio: bytes) -> Song:
+    song, analysis = _song_and_analysis(title)
+    return library.save_song(song, "file", analysis, BEATS, audio).song
+
+
+def test_a_renamed_song_keeps_its_title_after_reopening(library: Library, tmp_path: Path) -> None:
+    song = _saved_titled(library, "Recording 20 Dec 2026, 14:05", UPLOAD)
+
+    renamed = library.rename_song(song.id, "  Let It Be, live  ")
+
+    assert renamed.song == song.model_copy(update={"title": "Let It Be, live"})
+    reopened = Library(tmp_path / "library")
+    assert reopened.load_song(song.id)[0].song.title == "Let It Be, live"
+    assert [saved.song.title for saved in reopened.list_songs()] == ["Let It Be, live"]
+
+
+@pytest.mark.parametrize("title", ["", "   ", "x" * 201])
+def test_an_empty_or_too_long_title_is_refused(library: Library, title: str) -> None:
+    song = _saved_titled(library, "Help!", UPLOAD)
+
+    with pytest.raises(ValueError, match="title"):
+        library.rename_song(song.id, title)
+
+    assert library.load_song(song.id)[0].song.title == "Help!"
+
+
+def test_a_title_of_200_characters_is_allowed(library: Library) -> None:
+    song = _saved_titled(library, "Help!", UPLOAD)
+
+    assert library.rename_song(song.id, "x" * 200).song.title == "x" * 200
+
+
+def test_another_songs_title_is_refused_whatever_its_case(library: Library) -> None:
+    _saved_titled(library, "Let It Be", UPLOAD)
+    song = _saved_titled(library, "Help!", b"other audio")
+
+    with pytest.raises(TitleTakenError, match="A song called 'let it be' already exists"):
+        library.rename_song(song.id, "let it be")
+
+    assert library.load_song(song.id)[0].song.title == "Help!"
+
+
+def test_a_song_can_change_the_case_of_its_own_title(library: Library) -> None:
+    song = _saved_titled(library, "let it be", UPLOAD)
+
+    assert library.rename_song(song.id, "Let It Be").song.title == "Let It Be"
+
+
+def test_renaming_an_unknown_song_is_a_key_error(library: Library) -> None:
+    with pytest.raises(KeyError):
+        library.rename_song("no-such-song", "Help!")
+
+
+def test_a_saved_song_with_a_taken_title_is_numbered(library: Library) -> None:
+    first = _saved_titled(library, "Recording 20 Dec 2026, 14:05", b"one")
+    second = _saved_titled(library, "recording 20 dec 2026, 14:05", b"two")
+    third = _saved_titled(library, "Recording 20 Dec 2026, 14:05", b"three")
+
+    assert first.title == "Recording 20 Dec 2026, 14:05"
+    assert second.title == "recording 20 dec 2026, 14:05 (2)"
+    assert third.title == "Recording 20 Dec 2026, 14:05 (3)"
+    assert {saved.song.title for saved in library.list_songs()} == {
+        first.title,
+        second.title,
+        third.title,
+    }
