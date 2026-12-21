@@ -1,34 +1,69 @@
 # Chord Coach
 
-A personal practice tool for learning songs by ear at the keyboard. A song plays on any
-speaker, Chord Coach listens through the browser's mic and builds a play-along chord chart
-with passing chords and theory labels explaining *why* the transitions sound good.
+A personal practice tool for learning songs by ear at the keyboard. Load a song file, or
+play one on any speaker and let Chord Coach listen through the browser's mic, and it
+builds a play-along chord chart you can loop and slow down. Theory labels explaining
+*why* the transitions sound good are planned (Slice 5).
 
-Status: **Slice 1 — file → chart + eval**, in progress. See
+Status: **Slice 4 — library + corrections**, in progress: songs are saved, reopened and
+renamed (tasks 4.1–4.4b); click-to-correct (4.5) is next. Slices 0–3 are done. See
 [`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
+
+## What works today
+
+- **A chart from a file:** upload an audio file and get its chords from the BTC model,
+  in a Detailed view (passing chords, 7ths, slash chords) and a Simple one, with
+  repeated sections (A, B, ...) marked.
+- **A chart from the mic:** record a song playing on a speaker; the chart builds up
+  every few seconds while you record and is finalised when you stop.
+- **Practice:** play along with the chord under the playhead and the next few coming up,
+  loop any chord range or section, and slow down to 75% or 50% without changing the key.
+- **Your songs:** every analysed song is saved. Recordings keep their audio; an upload
+  reopens as its chart and plays once you pick its file again, which is recognised
+  without re-analysing it. Songs can be renamed or deleted, and a recording discarded
+  right after it is made.
+- **Accuracy eval:** BTC is scored against Isophonics annotations of 10 Beatles songs
+  (`eval/baseline.json`), and file vs mic on your own recordings of them.
+
+## Running it
+
+Requires [uv](https://docs.astral.sh/uv/) and Node (version pinned in `web/.nvmrc`).
+
+```sh
+make setup             # uv sync --locked + npm ci
+make fetch-btc-assets  # the BTC model's checkpoint, once (into vendor/btc/assets/, git-ignored)
+make serve             # the analysis server on http://localhost:8000
+npm --prefix web run dev   # in a second terminal: the page on http://localhost:5173
+```
+
+Saved songs live in `data/` (`library.sqlite3`, plus `audio/` for recordings). It is
+git-ignored and not backed up: copy the folder to keep your songs, delete it to start
+over.
+
+For development:
+
+```sh
+make check     # lint, types and tests for both halves — must be green before any commit
+make eval      # accuracy on the eval set; needs `make fetch-eval-annotations` and your own
+               # audio in eval/data/audio/ (see eval/songs.py)
+```
 
 ## Layout
 
 | Path | What lives there |
 |---|---|
-| `engine/` | Python engine (analysis, theory, models, library, FastAPI server) |
+| `engine/` | Python engine (analysis, theory, models, library, pipeline, FastAPI server, CLI) |
 | `web/` | Browser UI (Vite + React + TypeScript), including audio capture |
 | `eval/` | `mir_eval` harness, datasets and the accuracy baseline |
-| `vendor/` | Patched third-party code (currently BTC-ISMIR19) - see its own `VENDORED.md` |
+| `scripts/` | Type generation for the page, asset downloads, the `make check` runner |
+| `vendor/` | Third-party code: patched BTC-ISMIR19 (see its `VENDORED.md`) and Sonic Annotator |
+| `docs/` | Task list, architecture, decision records (ADRs) and daily progress logs |
+| `data/` | Your song library (created on first save, git-ignored) |
 
 See [`docs/architecture.md`](docs/architecture.md) for the full target directory tree,
 the layer rule, and how future milestones (phone capture, HF Space hosting, fine-tuning)
 are designed in as additive seams rather than later rewrites. See
 [`docs/decisions/`](docs/decisions/) for the reasoning behind any specific choice.
-
-## Setup
-
-Requires [uv](https://docs.astral.sh/uv/) and Node (version pinned in `web/.nvmrc`).
-
-```sh
-make setup     # uv sync --locked + npm ci
-make check     # lint, types and tests for both halves — must be green before any commit
-```
 
 ## License
 
