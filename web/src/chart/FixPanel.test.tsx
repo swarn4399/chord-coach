@@ -56,11 +56,21 @@ describe('FixPanel', () => {
     expect(onFix).toHaveBeenCalledWith(4, 'min7')
   })
 
-  it('picks any root, then any quality, with Other…', () => {
+  it('opens Other… on the chord’s own root, so a same-root fix is one tap', () => {
     const { onFix } = show()
 
     fireEvent.click(screen.getByRole('button', { name: 'Other…' }))
-    expect(screen.queryByRole('group', { name: 'Quality' })).toBeNull()
+
+    const pressed = within(group('Root')).getByRole('button', { pressed: true })
+    expect(pressed.textContent).toBe('G')
+    fireEvent.click(within(group('Quality')).getByRole('button', { name: 'G7' }))
+    expect(onFix).toHaveBeenCalledWith(7, '7')
+  })
+
+  it('picks any other root, then any quality, with Other…', () => {
+    const { onFix } = show()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Other…' }))
     fireEvent.click(within(group('Root')).getByRole('button', { name: 'D' }))
     fireEvent.click(within(group('Quality')).getByRole('button', { name: 'Dsus4' }))
 
@@ -71,7 +81,6 @@ describe('FixPanel', () => {
     const count = (view: 'simple' | 'detailed') => {
       show({ view })
       fireEvent.click(screen.getByRole('button', { name: 'Other…' }))
-      fireEvent.click(within(group('Root')).getByRole('button', { name: 'C' }))
       const n = within(group('Quality')).getAllByRole('button').length
       cleanup()
       return n

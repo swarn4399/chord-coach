@@ -52,7 +52,10 @@ Decided with the user on 2026-12-20 and 2026-12-21:
   a Simple-view fix that's the Detailed label, such as G9, not G7), which is what 4.6
   needs to know.
 - **"Other…"** is a row of 12 roots and then a row of qualities: the 12 Simple qualities
-  in the Simple view, all 22 in the Detailed view. No slash chords (no model emits a bass,
+  in the Simple view, all 22 in the Detailed view. It opens on the chord's own root
+  (added on 2026-12-21 after trying it): the model gets the quality wrong more often than
+  the root (eval: root 0.873, sevenths 0.787), so a same-root fix is one tap, while
+  another root is still one tap away. No slash chords (no model emits a bass,
   ADR-0028), no "no chord", and no typing. The page imports both lists from
   `web/src/api/generated-vocab.ts`, which `make gen-types` writes from `vocab.py`, so
   there's no copy to keep in step.

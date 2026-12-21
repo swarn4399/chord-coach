@@ -19,11 +19,12 @@ type FixPanelProps = {
 /**
  * Fixing one chord (ADR-0054): the model's next-best chords, best first and without
  * percentages; "Other…" for any root and then any quality, the Simple ones in the Simple
- * view; and undo for a chord already fixed.
+ * view, opening on the chord's own root since the quality is what the model most often
+ * gets wrong; and undo for a chord already fixed.
  */
 export function FixPanel({ chord, view, fix, onFix, onUndo, onCancel }: FixPanelProps) {
   const [other, setOther] = useState(false)
-  const [root, setRoot] = useState<number | null>(null)
+  const [root, setRoot] = useState(chord.root_pitch_class)
   const [error, setError] = useState<string | null>(null)
   const qualities = view === 'simple' ? SIMPLE_QUALITIES : QUALITIES
 
@@ -76,7 +77,7 @@ export function FixPanel({ chord, view, fix, onFix, onUndo, onCancel }: FixPanel
           ))}
         </div>
       )}
-      {other && root !== null && (
+      {other && (
         <div className="fix-picker" role="group" aria-label="Quality">
           {qualities.map((quality) => (
             <button type="button" key={quality} onClick={() => attempt(onFix(root, quality))}>
