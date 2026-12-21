@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import pytest
 
 from engine.analysis.segment import segment
@@ -108,3 +110,53 @@ def test_consecutive_events_meet_exactly_with_a_non_round_frame_step() -> None:
     events = segment(frame_probs, beat_times=())
 
     assert [e.end_time for e in events[:-1]] == [e.start_time for e in events[1:]]
+
+
+ALT_VOCAB = ("C:maj", "A:min", "A:min/C", "F:maj", "G:maj", "E:min", "N")
+
+
+def _alt_frame_probs(rows: Sequence[tuple[float, ...]]) -> FrameProbs:
+    return FrameProbs(
+        model_name="synthetic",
+        frame_times=tuple(round(i * FRAME_STEP_S, 2) for i in range(len(rows))),
+        vocabulary=ALT_VOCAB,
+        probabilities=tuple(rows),
+    )
+
+
+def test_a_chord_keeps_its_three_likeliest_other_labels_by_mean_probability() -> None:
+    # C wins both frames. F leads frame 1 and Am frame 2, but over both F averages 0.25,
+    # Am 0.2, G 0.1 and Em 0.05: Em is fourth, so it is dropped.
+    rows = [
+        (0.4, 0.1, 0.0, 0.3, 0.2, 0.0, 0.0),
+        (0.4, 0.3, 0.0, 0.2, 0.0, 0.1, 0.0),
+    ]
+
+    (event,) = segment(_alt_frame_probs(rows), beat_times=())
+
+    assert [(a.root_pitch_class, a.quality) for a in event.alternatives] == [
+        (5, "maj"),
+        (9, "min"),
+        (7, "maj"),
+    ]
+    assert [a.probability for a in event.alternatives] == pytest.approx([0.25, 0.2, 0.1])
+
+
+def test_alternatives_skip_no_chord_and_labels_naming_an_offered_chord() -> None:
+    # N and Am/C (the same chord as Am once its bass is dropped) rank high but aren't offered.
+    rows = [(0.35, 0.2, 0.15, 0.0, 0.0, 0.05, 0.25)] * 2
+
+    (event,) = segment(_alt_frame_probs(rows), beat_times=())
+
+    assert [(a.root_pitch_class, a.quality) for a in event.alternatives] == [
+        (9, "min"),
+        (4, "min"),
+    ]
+
+
+def test_labels_the_model_gave_no_probability_are_not_offered() -> None:
+    frame_probs = _build_frame_probs(["C:maj"] * 3)
+
+    (event,) = segment(frame_probs, beat_times=())
+
+    assert event.alternatives == ()

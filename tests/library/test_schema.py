@@ -1,4 +1,5 @@
-"""The library schema on a temporary database (tasks 4.1 and 4.3, ADR-0049, ADR-0051)."""
+"""The library schema on a temporary database (tasks 4.1, 4.3 and 4.5; ADR-0049, ADR-0051,
+ADR-0054)."""
 
 from __future__ import annotations
 
@@ -74,6 +75,17 @@ def _chord_event(db: sqlite3.Connection, **overrides: SqlValue) -> None:
     _insert(db, "chord_events", **(values | overrides))
 
 
+def _alternative(db: sqlite3.Connection, **overrides: SqlValue) -> None:
+    values: dict[str, SqlValue] = {
+        "chord_event_id": "e1",
+        "rank": 1,
+        "root_pitch_class": 9,
+        "quality": "min",
+        "probability": 0.2,
+    }
+    _insert(db, "chord_alternatives", **(values | overrides))
+
+
 def _correction(db: sqlite3.Connection, **overrides: SqlValue) -> None:
     values: dict[str, SqlValue] = {
         "id": "c1",
@@ -96,6 +108,7 @@ _INSERTS: dict[str, Callable[..., None]] = {
     "songs": _song,
     "analyses": _analysis,
     "chord_events": _chord_event,
+    "chord_alternatives": _alternative,
     "corrections": _correction,
 }
 
@@ -107,7 +120,7 @@ def _count(db: sqlite3.Connection, table: str) -> int:
 def test_a_new_library_gets_every_table_and_the_schema_version(db: sqlite3.Connection) -> None:
     tables = {row[0] for row in db.execute("SELECT name FROM sqlite_schema WHERE type = 'table'")}
 
-    assert tables == {"songs", "analyses", "chord_events", "corrections"}
+    assert tables == {"songs", "analyses", "chord_events", "chord_alternatives", "corrections"}
     assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
 
 
@@ -122,6 +135,38 @@ def test_reopening_a_library_keeps_its_rows(db_path: Path) -> None:
         assert _count(second, "songs") == 1
     finally:
         second.close()
+
+
+def _make_v2_library(db_path: Path) -> None:
+    """A library as schema v2 left it: v3 without chord_alternatives, holding one song."""
+    connection = open_library(db_path)
+    _song(connection)
+    _analysis(connection)
+    _chord_event(connection)
+    connection.execute("DROP TABLE chord_alternatives")
+    connection.execute("PRAGMA user_version = 2")
+    connection.commit()
+    connection.close()
+
+
+def _schema(connection: sqlite3.Connection) -> set[tuple[str, str]]:
+    rows = connection.execute("SELECT name, sql FROM sqlite_schema WHERE sql IS NOT NULL")
+    return {(name, " ".join(sql.split())) for name, sql in rows}
+
+
+def test_a_v2_library_is_migrated_and_keeps_its_songs(db_path: Path, tmp_path: Path) -> None:
+    _make_v2_library(db_path)
+
+    migrated = open_library(db_path)
+    fresh = open_library(tmp_path / "fresh.sqlite3")
+    try:
+        assert migrated.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+        assert _count(migrated, "chord_events") == 1
+        assert _count(migrated, "chord_alternatives") == 0
+        assert _schema(migrated) == _schema(fresh)
+    finally:
+        migrated.close()
+        fresh.close()
 
 
 # Version 1 had no file hash and gets no migration: no real v1 library exists (ADR-0051).
@@ -146,11 +191,12 @@ def test_deleting_a_song_deletes_its_analyses_chords_and_corrections(
     _song(db)
     _analysis(db)
     _chord_event(db)
+    _alternative(db)
     _correction(db)
 
     db.execute("DELETE FROM songs WHERE id = 's1'")
 
-    for table in ("analyses", "chord_events", "corrections"):
+    for table in ("analyses", "chord_events", "chord_alternatives", "corrections"):
         assert _count(db, table) == 0, table
 
 
@@ -196,6 +242,10 @@ def test_correcting_the_same_span_twice_is_one_correction(db: sqlite3.Connection
         ("chord_events", {"is_passing": 2}),
         ("chord_events", {"confidence": 1.5}),
         ("chord_events", {"root_pitch_class": "C"}),
+        ("chord_alternatives", {"rank": 4}),
+        ("chord_alternatives", {"probability": 1.5}),
+        ("chord_alternatives", {"quality": "Min"}),
+        ("chord_alternatives", {"chord_event_id": "no-such-chord"}),
         ("corrections", {"end_time": 0.25}),
         ("corrections", {"corrected_root_pitch_class": 12}),
         ("corrections", {"original_quality": "MIN"}),
@@ -208,6 +258,8 @@ def test_invalid_rows_are_rejected(
         _song(db)
         if table != "analyses":
             _analysis(db)
+            if table == "chord_alternatives":
+                _chord_event(db)
 
     with pytest.raises(sqlite3.IntegrityError):
         _INSERTS[table](db, **bad)

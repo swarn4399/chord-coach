@@ -1,5 +1,5 @@
-"""The song library over HTTP: list, open, play, rename and delete saved songs (ADR-0052,
-ADR-0053).
+"""The song library over HTTP: list, open, play, rename and delete saved songs, and fix
+their chords (ADR-0052, ADR-0053, ADR-0054).
 
 Every analysed song is saved as it is analysed: `/analyze` saves an upload with
 `save_upload` and `/record` a finished recording with `save_recording`, since only
@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
 from numpy.typing import NDArray
 
-from engine.core.types import Analysis, ContractModel, Song
+from engine.core.types import Analysis, ContractModel, Correction, Song
 from engine.library.repo import Library, SavedSong, Source, TitleTakenError
 from engine.server.protocol import SAMPLE_RATE_HZ
 
@@ -43,17 +43,29 @@ class SongListing(ContractModel):
 
 
 class OpenedSong(ContractModel):
-    """A saved song with its chart, for the page to open."""
+    """A saved song with its chart, for the page to open. The chart has the user's fixes
+    applied; `corrections` lists them, so the page can mark and undo them."""
 
     song: Song
     source: Source
     analysis: Analysis
+    corrections: tuple[Correction, ...]
 
 
 class RenameSong(ContractModel):
     """A new title for a saved song; the library trims and checks it."""
 
     title: str
+
+
+class FixChord(ContractModel):
+    """The user's fix: from start_time to end_time the chord is this one. The library
+    checks it."""
+
+    start_time: float
+    end_time: float
+    root_pitch_class: int
+    quality: str
 
 
 router = APIRouter()
@@ -67,14 +79,16 @@ def list_songs(library: LibraryDep) -> list[SongListing]:
 
 @router.get("/songs/{song_id}")
 def open_song(song_id: str, library: LibraryDep) -> OpenedSong:
-    saved, analysis = _load(library, song_id)
-    return OpenedSong(song=saved.song, source=saved.source, analysis=analysis)
+    saved, analysis, corrections = _load(library, song_id)
+    return OpenedSong(
+        song=saved.song, source=saved.source, analysis=analysis, corrections=corrections
+    )
 
 
 @router.get("/songs/{song_id}/audio")
 def song_audio(song_id: str, library: LibraryDep) -> FileResponse:
     """A mic recording's audio; an uploaded song has none."""
-    saved, _ = _load(library, song_id)
+    saved, _, _ = _load(library, song_id)
     if saved.audio_file is None:
         raise HTTPException(404, f"song {song_id} keeps no audio")
     return FileResponse(saved.audio_file, media_type="audio/flac")
@@ -91,6 +105,31 @@ def rename_song(song_id: str, rename: RenameSong, library: LibraryDep) -> SongLi
         raise HTTPException(409, str(error)) from None
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
+
+
+@router.post("/songs/{song_id}/corrections")
+def fix_chord(song_id: str, fix: FixChord, library: LibraryDep) -> OpenedSong:
+    """The song reopened with the fix; it replaces any fix it overlaps. 422 if the
+    quality is unknown or no chord is under the span."""
+    try:
+        library.add_correction(
+            song_id, fix.start_time, fix.end_time, fix.root_pitch_class, fix.quality
+        )
+    except KeyError:
+        raise HTTPException(404, f"no song {song_id}") from None
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    return open_song(song_id, library)
+
+
+@router.delete("/songs/{song_id}/corrections/{correction_id}")
+def undo_fix(song_id: str, correction_id: str, library: LibraryDep) -> OpenedSong:
+    """The song reopened without the fix."""
+    try:
+        library.remove_correction(song_id, correction_id)
+    except KeyError:
+        raise HTTPException(404, f"song {song_id} has no fix {correction_id}") from None
+    return open_song(song_id, library)
 
 
 @router.delete("/songs/{song_id}", status_code=204)
@@ -143,7 +182,7 @@ def _flac(samples: NDArray[np.float32]) -> bytes:
     return out.getvalue()
 
 
-def _load(library: Library, song_id: str) -> tuple[SavedSong, Analysis]:
+def _load(library: Library, song_id: str) -> tuple[SavedSong, Analysis, tuple[Correction, ...]]:
     try:
         return library.load_song(song_id)
     except KeyError:

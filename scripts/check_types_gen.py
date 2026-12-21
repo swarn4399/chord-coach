@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails if web/src/api/generated-types.ts is stale relative to engine/core/types.py.
+"""Fails if web/src/api/'s generated files are stale relative to the engine.
 
 Regenerates into a temp file (never touches the committed output) and diffs it against
 what's committed. `make check` runs this so a contract change without a `make gen-types`
@@ -15,15 +15,18 @@ from pathlib import Path
 from gen_types import (
     DEFAULT_FIXTURES_OUTPUT,
     DEFAULT_OUTPUT,
+    DEFAULT_VOCAB_OUTPUT,
     REPO_ROOT,
     generate_fixtures,
     generate_ts,
+    generate_vocab,
 )
 
 # (committed path, temp filename, regenerator)
 _TARGETS = [
     (DEFAULT_OUTPUT, "generated-types.ts", generate_ts),
     (DEFAULT_FIXTURES_OUTPUT, "generated-fixtures.ts", generate_fixtures),
+    (DEFAULT_VOCAB_OUTPUT, "generated-vocab.ts", generate_vocab),
 ]
 
 
@@ -47,8 +50,7 @@ def main() -> int:
     if stale:
         names = ", ".join(p.relative_to(REPO_ROOT).as_posix() for p in stale)
         print(
-            f"Out of date with engine/core/types.py: {names}.\n"
-            "Run `make gen-types` and commit the result.",
+            f"Out of date with the engine: {names}.\nRun `make gen-types` and commit the result.",
             file=sys.stderr,
         )
         return 1

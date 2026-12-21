@@ -1,10 +1,12 @@
--- The song library (ADR-0049; v2 adds file_hash, ADR-0051). Applied once by
--- repo.open_library to an empty database; changing anything here needs an ADR and a
--- bump to user_version (and to repo.SCHEMA_VERSION, which must match it).
+-- The song library (ADR-0049; v2 adds file_hash, ADR-0051; v3 adds chord_alternatives,
+-- ADR-0054). Applied once by repo.open_library to an empty database; changing anything
+-- here needs an ADR, a bump to user_version (and to repo.SCHEMA_VERSION, which must match
+-- it), and a script in migrations/ that brings the previous version's libraries up to it.
 --
 -- Ids are UUID strings and timestamps ISO-8601 UTC text, as in engine/core/types.py.
 -- Only what can't be recomputed is stored: the Simple view and the sections are derived
--- from the Detailed chords and beats on load, and frame probabilities aren't kept.
+-- from the Detailed chords and beats on load. Frame probabilities aren't kept, only each
+-- chord's three likeliest other labels.
 
 CREATE TABLE songs (
     id               TEXT PRIMARY KEY,
@@ -49,10 +51,22 @@ CREATE TABLE chord_events (
 
 CREATE INDEX chord_events_by_analysis ON chord_events (analysis_id, start_time);
 
+-- A chord's runner-up labels from the model, rank 1 the likeliest: suggestions when the
+-- user fixes it (ADR-0054). A chord saved before v3 has none.
+CREATE TABLE chord_alternatives (
+    chord_event_id   TEXT NOT NULL REFERENCES chord_events (id) ON DELETE CASCADE,
+    rank             INTEGER NOT NULL CHECK (rank BETWEEN 1 AND 3),
+    root_pitch_class INTEGER NOT NULL CHECK (root_pitch_class BETWEEN 0 AND 11),
+    quality          TEXT NOT NULL CHECK (length(quality) > 0 AND quality = lower(quality)),
+    probability      REAL NOT NULL CHECK (probability BETWEEN 0 AND 1),
+    PRIMARY KEY (chord_event_id, rank)
+) STRICT;
+
 -- A user's relabel of one chord as it was shown, in either view: "from start_time to
 -- end_time the chord is the corrected one; the model showed the original". Kept apart
 -- from the chart so the model's output is never overwritten (ADR-0008). Correcting the
--- same span again replaces the earlier correction.
+-- same span again, or any span overlapping it, replaces the earlier correction (the
+-- library deletes it, ADR-0054).
 CREATE TABLE corrections (
     id                         TEXT PRIMARY KEY,
     analysis_id                TEXT NOT NULL REFERENCES analyses (id) ON DELETE CASCADE,
@@ -72,4 +86,4 @@ CREATE TABLE corrections (
     UNIQUE (analysis_id, start_time, end_time)
 ) STRICT;
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;

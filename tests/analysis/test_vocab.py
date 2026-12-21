@@ -6,11 +6,12 @@ from engine.analysis.vocab import (
     QUALITIES,
     SIMPLE_QUALITY,
     chord_symbol,
+    longest_under,
     parse_chord_label,
     simplify,
     to_harte_label,
 )
-from engine.core.types import ChordEvent
+from engine.core.types import ChordAlternative, ChordEvent
 
 
 @pytest.mark.parametrize(
@@ -203,6 +204,42 @@ def test_simplify_does_not_merge_identical_chords_across_a_gap() -> None:
     assert len(simplify(events)) == 2
 
 
+# Task 4.5: a Simple chord's suggestions come from the longest Detailed chord under it
+# (ADR-0054).
+def test_a_simple_chord_offers_the_longest_detailed_chords_alternatives_reduced() -> None:
+    # G (1.0s, offers Em9 then Bm) | passing A | G7 (0.5s, offers D)  ->  one G
+    events = [
+        _event(0.0, 1.0, 7, "maj", alternatives=[(4, "min9"), (11, "min")]),
+        _event(1.0, 1.25, 9, "min", is_passing=True, alternatives=[(0, "maj")]),
+        _event(1.25, 1.75, 7, "7", alternatives=[(2, "maj")]),
+    ]
+
+    (simple,) = simplify(events)
+
+    assert _labels(simple.alternatives) == [(4, "min7"), (11, "min")]
+
+
+def test_simple_alternatives_drop_repeats_and_the_simple_chord_itself() -> None:
+    # Gmaj7 reduces to the chord itself, and Em9 and Em7 both reduce to Em7.
+    events = [_event(0.0, 1.0, 7, "maj7", alternatives=[(7, "maj7"), (4, "min9"), (4, "min7")])]
+
+    (simple,) = simplify(events)
+
+    assert _labels(simple.alternatives) == [(4, "min7")]
+
+
+def test_longest_under_picks_the_event_covering_most_of_the_span() -> None:
+    events = [_event(0.0, 1.0, 0, "maj"), _event(1.0, 3.0, 7, "maj"), _event(3.0, 4.0, 5, "maj")]
+
+    assert longest_under(events, 0.5, 3.5) == events[1]
+    assert longest_under(events, 0.0, 2.0) == events[0]  # a tie goes to the earliest
+    assert longest_under(events, 5.0, 6.0) is None
+
+
+def _labels(alternatives: tuple[ChordAlternative, ...]) -> list[tuple[int, str]]:
+    return [(a.root_pitch_class, a.quality) for a in alternatives]
+
+
 def _event(
     start: float,
     end: float,
@@ -212,6 +249,7 @@ def _event(
     bass_pitch_class: int | None = None,
     is_passing: bool = False,
     confidence: float = 1.0,
+    alternatives: list[tuple[int, str]] | None = None,
 ) -> ChordEvent:
     return ChordEvent(
         start_time=start,
@@ -221,4 +259,8 @@ def _event(
         bass_pitch_class=bass_pitch_class,
         is_passing=is_passing,
         confidence=confidence,
+        alternatives=tuple(
+            ChordAlternative(root_pitch_class=r, quality=q, probability=0.1)
+            for r, q in alternatives or []
+        ),
     )

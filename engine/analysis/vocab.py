@@ -5,7 +5,8 @@
 writes them for players (task 1.7). `simplify` is
 the Simple/Detailed reducer (task 1.4, ADR-0005, ADR-0026): Detailed is the full
 `ChordEvent` sequence as segmented; Simple keeps triads and 7ths only, drops passing
-chords, and merges neighbours that become identical.
+chords, and merges neighbours that become identical. A Simple chord's suggestions for a
+fix come from the longest Detailed chord under it (ADR-0054).
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Final
 
-from engine.core.types import ChordEvent
+from engine.core.types import ChordAlternative, ChordEvent
 
 # Matches BTC's root naming (utils/mir_eval_modules.py's root_list in vendor/btc/) -
 # 0=C through 11=B, the same convention core/types.py's ChordEvent.root_pitch_class
@@ -163,7 +164,9 @@ def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:
     Every remaining event's quality is reduced via `SIMPLE_QUALITY` and its bass (slash)
     note is cleared. Touching events that end up the same chord merge into one, with a
     duration-weighted mean confidence; touching same-root events that differ only by a
-    7th merge into their triad (ADR-0031).
+    7th merge into their triad (ADR-0031). Each Simple chord's alternatives are those of
+    the longest Detailed chord under it, reduced the same way, without repeats or the
+    Simple chord itself.
     """
     simple: list[ChordEvent] = []
     for event in events:
@@ -179,7 +182,36 @@ def simplify(events: Sequence[ChordEvent]) -> tuple[ChordEvent, ...]:
             simple[-1] = _merge(touching, reduced)
         else:
             simple.append(reduced)
-    return tuple(simple)
+    return tuple(
+        event.model_copy(update={"alternatives": _simple_alternatives(event, events)})
+        for event in simple
+    )
+
+
+def longest_under(events: Sequence[ChordEvent], start: float, end: float) -> ChordEvent | None:
+    """The event covering the most of start..end, the earliest on a tie; None if none does."""
+    best, best_overlap = None, 0.0
+    for event in events:
+        overlap = min(event.end_time, end) - max(event.start_time, start)
+        if overlap > best_overlap:
+            best, best_overlap = event, overlap
+    return best
+
+
+def _simple_alternatives(
+    simple: ChordEvent, detailed: Sequence[ChordEvent]
+) -> tuple[ChordAlternative, ...]:
+    source = longest_under(detailed, simple.start_time, simple.end_time)
+    if source is None:
+        return ()
+    offered: list[ChordAlternative] = []
+    seen = {(simple.root_pitch_class, simple.quality)}
+    for alternative in source.alternatives:
+        reduced = alternative.model_copy(update={"quality": SIMPLE_QUALITY[alternative.quality]})
+        if (reduced.root_pitch_class, reduced.quality) not in seen:
+            seen.add((reduced.root_pitch_class, reduced.quality))
+            offered.append(reduced)
+    return tuple(offered)
 
 
 def _touches(earlier: ChordEvent, later: ChordEvent) -> bool:

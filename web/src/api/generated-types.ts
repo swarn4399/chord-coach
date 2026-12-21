@@ -37,6 +37,14 @@ export interface Analysis {
  * via the `definition` "ChordEvent".
  */
 export interface ChordEvent {
+  /**
+   * @maxItems 3
+   */
+  alternatives?:
+    | []
+    | [ChordAlternative]
+    | [ChordAlternative, ChordAlternative]
+    | [ChordAlternative, ChordAlternative, ChordAlternative];
   bass_pitch_class?: number | null;
   confidence?: number | null;
   end_time: number;
@@ -45,6 +53,20 @@ export interface ChordEvent {
   quality: string;
   root_pitch_class: number;
   start_time: number;
+}
+/**
+ * A runner-up label for a ChordEvent: what the model rated next best over its span.
+ *
+ * `probability` is the model's mean probability for this label over the event's
+ * frames. Offered as a suggestion when the user fixes the chord (ADR-0054).
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "ChordAlternative".
+ */
+export interface ChordAlternative {
+  probability: number;
+  quality: string;
+  root_pitch_class: number;
 }
 /**
  * One stretch of a song, lettered by what it repeats: "A A B A" (ADR-0045).
@@ -120,6 +142,19 @@ export interface ErrorMessage {
   type?: "error";
 }
 /**
+ * The user's fix: from start_time to end_time the chord is this one. The library
+ * checks it.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "FixChord".
+ */
+export interface FixChord {
+  end_time: number;
+  quality: string;
+  root_pitch_class: number;
+  start_time: number;
+}
+/**
  * A chord model's raw per-frame output: one probability row per analysis frame.
  *
  * This is what a ChordModel implementation (ADR-0009) returns before segmentation;
@@ -144,13 +179,15 @@ export interface FrameProbs {
   vocabulary: [string, ...string[]];
 }
 /**
- * A saved song with its chart, for the page to open.
+ * A saved song with its chart, for the page to open. The chart has the user's fixes
+ * applied; `corrections` lists them, so the page can mark and undo them.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "OpenedSong".
  */
 export interface OpenedSong {
   analysis: Analysis;
+  corrections: Correction[];
   song: Song;
   source: "file" | "mic";
 }

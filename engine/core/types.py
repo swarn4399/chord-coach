@@ -1,4 +1,5 @@
-"""Shared contract types: Song, AudioClip, FrameProbs, ChordEvent, Section, Analysis, Correction.
+"""Shared contract types: Song, AudioClip, FrameProbs, ChordEvent (with its ChordAlternatives),
+Section, Analysis, Correction.
 
 The only layer every other layer may depend on (see the layer rule in CLAUDE.md). Every
 type here is a frozen, schema-strict pydantic model: once built, an instance can't be
@@ -21,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # Bump this whenever any type in this module changes shape. There is no migration
 # framework yet (ADR-0015), so for now this is a marker that something here changed,
 # tracked via ADRs per CLAUDE.md's Contract rules - not a machine-readable migration.
-CONTRACTS_SCHEMA_VERSION: Final[int] = 3
+CONTRACTS_SCHEMA_VERSION: Final[int] = 4
 
 
 def _new_id() -> str:
@@ -79,6 +80,18 @@ class FrameProbs(ContractModel):
         return self
 
 
+class ChordAlternative(ContractModel):
+    """A runner-up label for a ChordEvent: what the model rated next best over its span.
+
+    `probability` is the model's mean probability for this label over the event's
+    frames. Offered as a suggestion when the user fixes the chord (ADR-0054).
+    """
+
+    root_pitch_class: int = Field(ge=0, le=11)
+    quality: str = Field(min_length=1)
+    probability: float = Field(ge=0, le=1)
+
+
 class ChordEvent(ContractModel):
     """One segmented, labeled chord span.
 
@@ -99,6 +112,9 @@ class ChordEvent(ContractModel):
     bass_pitch_class: int | None = Field(default=None, ge=0, le=11)
     is_passing: bool = False
     confidence: float | None = Field(default=None, ge=0, le=1)
+    # Up to three runner-up labels, most likely first; empty for a chord the user fixed,
+    # or one saved before contract v4 (ADR-0054).
+    alternatives: tuple[ChordAlternative, ...] = Field(default=(), max_length=3)
 
     @model_validator(mode="after")
     def _check_time_order(self) -> ChordEvent:

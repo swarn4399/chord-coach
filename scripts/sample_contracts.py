@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from engine.core.types import (
     Analysis,
     AudioClip,
+    ChordAlternative,
     ChordEvent,
     Correction,
     FrameProbs,
@@ -29,7 +30,7 @@ from engine.server.protocol import (
     StopMessage,
     StoppedMessage,
 )
-from engine.server.songs import OpenedSong, RenameSong, SongListing
+from engine.server.songs import FixChord, OpenedSong, RenameSong, SongListing
 
 _WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -58,8 +59,18 @@ def build_samples() -> dict[str, BaseModel]:
         probabilities=((0.1, 0.9), (0.8, 0.2)),
     )
 
+    # What the model rated next best over the Am7: suggestions when fixing it.
+    alternative = ChordAlternative(root_pitch_class=0, quality="maj6", probability=0.21)
     original_event = ChordEvent(
-        id=_ORIGINAL_EVENT_ID, start_time=0.0, end_time=2.0, root_pitch_class=9, quality="min7"
+        id=_ORIGINAL_EVENT_ID,
+        start_time=0.0,
+        end_time=2.0,
+        root_pitch_class=9,
+        quality="min7",
+        alternatives=(
+            alternative,
+            ChordAlternative(root_pitch_class=9, quality="min", probability=0.08),
+        ),
     )
     corrected_event = ChordEvent(
         id=_CORRECTED_EVENT_ID,
@@ -109,6 +120,7 @@ def build_samples() -> dict[str, BaseModel]:
         "Song": song,
         "AudioClip": clip,
         "FrameProbs": frame_probs,
+        "ChordAlternative": alternative,
         "ChordEvent": passing_event,
         "Section": section,
         "Analysis": analysis,
@@ -124,6 +136,9 @@ def build_samples() -> dict[str, BaseModel]:
         "StoppedMessage": StoppedMessage(samples=271215, analysis=analysis),
         "ErrorMessage": ErrorMessage(message="'start' arrived twice"),
         "SongListing": SongListing(song=song, source="mic"),
-        "OpenedSong": OpenedSong(song=song, source="file", analysis=analysis),
+        "OpenedSong": OpenedSong(
+            song=song, source="file", analysis=analysis, corrections=(correction,)
+        ),
         "RenameSong": RenameSong(title="Autumn Leaves, live"),
+        "FixChord": FixChord(start_time=0.0, end_time=2.0, root_pitch_class=0, quality="maj6"),
     }

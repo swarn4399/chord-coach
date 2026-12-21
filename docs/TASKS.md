@@ -282,6 +282,9 @@ First point it's usable for practice.
   file-vs-mic table. Before publishing, check why I Saw Her Standing There loses its 7ths
   through the mic (sevenths 0.908 → 0.496, while Something keeps them): listen to which
   chords lose the 7 and why. Raised in 3.5's results (ADR-0048).
+  Also consider a beginner/"Maestro" split before others use it: the Detailed view and
+  chord fixing assume music knowledge, and could be hidden until asked for. Raised by the
+  user in 4.5's design (2026-12-20); not needed while the user is the only one.
 
 ---
 

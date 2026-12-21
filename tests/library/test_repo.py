@@ -1,5 +1,5 @@
-"""The repository layer on a temporary library folder (tasks 4.2, 4.3 and 4.4b; ADR-0050,
-ADR-0051, ADR-0053)."""
+"""The repository layer on a temporary library folder (tasks 4.2, 4.3, 4.4b and 4.5;
+ADR-0050, ADR-0051, ADR-0053, ADR-0054)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 
 from engine.analysis.sections import find_sections
 from engine.analysis.vocab import simplify
-from engine.core.types import Analysis, ChordEvent, Song
+from engine.core.types import Analysis, ChordAlternative, ChordEvent, Song
 from engine.library.repo import Library, Source, TitleTakenError, open_library
 
 BEAT = 0.5
@@ -60,6 +60,12 @@ def _events() -> tuple[ChordEvent, ...]:
                 root_pitch_class=root,
                 quality=quality,
                 confidence=0.9,
+                alternatives=(
+                    ChordAlternative(
+                        root_pitch_class=(root + 4) % 12, quality="min", probability=0.3
+                    ),
+                    ChordAlternative(root_pitch_class=root, quality="7", probability=0.1),
+                ),
             )
         )
     return tuple(events)
@@ -90,7 +96,7 @@ def test_a_saved_song_loads_back_as_it_was_saved(library: Library) -> None:
     song, analysis = _song_and_analysis()
     library.save_song(song, "file", analysis, BEATS, UPLOAD)
 
-    saved, loaded = library.load_song(song.id)
+    saved, loaded, corrections = library.load_song(song.id)
 
     assert saved.song == song
     assert saved.source == "file"
@@ -98,6 +104,8 @@ def test_a_saved_song_loads_back_as_it_was_saved(library: Library) -> None:
     assert loaded == analysis
     assert len(loaded.sections) > 1
     assert loaded.simple_chord_events != loaded.chord_events
+    assert loaded.chord_events[0].alternatives
+    assert corrections == ()
 
 
 def test_only_the_detailed_chords_and_beats_are_stored(library: Library, tmp_path: Path) -> None:
@@ -292,3 +300,98 @@ def test_a_saved_song_with_a_taken_title_is_numbered(library: Library) -> None:
         second.title,
         third.title,
     }
+
+
+# Task 4.5's gate: a fix persists, and the chart is reopened with it (ADR-0054).
+def test_a_fix_is_kept_after_reopening_and_shows_in_both_views(
+    library: Library, tmp_path: Path
+) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+    # 2.0-4.0 is the model's G; the user says it's Em7.
+    fix = library.add_correction(song.id, 2.0, 4.0, 4, "min7")
+
+    _, loaded, corrections = Library(tmp_path / "library").load_song(song.id)
+
+    assert corrections == (fix,)
+    assert (fix.original.root_pitch_class, fix.original.quality) == (7, "maj")
+    detailed = loaded.chord_events[1]
+    assert (detailed.start_time, detailed.end_time, detailed.root_pitch_class) == (2.0, 4.0, 4)
+    assert detailed.id == fix.id
+    simple = loaded.simple_chord_events[1]
+    assert (simple.root_pitch_class, simple.quality) == (4, "min7")
+
+
+def test_a_fix_over_a_simple_chord_replaces_the_chords_under_it(library: Library) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+
+    # 10.0-12.0 is G7 | passing Dm | G/B in Detailed, one G in Simple.
+    fix = library.add_correction(song.id, 10.0, 12.0, 9, "min")
+    _, loaded, _ = library.load_song(song.id)
+
+    under = [e for e in loaded.chord_events if 10.0 <= e.start_time < 12.0]
+    assert [(e.root_pitch_class, e.quality) for e in under] == [(9, "min")]
+    assert (fix.original.root_pitch_class, fix.original.quality) == (7, "7")
+
+
+def test_a_new_fix_replaces_every_fix_it_overlaps(library: Library) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+    library.add_correction(song.id, 10.0, 11.0, 9, "min")
+    library.add_correction(song.id, 11.25, 12.0, 4, "maj")
+    kept = library.add_correction(song.id, 0.0, 2.0, 2, "maj")
+
+    newest = library.add_correction(song.id, 10.0, 12.0, 9, "7")
+
+    assert library.load_song(song.id)[2] == (kept, newest)
+
+
+def test_undoing_a_fix_brings_the_models_chord_back(library: Library) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+    fix = library.add_correction(song.id, 2.0, 4.0, 4, "min7")
+
+    library.remove_correction(song.id, fix.id)
+
+    _, loaded, corrections = library.load_song(song.id)
+    assert loaded == analysis
+    assert corrections == ()
+
+
+def test_undoing_an_unknown_fix_or_another_songs_fix_is_a_key_error(library: Library) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+    other, other_analysis = _song_and_analysis("Help!")
+    library.save_song(other, "file", other_analysis, BEATS, b"other-upload")
+    fix = library.add_correction(song.id, 2.0, 4.0, 4, "min7")
+
+    with pytest.raises(KeyError):
+        library.remove_correction(song.id, "no-such-fix")
+    with pytest.raises(KeyError):
+        library.remove_correction(other.id, fix.id)
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "root", "quality"),
+    [
+        (2.0, 4.0, 4, "min77"),  # not a quality
+        (2.0, 4.0, 12, "min"),  # not a pitch class
+        (4.0, 2.0, 4, "min"),  # ends before it starts
+        (60.0, 62.0, 4, "min"),  # past the last chord
+    ],
+)
+def test_an_impossible_fix_is_refused(
+    library: Library, start: float, end: float, root: int, quality: str
+) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+
+    with pytest.raises(ValueError):
+        library.add_correction(song.id, start, end, root, quality)
+    assert library.load_song(song.id)[2] == ()
+
+
+def test_fixing_an_unknown_song_is_a_key_error(library: Library) -> None:
+    with pytest.raises(KeyError):
+        library.add_correction("no-such-song", 2.0, 4.0, 4, "min")

@@ -5,9 +5,10 @@ keep their audio (ADR-0049). It stores a song with its one analysis: the Detaile
 and the beats. The Simple view and the sections are recomputed on load (ADR-0050). Each
 song keeps a hash of its audio bytes, so a file uploaded again is found (ADR-0051). No
 two songs share a title, ignoring case: a rename to a taken title is refused, and a
-song saved with one is numbered (ADR-0053).
-`open_library` applies `schema.sql` to a new database and refuses one written by a
-different schema version; there are no migrations yet (ADR-0015).
+song saved with one is numbered (ADR-0053). Each chord keeps its runner-up labels, and
+the user's fixes are stored apart from the chart and applied on load (ADR-0054).
+`open_library` applies `schema.sql` to a new database, brings an older one up to date
+with the scripts in `migrations/`, and refuses any other version.
 """
 
 from __future__ import annotations
@@ -18,25 +19,33 @@ import struct
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from engine.analysis.corrections import apply_corrections
 from engine.analysis.sections import find_sections
-from engine.analysis.vocab import simplify
-from engine.core.types import Analysis, ChordEvent, Song
+from engine.analysis.vocab import QUALITIES, longest_under, simplify
+from engine.core.types import Analysis, ChordAlternative, ChordEvent, Correction, Song
 
 # Must equal the `PRAGMA user_version` at the end of schema.sql.
-SCHEMA_VERSION: Final[int] = 2
+SCHEMA_VERSION: Final[int] = 3
 
 MAX_TITLE_LENGTH: Final[int] = 200
 
 _SCHEMA_FILE: Final = Path(__file__).with_name("schema.sql")
+# The script that upgrades a library from each older schema version to the next one.
+_MIGRATIONS: Final = {2: Path(__file__).with_name("migrations") / "2_to_3.sql"}
 _DB_NAME: Final = "library.sqlite3"
 _AUDIO_DIR: Final = "audio"
 _SONG_COLUMNS: Final = "id, title, duration_seconds, created_at, source, audio_path"
 _EVENT_COLUMNS: Final = (
     "id, start_time, end_time, root_pitch_class, quality, bass_pitch_class, is_passing, confidence"
+)
+_CORRECTION_COLUMNS: Final = (
+    "id, start_time, end_time, original_root_pitch_class, original_quality,"
+    " original_bass_pitch_class, corrected_root_pitch_class, corrected_quality,"
+    " corrected_bass_pitch_class, created_at, note"
 )
 
 Source = Literal["file", "mic"]
@@ -131,16 +140,72 @@ class Library:
             ).fetchone()
         return None if row is None else self._saved_from_row(row)
 
-    def load_song(self, song_id: str) -> tuple[SavedSong, Analysis]:
-        """A saved song and its analysis, with the Simple view and sections recomputed."""
+    def load_song(self, song_id: str) -> tuple[SavedSong, Analysis, tuple[Correction, ...]]:
+        """A saved song, its analysis with the user's fixes applied and the Simple view and
+        sections recomputed from that, and the fixes themselves, earliest in the song first."""
         with self._connect() as connection:
             row = connection.execute(
                 f"SELECT {_SONG_COLUMNS} FROM songs WHERE id = ?", (song_id,)
             ).fetchone()
             if row is None:
                 raise KeyError(song_id)
-            analysis = _load_analysis(connection, song_id)
-        return self._saved_from_row(row), analysis
+            analysis, corrections = _load_analysis(connection, song_id)
+        return self._saved_from_row(row), analysis, corrections
+
+    def add_correction(
+        self, song_id: str, start_time: float, end_time: float, root_pitch_class: int, quality: str
+    ) -> Correction:
+        """Store the user's fix "from start_time to end_time the chord is this one".
+
+        The original is the model's longest chord under the span. Any earlier fix that
+        overlaps the span is removed: the newest fix wins. Raises KeyError for an unknown
+        song, and ValueError for an unknown quality or a span with no chord under it.
+        """
+        if quality not in QUALITIES:
+            raise ValueError(f"unknown chord quality {quality!r}")
+        corrected = ChordEvent(
+            start_time=start_time,
+            end_time=end_time,
+            root_pitch_class=root_pitch_class,
+            quality=quality,
+        )
+        with self._connect() as connection:
+            analysis_id = _analysis_id(connection, song_id)
+            model = longest_under(_load_events(connection, analysis_id), start_time, end_time)
+            if model is None:
+                raise ValueError(f"no chord between {start_time} and {end_time}")
+            original = ChordEvent(
+                id=corrected.id,
+                start_time=start_time,
+                end_time=end_time,
+                root_pitch_class=model.root_pitch_class,
+                quality=model.quality,
+                bass_pitch_class=model.bass_pitch_class,
+            )
+            correction = Correction(
+                id=corrected.id,
+                analysis_id=analysis_id,
+                original=original,
+                corrected=corrected,
+                created_at=datetime.now(UTC),
+            )
+            connection.execute(
+                "DELETE FROM corrections WHERE analysis_id = ? AND start_time < ? AND end_time > ?",
+                (analysis_id, end_time, start_time),
+            )
+            _insert_correction(connection, correction)
+        return correction
+
+    def remove_correction(self, song_id: str, correction_id: str) -> None:
+        """Undo one of a song's fixes; raises KeyError if the song has no such fix."""
+        with self._connect() as connection:
+            deleted = connection.execute(
+                "DELETE FROM corrections WHERE id = ?"
+                " AND analysis_id IN (SELECT id FROM analyses WHERE song_id = ?)",
+                (correction_id, song_id),
+            ).rowcount
+        if deleted == 0:
+            raise KeyError(correction_id)
 
     def delete_song(self, song_id: str) -> None:
         """Remove a song, its analysis and corrections, and its audio file."""
@@ -199,9 +264,10 @@ def open_library(path: Path) -> sqlite3.Connection:
         connection.execute("PRAGMA foreign_keys = ON")
         version = _user_version(connection)
         if version == 0:
-            # executescript commits any open transaction first; wrapping the script in
-            # its own BEGIN/COMMIT means a failure leaves the database empty.
-            connection.executescript(f"BEGIN;\n{_SCHEMA_FILE.read_text(encoding='utf-8')}\nCOMMIT;")
+            _run_script(connection, _SCHEMA_FILE)
+            version = _user_version(connection)
+        while version in _MIGRATIONS:
+            _run_script(connection, _MIGRATIONS[version])
             version = _user_version(connection)
         if version != SCHEMA_VERSION:
             raise RuntimeError(
@@ -211,6 +277,12 @@ def open_library(path: Path) -> sqlite3.Connection:
         connection.close()
         raise
     return connection
+
+
+def _run_script(connection: sqlite3.Connection, script: Path) -> None:
+    # executescript commits any open transaction first; wrapping the script in its own
+    # BEGIN/COMMIT means a failure leaves the database as it was.
+    connection.executescript(f"BEGIN;\n{script.read_text(encoding='utf-8')}\nCOMMIT;")
 
 
 def _user_version(connection: sqlite3.Connection) -> int:
@@ -290,18 +362,68 @@ def _insert_analysis(
             for e in analysis.chord_events
         ],
     )
+    connection.executemany(
+        "INSERT INTO chord_alternatives"
+        " (chord_event_id, rank, root_pitch_class, quality, probability) VALUES (?, ?, ?, ?, ?)",
+        [
+            (e.id, rank, a.root_pitch_class, a.quality, a.probability)
+            for e in analysis.chord_events
+            for rank, a in enumerate(e.alternatives, start=1)
+        ],
+    )
 
 
-def _load_analysis(connection: sqlite3.Connection, song_id: str) -> Analysis:
+def _load_analysis(
+    connection: sqlite3.Connection, song_id: str
+) -> tuple[Analysis, tuple[Correction, ...]]:
     analysis_id, model_name, created_at, beat_blob = connection.execute(
         "SELECT id, model_name, created_at, beat_times FROM analyses WHERE song_id = ?",
         (song_id,),
     ).fetchone()
     rows = connection.execute(
+        f"SELECT {_CORRECTION_COLUMNS} FROM corrections WHERE analysis_id = ? ORDER BY start_time",
+        (analysis_id,),
+    ).fetchall()
+    corrections = tuple(_correction_from_row(analysis_id, row) for row in rows)
+    events = apply_corrections(_load_events(connection, analysis_id), corrections)
+    beat_times = struct.unpack(f"<{len(beat_blob) // 8}d", beat_blob)
+    simple = simplify(events)
+    analysis = Analysis(
+        id=analysis_id,
+        song_id=song_id,
+        model_name=model_name,
+        chord_events=events,
+        simple_chord_events=simple,
+        sections=find_sections(simple, beat_times),
+        created_at=datetime.fromisoformat(created_at),
+    )
+    return analysis, corrections
+
+
+def _analysis_id(connection: sqlite3.Connection, song_id: str) -> str:
+    row = connection.execute("SELECT id FROM analyses WHERE song_id = ?", (song_id,)).fetchone()
+    if row is None:
+        raise KeyError(song_id)
+    return str(row[0])
+
+
+def _load_events(connection: sqlite3.Connection, analysis_id: str) -> tuple[ChordEvent, ...]:
+    """The model's Detailed chart, as it was saved, in time order."""
+    alternatives: dict[str, list[ChordAlternative]] = {}
+    for event_id, root, quality, probability in connection.execute(
+        "SELECT chord_event_id, a.root_pitch_class, a.quality, probability"
+        " FROM chord_alternatives AS a JOIN chord_events AS e ON e.id = a.chord_event_id"
+        " WHERE e.analysis_id = ? ORDER BY chord_event_id, rank",
+        (analysis_id,),
+    ):
+        alternatives.setdefault(event_id, []).append(
+            ChordAlternative(root_pitch_class=root, quality=quality, probability=probability)
+        )
+    rows = connection.execute(
         f"SELECT {_EVENT_COLUMNS} FROM chord_events WHERE analysis_id = ? ORDER BY start_time",
         (analysis_id,),
     ).fetchall()
-    events = tuple(
+    return tuple(
         ChordEvent(
             id=row[0],
             start_time=row[1],
@@ -311,17 +433,58 @@ def _load_analysis(connection: sqlite3.Connection, song_id: str) -> Analysis:
             bass_pitch_class=row[5],
             is_passing=bool(row[6]),
             confidence=row[7],
+            alternatives=tuple(alternatives.get(row[0], ())),
         )
         for row in rows
     )
-    beat_times = struct.unpack(f"<{len(beat_blob) // 8}d", beat_blob)
-    simple = simplify(events)
-    return Analysis(
-        id=analysis_id,
-        song_id=song_id,
-        model_name=model_name,
-        chord_events=events,
-        simple_chord_events=simple,
-        sections=find_sections(simple, beat_times),
+
+
+def _insert_correction(connection: sqlite3.Connection, correction: Correction) -> None:
+    original, corrected = correction.original, correction.corrected
+    connection.execute(
+        f"INSERT INTO corrections (analysis_id, {_CORRECTION_COLUMNS})"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            correction.analysis_id,
+            correction.id,
+            corrected.start_time,
+            corrected.end_time,
+            original.root_pitch_class,
+            original.quality,
+            original.bass_pitch_class,
+            corrected.root_pitch_class,
+            corrected.quality,
+            corrected.bass_pitch_class,
+            correction.created_at.isoformat(),
+            correction.note,
+        ),
+    )
+
+
+def _correction_from_row(analysis_id: str, row: tuple[Any, ...]) -> Correction:
+    """A stored fix as the contract's Correction: two chords over the fix's span, both
+    with the fix's id, so the chart's fixed chord can be told apart."""
+    correction_id, start, end, *labels, created_at, note = row
+    original_root, original_quality, original_bass, root, quality, bass = labels
+    return Correction(
+        id=correction_id,
+        analysis_id=analysis_id,
+        original=ChordEvent(
+            id=correction_id,
+            start_time=start,
+            end_time=end,
+            root_pitch_class=original_root,
+            quality=original_quality,
+            bass_pitch_class=original_bass,
+        ),
+        corrected=ChordEvent(
+            id=correction_id,
+            start_time=start,
+            end_time=end,
+            root_pitch_class=root,
+            quality=quality,
+            bass_pitch_class=bass,
+        ),
         created_at=datetime.fromisoformat(created_at),
+        note=note,
     )

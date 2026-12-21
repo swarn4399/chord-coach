@@ -1,6 +1,6 @@
 """Task 4.4's gate: songs are saved as they are analysed and reopen after a restart
-(ADR-0052); and 4.4b's, renaming them (ADR-0053). Fake models keep it fast; each test
-gets a temporary library (conftest)."""
+(ADR-0052); 4.4b's, renaming them (ADR-0053); and 4.5's, fixing their chords (ADR-0054).
+Fake models keep it fast; each test gets a temporary library (conftest)."""
 
 from __future__ import annotations
 
@@ -177,3 +177,60 @@ def test_a_rename_is_refused_with_the_reason(client: TestClient) -> None:
     assert empty.status_code == 422
     assert unknown.status_code == 404
     assert {listed.song.id for listed in _listed(client)} == {upload.song_id, recording.song_id}
+
+
+def _fix(client: TestClient, song_id: str, **changes: object) -> OpenedSong:
+    fix = {"start_time": 0.0, "end_time": 6.0, "root_pitch_class": 9, "quality": "min"}
+    response = client.post(f"/songs/{song_id}/corrections", json=fix | changes)
+    assert response.status_code == 200, response.text
+    return OpenedSong.model_validate(response.json())
+
+
+@pytest.mark.usefixtures("fake_model")
+def test_a_fix_comes_back_with_the_chart_and_stays_after_a_restart(
+    client: TestClient, tmp_path: Path
+) -> None:
+    # The fake model hears one C from 0 to 6 seconds; the user says it's Am.
+    analysis = _upload(client, _wav())
+
+    fixed = _fix(client, analysis.song_id)
+    server.app.dependency_overrides[get_library] = lambda: Library(tmp_path / "library")
+    reopened = OpenedSong.model_validate(client.get(f"/songs/{analysis.song_id}").json())
+
+    assert reopened == fixed
+    [correction] = fixed.corrections
+    assert (correction.original.root_pitch_class, correction.original.quality) == (0, "maj")
+    [chord] = fixed.analysis.chord_events
+    assert (chord.root_pitch_class, chord.quality, chord.id) == (9, "min", correction.id)
+    [simple] = fixed.analysis.simple_chord_events
+    assert (simple.root_pitch_class, simple.quality) == (9, "min")
+
+
+@pytest.mark.usefixtures("fake_model")
+def test_undoing_a_fix_brings_back_the_models_chart(client: TestClient) -> None:
+    analysis = _upload(client, _wav())
+    [correction] = _fix(client, analysis.song_id).corrections
+
+    response = client.delete(f"/songs/{analysis.song_id}/corrections/{correction.id}")
+
+    assert response.status_code == 200
+    undone = OpenedSong.model_validate(response.json())
+    assert undone.analysis == analysis
+    assert undone.corrections == ()
+
+
+@pytest.mark.usefixtures("fake_model")
+def test_an_impossible_fix_is_refused_and_unknown_songs_and_fixes_are_not_found(
+    client: TestClient,
+) -> None:
+    analysis = _upload(client, _wav())
+    fix = {"start_time": 0.0, "end_time": 6.0, "root_pitch_class": 9, "quality": "minor"}
+
+    bad_quality = client.post(f"/songs/{analysis.song_id}/corrections", json=fix)
+    no_song = client.post("/songs/no-such-song/corrections", json=fix | {"quality": "min"})
+    no_fix = client.delete(f"/songs/{analysis.song_id}/corrections/no-such-fix")
+
+    assert bad_quality.status_code == 422
+    assert "minor" in bad_quality.json()["detail"]
+    assert no_song.status_code == 404
+    assert no_fix.status_code == 404

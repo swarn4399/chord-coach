@@ -33,6 +33,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
     from engine.core.types import (
         Analysis,
         AudioClip,
+        ChordAlternative,
         ChordEvent,
         Correction,
         FrameProbs,
@@ -46,12 +47,13 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         StopMessage,
         StoppedMessage,
     )
-    from engine.server.songs import OpenedSong, RenameSong, SongListing
+    from engine.server.songs import FixChord, OpenedSong, RenameSong, SongListing
 
     return (
         Song,
         AudioClip,
         FrameProbs,
+        ChordAlternative,
         ChordEvent,
         Section,
         Analysis,
@@ -64,6 +66,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         SongListing,
         OpenedSong,
         RenameSong,
+        FixChord,
     )
 
 
