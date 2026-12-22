@@ -265,8 +265,8 @@ First point it's usable for practice.
   fixes, root vs quality, the most common swaps, and which suggestion (if any) had the
   fix, worked out from the stored suggestions. It only reports, and `make eval` stays
   the only ground truth. See [0055](decisions/0055-fix-report.md).
-- [ ] **4.7** Polish from using Slices 0–4.
-  *Gate:* tests for each part. ⬜ Added on 2026-12-21 after a look back over the slices:
+- [x] **4.7** Polish from using Slices 0–4.
+  *Gate:* tests for each part. ✅ (ADR-0056) Added on 2026-12-21 after a look back over the slices:
   - An error boundary on the page, so a drawing error shows "Something went wrong" with
     the error instead of a blank page (4.5's stale-server crash blanked it).
   - The page warns when the server is out of date: `/health` reports a version the page

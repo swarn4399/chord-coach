@@ -117,7 +117,7 @@ def _append_auto_entry(path: Path, content: str) -> str:
     else:
         lines.append("- Files changed (working tree): none (clean)")
     lines.append(f"- Last `make check`: {_last_check_summary()}")
-    entry = "\n".join(lines) + "\n\n"
+    entry = "\n".join(lines) + "\n"
 
     new_head = _current_head()
     marker = f"<!-- last-logged-commit: {new_head} -->"

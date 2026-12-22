@@ -61,8 +61,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0053](0053-rename-songs.md) | Renaming songs, with titles unique ignoring case | Accepted |
 | [0054](0054-click-to-correct.md) | Click-to-correct, with the model's top 3 as suggestions | Accepted |
 | [0055](0055-fix-report.md) | Fixes feed a report on disagreements, not the accuracy eval | Accepted |
+| [0056](0056-server-version-check.md) | Crashes say what happened, and a stale server is named | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0055 record
-decisions made live during tasks 0.1–4.6, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0056 record
+decisions made live during tasks 0.1–4.7, where implementation surfaced a choice the
 roadmap hadn't anticipated.

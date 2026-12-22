@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from engine.analysis.vocab import simplify
-from engine.core.types import Analysis, ChordEvent, FrameProbs, Section
+from engine.core.types import CONTRACTS_SCHEMA_VERSION, Analysis, ChordEvent, FrameProbs, Section
 from engine.server import app as server
 
 
@@ -126,4 +126,4 @@ def test_health_answers_ok_without_loading_a_model(monkeypatch: pytest.MonkeyPat
     response = TestClient(server.app).get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "contracts_version": CONTRACTS_SCHEMA_VERSION}

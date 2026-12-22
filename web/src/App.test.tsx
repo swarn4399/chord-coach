@@ -9,7 +9,7 @@ import {
   sampleSongListing,
 } from './api/generated-fixtures'
 import type { ChartMessage, Correction, FixChord, OpenedSong, SongListing } from './api/generated-types'
-import { useServerOnline } from './api/health'
+import { useServerStatus } from './api/health'
 import { startMic, type MicCapture } from './capture/mic'
 import {
   CONNECTION_LOST,
@@ -22,7 +22,7 @@ import {
 // The real mic module loads an AudioWorklet, which jsdom can't.
 vi.mock('./capture/mic', () => ({ startMic: vi.fn() }))
 // Its timing is health.test.ts's; here each test says whether the server is up.
-vi.mock('./api/health', () => ({ useServerOnline: vi.fn() }))
+vi.mock('./api/health', () => ({ useServerStatus: vi.fn() }))
 vi.mock('./capture/stream', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./capture/stream')>()),
   openRecordingStream: vi.fn(),
@@ -98,7 +98,7 @@ beforeEach(() => {
   fixes = []
   vi.stubGlobal('fetch', fakeServer)
   URL.createObjectURL = () => 'blob:song'
-  vi.mocked(useServerOnline).mockReturnValue(true)
+  vi.mocked(useServerStatus).mockReturnValue('online')
   URL.revokeObjectURL = () => {}
 })
 
@@ -244,9 +244,22 @@ describe('App with a recording (ADR-0043)', () => {
   })
 })
 
+describe('App with an outdated server (ADR-0056)', () => {
+  it('asks for a restart and keeps the page usable', () => {
+    vi.mocked(useServerStatus).mockReturnValue('outdated')
+    const { container } = render(<App />)
+
+    expect(document.querySelector('.server-offline')?.textContent).toBe(
+      'The server is running older code than this page. Restart it (make serve) and reload.',
+    )
+    expect((container.querySelector('input[type="file"]') as HTMLInputElement).disabled).toBe(false)
+  })
+})
+
 describe('App with the server offline (ADR-0044)', () => {
   const offline = 'Analysis server offline — start it with make serve'
-  const setServerOnline = (online: boolean) => vi.mocked(useServerOnline).mockReturnValue(online)
+  const setServerOnline = (online: boolean) =>
+    vi.mocked(useServerStatus).mockReturnValue(online ? 'online' : 'offline')
   const offlineLine = () => document.querySelector('.server-offline')
 
   it('says so and disables loading a file and recording', () => {

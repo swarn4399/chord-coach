@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { analyzeFile } from './api/analyze'
 import type { Analysis, ChartMessage, Correction, OpenedSong, SongListing } from './api/generated-types'
-import { useServerOnline } from './api/health'
+import { useServerStatus } from './api/health'
 import {
   correctionId,
   deleteSong,
@@ -100,7 +100,8 @@ export default function App() {
   const [seekTo, setSeekTo] = useState<{ time: number } | null>(null)
   const [speed, setSpeed] = useState(1)
   const [view, setView] = useState<ChartView>('simple')
-  const serverOnline = useServerOnline()
+  const serverStatus = useServerStatus()
+  const serverOnline = serverStatus !== 'offline'
   const [songs, setSongs] = useState<SongListing[]>([])
   // The recording just saved, offered for Discard until another song replaces it.
   const [recordedId, setRecordedId] = useState<string | null>(null)
@@ -256,6 +257,12 @@ export default function App() {
         {!serverOnline && (
           <span className="server-offline" role="status">
             Analysis server offline — start it with <code>make serve</code>
+          </span>
+        )}
+        {serverStatus === 'outdated' && (
+          <span className="server-offline" role="status">
+            The server is running older code than this page. Restart it (<code>make serve</code>)
+            and reload.
           </span>
         )}
       </div>

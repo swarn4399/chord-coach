@@ -2,10 +2,10 @@
 
 `POST /analyze` turns an uploaded audio file into an `Analysis`, running the same
 `pipeline.analyze` as the CLI (ADR-0032). `GET /health` tells the page the server is up
-(ADR-0044). `/record` takes one streamed mic recording into an `AudioBuffer`
-(ADR-0041), re-analysing it as it grows (protocol v2, ADR-0042). Both save what they
-analyse to the song library, which `/songs` serves (ADR-0052). Run locally with
-`make serve`.
+(ADR-0044), and which contracts version it speaks, so a stale server shows (ADR-0056).
+`/record` takes one streamed mic recording into an `AudioBuffer` (ADR-0041),
+re-analysing it as it grows (protocol v2, ADR-0042). Both save what they analyse to the
+song library, which `/songs` serves (ADR-0052). Run locally with `make serve`.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from pydantic import ValidationError
 from engine.analysis.audio_buffer import AudioBuffer
 from engine.analysis.sections import find_sections
 from engine.analysis.vocab import simplify
-from engine.core.types import Analysis
+from engine.core.types import CONTRACTS_SCHEMA_VERSION, Analysis
 from engine.models.base import ChordModel
 from engine.models.registry import MODEL_NAMES, load_model
 from engine.pipeline import analyze
@@ -57,9 +57,9 @@ def get_model(name: str) -> ChordModel:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
+def health() -> dict[str, str | int]:
     """The page checks this every few seconds; it does no work and loads no model."""
-    return {"status": "ok"}
+    return {"status": "ok", "contracts_version": CONTRACTS_SCHEMA_VERSION}
 
 
 @app.post("/analyze")

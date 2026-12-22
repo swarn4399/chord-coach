@@ -80,6 +80,15 @@ def test_stop_hook_active_still_appends_but_never_blocks(scratch_repo: Path) -> 
     assert "### Auto" in content
 
 
+def test_the_log_ends_with_exactly_one_newline(scratch_repo: Path) -> None:
+    _run_hook(scratch_repo)
+    _run_hook(scratch_repo)
+
+    content = _today_file(scratch_repo).read_text(encoding="utf-8")
+    assert content.endswith("\n")
+    assert not content.endswith("\n\n")
+
+
 def test_last_check_result_is_included(scratch_repo: Path) -> None:
     cache_dir = scratch_repo / ".cache"
     cache_dir.mkdir()
