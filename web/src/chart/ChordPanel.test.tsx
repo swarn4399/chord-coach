@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ChordEvent, Section } from '../api/generated-types'
+import type { ChordEvent, KeyStretch, Section } from '../api/generated-types'
 import { ChordPanel, type Practice } from './ChordPanel'
 
 const chord = (start_time: number, end_time: number, root_pitch_class: number): ChordEvent => ({
@@ -29,6 +29,8 @@ const renderPanel = (
   overrides: Partial<{
     events: ChordEvent[]
     sections: Section[]
+    keys: KeyStretch[]
+    currentTime: number
     committedUntil: number | null
     practice: Practice | null
   }>,
@@ -47,6 +49,37 @@ const renderPanel = (
   )
 
 afterEach(cleanup)
+
+// A minor 1-3 | C major 3-4
+const keys: KeyStretch[] = [
+  { start_time: 1, end_time: 3, key: { tonic_pitch_class: 9, mode: 'minor' } },
+  { start_time: 3, end_time: 4, key: { tonic_pitch_class: 0, mode: 'major' } },
+]
+
+describe('ChordPanel keys (ADR-0057)', () => {
+  it.each([
+    [2, 'Key: A minor'],
+    [3, 'Key: C major'],
+    [0, 'Key: A minor'], // before the first stretch: the first
+    [5, 'Key: C major'], // after the last: the last
+  ])('at %s s shows "%s" beside the view toggle', (currentTime, text) => {
+    renderPanel({ keys, currentTime })
+
+    expect(screen.getByText(text)).toBeTruthy()
+  })
+
+  it('marks each key change on the timeline', () => {
+    renderPanel({ keys })
+
+    expect(screen.getByText('→ C major')).toBeTruthy()
+  })
+
+  it('shows no key when there is none', () => {
+    const { container } = renderPanel({ keys: [] })
+
+    expect(container.querySelector('.song-key')).toBeNull()
+  })
+})
 
 describe('ChordPanel while recording', () => {
   it('shows the view toggle and the timeline, but no look-ahead or loop buttons', () => {

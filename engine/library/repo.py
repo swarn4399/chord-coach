@@ -27,6 +27,7 @@ from engine.analysis.corrections import apply_corrections
 from engine.analysis.sections import find_sections
 from engine.analysis.vocab import QUALITIES, longest_under, simplify
 from engine.core.types import Analysis, ChordAlternative, ChordEvent, Correction, Song
+from engine.theory.key import detect_keys
 
 # Must equal the `PRAGMA user_version` at the end of schema.sql.
 SCHEMA_VERSION: Final[int] = 3
@@ -424,6 +425,7 @@ def _load_analysis(
         chord_events=events,
         simple_chord_events=simple,
         sections=find_sections(simple, beat_times),
+        keys=detect_keys(events),
         created_at=datetime.fromisoformat(created_at),
     )
     return analysis, corrections

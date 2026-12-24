@@ -1,5 +1,5 @@
 """Shared contract types: Song, AudioClip, FrameProbs, ChordEvent (with its ChordAlternatives),
-Section, Analysis, Correction.
+Section, Key, KeyStretch, Analysis, Correction.
 
 The only layer every other layer may depend on (see the layer rule in CLAUDE.md). Every
 type here is a frozen, schema-strict pydantic model: once built, an instance can't be
@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # Bump this whenever any type in this module changes shape. There is no migration
 # framework yet (ADR-0015), so for now this is a marker that something here changed,
 # tracked via ADRs per CLAUDE.md's Contract rules - not a machine-readable migration.
-CONTRACTS_SCHEMA_VERSION: Final[int] = 4
+CONTRACTS_SCHEMA_VERSION: Final[int] = 5
 
 
 def _new_id() -> str:
@@ -147,6 +147,31 @@ class Section(ContractModel):
         return self
 
 
+class Key(ContractModel):
+    """A major or minor key: its tonic as a pitch class (0=C ... 11=B), and its mode."""
+
+    tonic_pitch_class: int = Field(ge=0, le=11)
+    mode: Literal["major", "minor"]
+
+
+class KeyStretch(ContractModel):
+    """A stretch of a song in one key, worked out from its chords (ADR-0057).
+
+    A song's stretches are time-ordered and back to back: each runs from its first
+    chord to the next stretch, the last to the end of the last chord.
+    """
+
+    start_time: float = Field(ge=0)
+    end_time: float = Field(gt=0)
+    key: Key
+
+    @model_validator(mode="after")
+    def _check_time_order(self) -> KeyStretch:
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be greater than start_time")
+        return self
+
+
 class Analysis(ContractModel):
     """The derived chord chart for a Song: a sequence of ChordEvents from one model run.
 
@@ -154,8 +179,9 @@ class Analysis(ContractModel):
     is the Simple view, `analysis.vocab.simplify(chord_events)`, sent alongside so the
     web toggle is instant and the reduction rules live only in Python (ADR-0037).
     `sections` splits a finished chart into repeated parts (ADR-0045); it is empty on a
-    live chart that is still growing. Both are derived data: once Analyses are stored
-    (Slice 4), recompute them rather than store them.
+    live chart that is still growing. `keys` follows the song's key changes (ADR-0057):
+    empty on a live chart, or when there are no chords to judge by. All three are derived
+    data, recomputed from the chords rather than stored.
     """
 
     id: str = Field(default_factory=_new_id)
@@ -164,6 +190,7 @@ class Analysis(ContractModel):
     chord_events: tuple[ChordEvent, ...]
     simple_chord_events: tuple[ChordEvent, ...]
     sections: tuple[Section, ...]
+    keys: tuple[KeyStretch, ...]
     created_at: datetime
 
 

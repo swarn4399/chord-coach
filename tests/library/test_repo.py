@@ -11,8 +11,10 @@ import pytest
 
 from engine.analysis.sections import find_sections
 from engine.analysis.vocab import simplify
-from engine.core.types import Analysis, ChordAlternative, ChordEvent, Song
+from engine.core.types import Analysis, ChordAlternative, ChordEvent, Key, KeyStretch, Song
+from engine.library import repo
 from engine.library.repo import Library, Source, TitleTakenError, open_library
+from engine.theory.key import detect_keys
 
 BEAT = 0.5
 # C G Am F, two seconds each, six times over: repeats long enough to become sections.
@@ -82,6 +84,7 @@ def _song_and_analysis(title: str = "Let It Be", minute: int = 0) -> tuple[Song,
         chord_events=events,
         simple_chord_events=simple,
         sections=find_sections(simple, BEATS),
+        keys=detect_keys(events),
         created_at=created,
     )
     return song, analysis
@@ -320,6 +323,26 @@ def test_a_fix_is_kept_after_reopening_and_shows_in_both_views(
     assert detailed.id == fix.id
     simple = loaded.simple_chord_events[1]
     assert (simple.root_pitch_class, simple.quality) == (4, "min7")
+
+
+def test_the_keys_are_worked_out_from_the_fixed_chords(
+    library: Library, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    song, analysis = _song_and_analysis()
+    library.save_song(song, "file", analysis, BEATS, UPLOAD)
+    library.add_correction(song.id, 2.0, 4.0, 4, "min7")
+    keys = (KeyStretch(start_time=0.0, end_time=4.0, key=Key(tonic_pitch_class=4, mode="minor")),)
+    seen: list[tuple[ChordEvent, ...]] = []
+
+    def detect_keys(events: tuple[ChordEvent, ...]) -> tuple[KeyStretch, ...]:
+        seen.append(events)
+        return keys
+
+    monkeypatch.setattr(repo, "detect_keys", detect_keys)
+    _, loaded, _ = library.load_song(song.id)
+
+    assert loaded.keys == keys
+    assert seen == [loaded.chord_events]
 
 
 def test_a_fix_over_a_simple_chord_replaces_the_chords_under_it(library: Library) -> None:

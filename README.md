@@ -6,7 +6,8 @@ builds a play-along chord chart you can loop and slow down. Theory labels explai
 *why* the transitions sound good are planned (Slice 5).
 
 Status: **Slices 0–4 are done**: songs are saved, reopened and renamed, and their chords
-can be fixed (tasks 4.1–4.6). Theory (Slice 5) is next. See
+can be fixed (tasks 4.1–4.6). Theory (Slice 5) has started: the key, following key
+changes (task 5.1). See
 [`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
 
 ## What works today
@@ -22,6 +23,8 @@ can be fixed (tasks 4.1–4.6). Theory (Slice 5) is next. See
   reopens as its chart and plays once you pick its file again, which is recognised
   without re-analysing it. Songs can be renamed or deleted, and a recording discarded
   right after it is made.
+- **The key:** shown beside the chart for wherever the playhead is, with each key change
+  marked on the timeline. It's worked out from the chords, so fixing a chord can change it.
 - **Fixing chords:** loop one chord and press *Fix chord* to pick from the model's
   next-best guesses or any chord. Fixes are saved, marked on the chart and can be undone.
 - **Accuracy eval:** BTC is scored against Isophonics annotations of 10 Beatles songs
@@ -49,6 +52,7 @@ For development:
 make check     # lint, types and tests for both halves — must be green before any commit
 make eval      # accuracy on the eval set; needs `make fetch-eval-annotations` and your own
                # audio in eval/data/audio/ (see eval/songs.py)
+make eval-key  # key detection on ~200 annotated songs and the eval set's audio
 make eval-corrections  # where your chord fixes in data/ disagreed with the model
 ```
 

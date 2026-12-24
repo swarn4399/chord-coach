@@ -1,7 +1,8 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
-import type { ChordEvent, Correction, Section } from '../api/generated-types'
+import type { ChordEvent, Correction, KeyStretch, Section } from '../api/generated-types'
 import type { Loop } from '../player/loop'
 import { fixOf } from './fixes'
+import { KeyMarks } from './KeyMarks'
 import { FOLLOW_PAUSE_MS, followScrollLeft, isUserSeek } from './follow'
 import { spanAt } from './lookup'
 import { SectionLane } from './SectionLane'
@@ -23,12 +24,15 @@ type TimelineProps = {
   onSelectSections?: (first: number, last: number) => void
   /** The user's fixes: a fixed chord is marked, with what the model said (ADR-0054). */
   corrections?: readonly Correction[]
+  /** The song's key stretches: each change gets a labelled line (ADR-0057). */
+  keys?: readonly KeyStretch[]
 }
 
 /**
  * The chord chart as a horizontal strip: one block per chord, as wide as it lasts, with
  * a playhead. The current chord is highlighted, passing chords are dimmed, chords inside
- * the loop are marked and chords the user fixed get a dot. A finished song's sections run in a lane above the chords.
+ * the loop are marked and chords the user fixed get a dot. A finished song's sections run
+ * in a lane above the chords, and each key change is marked with a labelled line.
  *
  * The strip follows the playhead: when it leaves the first three quarters of the visible
  * part, the strip scrolls to put it a quarter of the way in. Scrolling by hand stops the
@@ -44,6 +48,7 @@ export function Timeline({
   sections = [],
   onSelectSections,
   corrections = [],
+  keys = [],
 }: TimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<number | null>(null)
@@ -134,6 +139,7 @@ export function Timeline({
             </button>
           )
         })}
+        <KeyMarks keys={keys} pxPerSecond={PX_PER_SECOND} />
         <div className="playhead" style={{ left: playheadX }} />
       </div>
     </div>

@@ -283,8 +283,21 @@ First point it's usable for practice.
 
 ## Slice 5: Theory
 
-- [ ] **5.1** Key detection.
-  *Gate:* pattern tests. ⬜
+- [x] **5.1** Key detection, following key changes.
+  *Gate:* pattern tests, and scored on the Isophonics songs that change key. ✅ Hand-made
+  progressions in tests/theory/test_key.py, and `make eval-key` against the Isophonics
+  key annotations (ADR-0057): key stretches chord by chord, tuned on the Beatles and
+  checked on Queen and Carole King. Key changes (planned as 5.1b) were folded in on
+  2026-12-23, before 5.1 was committed: 21 of 179 Beatles songs change key, and most
+  Queen and Carole King songs do.
+- [ ] **5.1c** A major/minor cue from the tonic chord's quality.
+  *Gate:* `make eval-key` beats the 5.1 baseline. ⬜ Added on 2026-12-23: chord-profile
+  key finding can't tell F major from F minor in a song that leans on borrowed minor
+  chords (Michelle switches every 10-20 s and comes out F minor throughout, under all 60
+  settings tried). Try weighting whether the tonic chord itself is major or minor;
+  measure on the whole eval and on parallel-key confusions, with Michelle as the named
+  example. Ship only if it beats the baseline; many songs borrow minor chords and stay
+  major, so it may not.
 - [ ] **5.2** Roman numerals.
   *Gate:* pattern tests. ⬜ Also spell chord roots from the detected key (Db/Eb/Bbm in
   F minor, not C#/D#/A#m) - raised in the 1.7 listening check; today
@@ -306,6 +319,11 @@ First point it's usable for practice.
   Also consider a beginner/"Maestro" split before others use it: the Detailed view and
   chord fixing assume music knowledge, and could be hidden until asked for. Raised by the
   user in 4.5's design (2026-12-20); not needed while the user is the only one.
+  Also consider adding McGill Billboard songs to the chord eval: ~740 annotated US chart
+  songs BTC never trained on, so its scores would show how it does on unseen music (the
+  Beatles set is likely in its training data, ADR-0027). The catch: each audio file must
+  be the user's own copy of the exact release the annotations were timed to. Raised in
+  5.1's design (2026-12-22).
 
 ---
 

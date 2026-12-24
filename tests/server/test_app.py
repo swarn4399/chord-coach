@@ -13,7 +13,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from engine.analysis.vocab import simplify
-from engine.core.types import CONTRACTS_SCHEMA_VERSION, Analysis, ChordEvent, FrameProbs, Section
+from engine.core.types import (
+    CONTRACTS_SCHEMA_VERSION,
+    Analysis,
+    ChordEvent,
+    FrameProbs,
+    Key,
+    KeyStretch,
+    Section,
+)
 from engine.server import app as server
 
 
@@ -100,6 +108,24 @@ def test_analyze_returns_the_sections_of_the_simple_view(
     analysis = Analysis.model_validate(response.json())
     assert analysis.sections == (section,)
     assert seen == [analysis.simple_chord_events]
+
+
+def test_analyze_returns_the_keys_of_the_detailed_view(
+    client: TestClient, fake_model: _FakeModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keys = (KeyStretch(start_time=0.0, end_time=1.0, key=Key(tonic_pitch_class=9, mode="minor")),)
+    seen: list[tuple[ChordEvent, ...]] = []
+
+    def detect_keys(events: tuple[ChordEvent, ...]) -> tuple[KeyStretch, ...]:
+        seen.append(events)
+        return keys
+
+    monkeypatch.setattr(server, "detect_keys", detect_keys)
+    response = client.post("/analyze", files={"file": ("song.wav", _silent_wav(), "audio/wav")})
+
+    analysis = Analysis.model_validate(response.json())
+    assert analysis.keys == keys
+    assert seen == [analysis.chord_events]
 
 
 def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeModel) -> None:

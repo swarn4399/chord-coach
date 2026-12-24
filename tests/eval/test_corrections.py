@@ -9,6 +9,7 @@ from engine.analysis.sections import find_sections
 from engine.analysis.vocab import simplify
 from engine.core.types import Analysis, ChordAlternative, ChordEvent, Correction, Song
 from engine.library.repo import Library, SongFixes
+from engine.theory.key import detect_keys
 from eval.corrections import HEADING, Fix, kind, report, suggestion_rank
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
@@ -116,6 +117,7 @@ def test_fixes_saved_in_a_library_are_reported_after_reopening_it(tmp_path: Path
         chord_events=CHART,
         simple_chord_events=simple,
         sections=find_sections(simple, ()),
+        keys=detect_keys(CHART),
         created_at=NOW,
     )
     library = Library(tmp_path / "library")

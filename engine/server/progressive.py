@@ -5,8 +5,8 @@ running, the whole recording so far is analysed in a worker thread, so audio kee
 arriving meanwhile; a pass that would overlap a running one is skipped, not queued.
 Each result goes through `stabilize` and out as a `ChartMessage`. `finish` waits for a
 running pass, discards it, and returns the final chart from a full pass, with its
-sections, and the beats it was segmented on, for saving (ADR-0052); live charts carry
-no sections (ADR-0045).
+sections and keys, and the beats it was segmented on, for saving (ADR-0052); live charts
+carry no sections (ADR-0045) and no keys (ADR-0057).
 """
 
 from __future__ import annotations
@@ -24,10 +24,11 @@ from engine.analysis.audio_buffer import AudioBuffer
 from engine.analysis.sections import find_sections
 from engine.analysis.stabilize import StableChart, stabilize
 from engine.analysis.vocab import simplify
-from engine.core.types import Analysis, ChordEvent, Section
+from engine.core.types import Analysis, ChordEvent, KeyStretch, Section
 from engine.models.base import ChordModel
 from engine.pipeline import Chart, analyze_samples
 from engine.server.protocol import SAMPLE_RATE_HZ, ChartMessage
+from engine.theory.key import detect_keys
 
 PASS_INTERVAL_SECONDS: Final[float] = 5.0
 _PASS_INTERVAL_SAMPLES: Final[int] = int(PASS_INTERVAL_SECONDS * SAMPLE_RATE_HZ)
@@ -86,7 +87,8 @@ class ProgressiveAnalysis:
         chart = await self._analyze(samples) if samples.size else Chart((), ())
         simple = simplify(chart.events)
         sections = find_sections(simple, chart.beat_times)
-        return self._analysis(chart.events, simple, sections), chart.beat_times
+        keys = detect_keys(chart.events)
+        return self._analysis(chart.events, simple, sections, keys), chart.beat_times
 
     def close(self) -> None:
         """The connection is gone: abandon a running pass (its thread runs to the end)."""
@@ -106,8 +108,8 @@ class ProgressiveAnalysis:
         if self._stopping:
             return
         self._chart = stabilize(self._chart, chart.events, samples.size / SAMPLE_RATE_HZ)
-        # A growing chart gets no sections: its letters would change every pass (ADR-0045).
-        analysis = self._analysis(self._chart.detailed, self._chart.simple, ())
+        # A growing chart gets no sections or keys: they'd change every pass (ADR-0045).
+        analysis = self._analysis(self._chart.detailed, self._chart.simple, (), ())
         await self._send_chart(
             ChartMessage(analysis=analysis, committed_until=self._chart.committed_until)
         )
@@ -123,6 +125,7 @@ class ProgressiveAnalysis:
         events: tuple[ChordEvent, ...],
         simple: tuple[ChordEvent, ...],
         sections: tuple[Section, ...],
+        keys: tuple[KeyStretch, ...],
     ) -> Analysis:
         return Analysis(
             song_id=self._song_id,
@@ -130,5 +133,6 @@ class ProgressiveAnalysis:
             chord_events=events,
             simple_chord_events=simple,
             sections=sections,
+            keys=keys,
             created_at=datetime.now(UTC),
         )

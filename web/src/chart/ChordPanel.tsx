@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import type { ChordEvent, Correction, Section } from '../api/generated-types'
+import type { ChordEvent, Correction, KeyStretch, Section } from '../api/generated-types'
 import { LoopControls } from '../player/LoopControls'
 import { loopFromChords, loopFromSections, type Loop } from '../player/loop'
 import { chordInLoop, fixOf } from './fixes'
 import { FixPanel } from './FixPanel'
 import { LookAhead } from './LookAhead'
+import { lastStartingAtOrBefore } from './lookup'
+import { keyName } from './symbol'
 import { Timeline } from './Timeline'
 import { ViewToggle, type ChartView } from './ViewToggle'
 
@@ -29,6 +31,8 @@ type ChordPanelProps = {
   events: readonly ChordEvent[]
   /** The finished song's sections (ADR-0045); empty while recording. */
   sections: readonly Section[]
+  /** The song's key stretches (ADR-0057); empty while recording. */
+  keys?: readonly KeyStretch[]
   /** Chords ending after this are provisional; null when the whole chart is final. */
   committedUntil: number | null
   currentTime: number
@@ -41,9 +45,9 @@ type ChordPanelProps = {
 
 /**
  * The chord panel (ADR-0038). For a song: the view toggle, look-ahead, timeline (with its
- * section lane) and loop controls. While recording (no `practice`), only the toggle and
- * the timeline, with a line until the first chords arrive and a note on dashed
- * (provisional) chords. A song kept from a failed recording notes any dashed chords left
+ * section lane and key changes) and loop controls, with the key at the playhead beside the
+ * toggle. While recording (no `practice`), only the toggle and the timeline, with a line
+ * until the first chords arrive and a note on dashed (provisional) chords. A song kept from a failed recording notes any dashed chords left
  * (ADR-0043). A saved upload opened without its file (no `practice`, a final chart) shows
  * just the toggle and the timeline (ADR-0052). A saved song's chords can be fixed: "Fix
  * chord" opens the fix panel for the one chord looped (ADR-0054).
@@ -51,6 +55,7 @@ type ChordPanelProps = {
 export function ChordPanel({
   events,
   sections,
+  keys = [],
   committedUntil,
   currentTime,
   view,
@@ -59,6 +64,9 @@ export function ChordPanel({
   fixes = null,
 }: ChordPanelProps) {
   const live = !practice && committedUntil !== null
+  // Stretches are back to back, so only before the first or after the last is none playing:
+  // show the first, or keep the last.
+  const songKey = keys[Math.max(lastStartingAtOrBefore(keys, currentTime), 0)]?.key
   // The span of the chord the fix panel is open for: looping another chord closes it.
   const [fixingSpan, setFixingSpan] = useState<string | null>(null)
   const target = practice && fixes ? chordInLoop(events, practice.loop) : undefined
@@ -70,6 +78,7 @@ export function ChordPanel({
   return (
     <section className="chord-panel" aria-label="Chords">
       <div className="chord-panel-header">
+        {songKey && <span className="song-key">Key: {keyName(songKey)}</span>}
         <ViewToggle view={view} onViewChange={onViewChange} />
       </div>
       {practice && (
@@ -92,6 +101,7 @@ export function ChordPanel({
         }
         sections={sections}
         corrections={fixes?.corrections}
+        keys={keys}
         onSelectSections={
           practice
             ? (first, last) => practice.onLoopPicked(loopFromSections(sections, first, last))

@@ -20,6 +20,8 @@ from engine.core.types import (
     ChordEvent,
     Correction,
     FrameProbs,
+    Key,
+    KeyStretch,
     Section,
     Song,
 )
@@ -97,6 +99,14 @@ def build_samples() -> dict[str, BaseModel]:
     # The whole two-bar sample chart is one section.
     section = Section(label="A", start_time=0.0, end_time=2.25)
 
+    # The Am7 is in A minor; the D7 leads off to G major: two key stretches.
+    key = Key(tonic_pitch_class=9, mode="minor")
+    stretch = KeyStretch(start_time=0.0, end_time=2.0, key=key)
+    keys = (
+        stretch,
+        KeyStretch(start_time=2.0, end_time=2.25, key=Key(tonic_pitch_class=7, mode="major")),
+    )
+
     analysis = Analysis(
         id=_ANALYSIS_ID,
         song_id=song.id,
@@ -104,6 +114,7 @@ def build_samples() -> dict[str, BaseModel]:
         chord_events=(original_event, passing_event),
         simple_chord_events=(simple_event,),
         sections=(section,),
+        keys=keys,
         created_at=_WHEN,
     )
 
@@ -123,15 +134,18 @@ def build_samples() -> dict[str, BaseModel]:
         "ChordAlternative": alternative,
         "ChordEvent": passing_event,
         "Section": section,
+        "Key": key,
+        "KeyStretch": stretch,
         "Analysis": analysis,
         "Correction": correction,
         "StartMessage": StartMessage(
             protocol_version=2, clip=AudioClip(sample_rate_hz=22050, source="mic")
         ),
         "StopMessage": StopMessage(),
-        # A live chart carries no sections (ADR-0045).
+        # A live chart carries no sections (ADR-0045) and no key (ADR-0057).
         "ChartMessage": ChartMessage(
-            analysis=analysis.model_copy(update={"sections": ()}), committed_until=12.0
+            analysis=analysis.model_copy(update={"sections": (), "key": None}),
+            committed_until=12.0,
         ),
         "StoppedMessage": StoppedMessage(samples=271215, analysis=analysis),
         "ErrorMessage": ErrorMessage(message="'start' arrived twice"),

@@ -37,6 +37,8 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         ChordEvent,
         Correction,
         FrameProbs,
+        Key,
+        KeyStretch,
         Section,
         Song,
     )
@@ -56,6 +58,8 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         ChordAlternative,
         ChordEvent,
         Section,
+        Key,
+        KeyStretch,
         Analysis,
         Correction,
         StartMessage,

@@ -1,4 +1,4 @@
-import type { ChordEvent } from '../api/generated-types'
+import type { ChordEvent, Key } from '../api/generated-types'
 
 // A copy of engine/analysis/vocab.py's _ROOT_NAME and _SYMBOL_SUFFIX (ADR-0033): keep
 // the two in step when a quality is added there. Roots are always sharps; key-aware
@@ -33,4 +33,9 @@ const SYMBOL_SUFFIX: Record<string, string> = {
 /** A player-facing chord symbol such as "Am7" or "F#". */
 export function chordSymbol(event: Pick<ChordEvent, 'root_pitch_class' | 'quality'>): string {
   return ROOT_NAMES[event.root_pitch_class] + (SYMBOL_SUFFIX[event.quality] ?? `:${event.quality}`)
+}
+
+/** A key's name, such as "A minor" (ADR-0057). Sharps, like the chords, until task 5.2. */
+export function keyName(key: Key): string {
+  return `${ROOT_NAMES[key.tonic_pitch_class]} ${key.mode}`
 }

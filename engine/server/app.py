@@ -45,6 +45,7 @@ from engine.server.protocol import (
     StoppedMessage,
 )
 from engine.server.songs import LibraryDep, router, save_recording, save_upload
+from engine.theory.key import detect_keys
 
 app = FastAPI(title="Chord Coach")
 app.include_router(router)
@@ -89,6 +90,7 @@ def analyze_upload(file: UploadFile, library: LibraryDep, model: str = "btc") ->
         chord_events=chart.events,
         simple_chord_events=simple,
         sections=find_sections(simple, chart.beat_times),
+        keys=detect_keys(chart.events),
         created_at=datetime.now(UTC),
     )
     save_upload(library, analysis, chart.beat_times, data, file.filename or "", duration)

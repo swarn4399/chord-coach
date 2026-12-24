@@ -1,0 +1,9 @@
+{
+  "detector": "Albrecht-Shanahan, 30 s window, change penalty 8",
+  "scores": {
+    "beatles": 0.8062439474527119,
+    "check": 0.8225812698438685,
+    "chain": 0.9402254645584491,
+    "key_changes": 0.672655951495781
+  }
+}

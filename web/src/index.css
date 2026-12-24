@@ -37,6 +37,11 @@ body {
 .chord-panel-header {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+}
+
+.song-key {
+  margin-right: auto;
 }
 
 .error,
@@ -118,6 +123,24 @@ body {
   background: #1e88e5;
   color: white;
   opacity: 1;
+}
+
+/* A key change (ADR-0057): a line through the track, labelled under the chord names. */
+.key-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed #8e24aa;
+  pointer-events: none;
+}
+
+.key-mark-label {
+  position: absolute;
+  bottom: 0.2rem;
+  left: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: #8e24aa;
 }
 
 /* The section lane (ADR-0046): a strip above the chord blocks. */

@@ -316,6 +316,7 @@ export default function App() {
         <ChordPanel
           events={events}
           sections={analysis?.sections ?? []}
+          keys={analysis?.keys ?? []}
           committedUntil={chart.committedUntil}
           currentTime={currentTime}
           view={view}

@@ -10,8 +10,9 @@ export interface ContractTypesRoot {
  * is the Simple view, `analysis.vocab.simplify(chord_events)`, sent alongside so the
  * web toggle is instant and the reduction rules live only in Python (ADR-0037).
  * `sections` splits a finished chart into repeated parts (ADR-0045); it is empty on a
- * live chart that is still growing. Both are derived data: once Analyses are stored
- * (Slice 4), recompute them rather than store them.
+ * live chart that is still growing. `keys` follows the song's key changes (ADR-0057):
+ * empty on a live chart, or when there are no chords to judge by. All three are derived
+ * data, recomputed from the chords rather than stored.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "Analysis".
@@ -20,6 +21,7 @@ export interface Analysis {
   chord_events: ChordEvent[];
   created_at: string;
   id?: string;
+  keys: KeyStretch[];
   model_name: string;
   sections: Section[];
   simple_chord_events: ChordEvent[];
@@ -67,6 +69,30 @@ export interface ChordAlternative {
   probability: number;
   quality: string;
   root_pitch_class: number;
+}
+/**
+ * A stretch of a song in one key, worked out from its chords (ADR-0057).
+ *
+ * A song's stretches are time-ordered and back to back: each runs from its first
+ * chord to the next stretch, the last to the end of the last chord.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "KeyStretch".
+ */
+export interface KeyStretch {
+  end_time: number;
+  key: Key;
+  start_time: number;
+}
+/**
+ * A major or minor key: its tonic as a pitch class (0=C ... 11=B), and its mode.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "Key".
+ */
+export interface Key {
+  mode: "major" | "minor";
+  tonic_pitch_class: number;
 }
 /**
  * One stretch of a song, lettered by what it repeats: "A A B A" (ADR-0045).

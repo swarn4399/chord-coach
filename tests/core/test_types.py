@@ -13,6 +13,8 @@ from engine.core.types import (
     ChordEvent,
     Correction,
     FrameProbs,
+    Key,
+    KeyStretch,
     Section,
     Song,
 )
@@ -126,13 +128,16 @@ def test_correction_wraps_original_and_corrected_events() -> None:
     assert correction.corrected.quality == "min"
 
 
-def test_analysis_carries_both_views_and_sections_through_json() -> None:
+def test_analysis_carries_both_views_sections_and_keys_through_json() -> None:
     analysis = Analysis(
         song_id="song-1",
         model_name="btc",
         chord_events=(_chord_event(quality="min7"),),
         simple_chord_events=(_chord_event(quality="min"),),
         sections=(Section(label="A", start_time=0.0, end_time=1.0),),
+        keys=(
+            KeyStretch(start_time=0.0, end_time=1.0, key=Key(tonic_pitch_class=9, mode="minor")),
+        ),
         created_at=NOW,
     )
 
