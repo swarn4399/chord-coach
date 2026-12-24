@@ -1,4 +1,4 @@
-"""The key eval's annotation reading, scoring, picking and gate (ADR-0057)."""
+"""The key eval's annotation reading, scoring, folds, picking and ship rule (ADR-0057, 0058)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,17 @@ from pathlib import Path
 import pytest
 
 from engine.core.types import Key, KeyStretch
-from engine.theory.key import KRUMHANSL_KESSLER, KeyDetector, NoteSpan
-from eval.key import SetScore, pick, regressions, time_score
+from engine.theory.key import NoteSpan
+from eval.key import (
+    Candidate,
+    SetScore,
+    album_folds,
+    error_kind,
+    pick,
+    regressions,
+    ship_failures,
+    time_score,
+)
 from eval.key_annotations import (
     AnnotatedSong,
     AnnotatedStretch,
@@ -29,8 +38,8 @@ def _write(path: Path, text: str) -> Path:
     return path
 
 
-def _song(*stretches: AnnotatedStretch) -> AnnotatedSong:
-    return AnnotatedSong("Artist", "Song", Path("song.lab"), stretches, (), 0.0, 0.0)
+def _song(*stretches: AnnotatedStretch, album: str = "01_-_Album") -> AnnotatedSong:
+    return AnnotatedSong("Artist", "Song", Path(album) / "song.lab", stretches, (), 0.0, 0.0)
 
 
 def test_stretches_skip_silence_and_no_key_and_join_a_key_across_them() -> None:
@@ -68,8 +77,8 @@ def test_chords_read_every_harte_spelling_and_count_what_they_skip(tmp_path: Pat
     chords, skipped, total = read_chords(lab)
 
     assert chords == (
-        NoteSpan(0.0, 2.0, frozenset({0, 4, 7})),
-        NoteSpan(3.0, 4.0, frozenset({1, 5, 8})),  # Db: a flat root the vocab doesn't know
+        NoteSpan(0.0, 2.0, 0, frozenset({0, 4, 7})),
+        NoteSpan(3.0, 4.0, 1, frozenset({1, 5, 8})),  # Db: a flat root the vocab doesn't know
     )
     assert (skipped, total) == (1.0, 4.0)  # D:6 isn't valid Harte; N isn't a chord
 
@@ -109,8 +118,8 @@ def test_time_in_a_mode_is_not_scored_and_uncovered_time_scores_0() -> None:
 
 
 def test_the_pick_is_the_best_score_within_the_change_limit() -> None:
-    flickering = KeyDetector(KRUMHANSL_KESSLER, window=8.0, change_penalty=1.0)
-    steady = KeyDetector(KRUMHANSL_KESSLER, window=30.0, change_penalty=4.0)
+    flickering = Candidate(smoothing=1.0, change_penalty=2.0)
+    steady = Candidate(smoothing=1.0, change_penalty=16.0)
     results = {
         flickering: SetScore(score=0.9, exact=0.9, changes=40, annotated_changes=20),
         steady: SetScore(score=0.8, exact=0.8, changes=30, annotated_changes=20),
@@ -123,3 +132,59 @@ def test_the_gate_names_each_part_that_dropped_past_the_tolerance() -> None:
     baseline = {"beatles": 0.8, "chain": 0.9}
 
     assert regressions({"beatles": 0.796, "chain": 0.8}, baseline, 0.005) == ["chain"]
+
+
+def test_folds_keep_an_album_together_and_the_white_albums_two_cds_as_one() -> None:
+    songs = [
+        _song(album="01_-_Please_Please_Me"),
+        _song(album="10CD1_-_The_Beatles"),
+        _song(album="10CD2_-_The_Beatles"),
+        _song(album="01_-_Please_Please_Me"),
+    ]
+
+    folds = album_folds(songs)
+
+    assert folds[0] == folds[3]
+    assert folds[1] == folds[2]
+    assert folds[0] != folds[1]
+
+
+@pytest.mark.parametrize(
+    ("estimate", "kind"),
+    [
+        (C_MAJOR, "exact"),
+        (Key(tonic_pitch_class=0, mode="minor"), "parallel"),
+        (A_MINOR, "relative"),
+        (Key(tonic_pitch_class=7, mode="major"), "fifth away"),
+        (Key(tonic_pitch_class=5, mode="major"), "fifth away"),
+        (Key(tonic_pitch_class=2, mode="major"), "other"),
+    ],
+)
+def test_a_found_key_is_exact_parallel_relative_a_fifth_away_or_other(
+    estimate: Key, kind: str
+) -> None:
+    assert error_kind(C_MAJOR, estimate) == kind
+
+
+BASELINE = {"beatles": 0.80, "check": 0.82, "chain": 0.94, "key_changes": 0.67}
+
+
+def test_the_learned_model_ships_when_the_check_set_rises_and_nothing_else_drops() -> None:
+    scores = {"beatles": 0.80, "check": 0.83, "chain": 0.936, "key_changes": 0.70}
+
+    assert ship_failures(scores, BASELINE) == []
+
+
+@pytest.mark.parametrize(
+    ("part", "value"),
+    [
+        ("check", 0.829),  # rose, but by less than the margin
+        ("beatles", 0.799),  # any drop on the Beatles
+        ("chain", 0.934),  # past the tolerance
+    ],
+)
+def test_the_learned_model_does_not_ship_when_one_part_falls_short(part: str, value: float) -> None:
+    scores = {"beatles": 0.80, "check": 0.83, "chain": 0.94, "key_changes": 0.67, part: value}
+
+    [failure] = ship_failures(scores, BASELINE)
+    assert failure.lower().startswith(part)

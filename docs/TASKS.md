@@ -290,14 +290,15 @@ First point it's usable for practice.
   checked on Queen and Carole King. Key changes (planned as 5.1b) were folded in on
   2026-12-23, before 5.1 was committed: 21 of 179 Beatles songs change key, and most
   Queen and Carole King songs do.
-- [ ] **5.1c** A major/minor cue from the tonic chord's quality.
-  *Gate:* `make eval-key` beats the 5.1 baseline. ⬜ Added on 2026-12-23: chord-profile
-  key finding can't tell F major from F minor in a song that leans on borrowed minor
-  chords (Michelle switches every 10-20 s and comes out F minor throughout, under all 60
-  settings tried). Try weighting whether the tonic chord itself is major or minor;
-  measure on the whole eval and on parallel-key confusions, with Michelle as the named
-  example. Ship only if it beats the baseline; many songs borrow minor chords and stay
-  major, so it may not.
+- [x] **5.1c** A learned chord-in-key model in place of 5.1's key templates.
+  *Gate:* `make eval-key` beats the 5.1 baseline by ADR-0058's rule (check set up at
+  least 0.01, cross-validated Beatles score held, nothing else down past 0.005). ✅ Each
+  chord scores log P(its type and root above the tonic | mode) from a table learned from
+  the Beatles (`make train-key`), scored by 5-fold cross-validation by album (ADR-0058).
+  Planned on 2026-12-24 as a tonic-chord major/minor cue for songs like Michelle (whose
+  F major/minor switching it still misses); measuring first showed parallel-key errors
+  were the smallest group (2.6% of scored time; a fifth away 7.2%, relative 5.4%), so
+  the user widened it to a model aimed at all three.
 - [ ] **5.2** Roman numerals.
   *Gate:* pattern tests. ⬜ Also spell chord roots from the detected key (Db/Eb/Bbm in
   F minor, not C#/D#/A#m) - raised in the 1.7 listening check; today

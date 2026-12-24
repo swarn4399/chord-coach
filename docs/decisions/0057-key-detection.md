@@ -1,6 +1,7 @@
 # 0057. Key detection: key stretches that follow key changes, from the chords
 
-**Status:** Accepted
+**Status:** Accepted; the note templates were replaced by a learned chord-in-key table
+in task 5.1c (ADR-0058). Stretches, the contract and the page stand.
 **Date:** 2026-12-23
 
 ## Context

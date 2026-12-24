@@ -4,7 +4,7 @@
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
 # used anywhere.
 
-.PHONY: setup fmt lint types boundaries gen-types check-types-gen serve fetch-btc-assets fetch-chordino fetch-eval-annotations eval eval-baseline eval-key eval-key-baseline eval-mic eval-corrections test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries gen-types check-types-gen serve fetch-btc-assets fetch-chordino fetch-eval-annotations eval eval-baseline eval-key eval-key-baseline train-key eval-mic eval-corrections test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done. Delegates to a Python script rather
 # than listing the steps below as prerequisites: a composite target with prerequisites
@@ -83,6 +83,11 @@ eval-key:
 
 eval-key-baseline:
 	uv run python -m eval.key --update-baseline
+
+# Relearn engine/theory/chord_key_table.py from the Beatles annotations (ADR-0058),
+# then commit it. `make eval-key` fails while it's stale.
+train-key:
+	uv run python -m eval.train_key
 
 # File vs mic (ADR-0048): your recordings of eval songs, saved from the page as
 # eval/data/mic/<song id>.wav, scored against the file versions. Reports, never gates.

@@ -1,12 +1,10 @@
-"""A song's keys over time, from its chords (ADR-0057).
+"""A song's keys over time, from its chords (ADR-0057, ADR-0058).
 
-Three steps:
-
-1. Local fit: for each chord, the chords within `window` seconds around its middle give
-   a 12-note profile (each note counted for as long as it sounds), correlated with all
-   24 keys' templates (the Krumhansl-Schmuckler method).
-2. Best path: one key per chord, maximising the summed fit (each chord's weighted by its
-   length) minus `change_penalty` per key change. Viterbi finds it exactly.
+1. Each chord scores against each of the 24 keys: its length in seconds x log P(its type
+   and its root above the tonic | the key's mode), from a table learned from annotated
+   songs (engine/theory/chord_key_table.py, `make train-key`).
+2. Best path: one key per chord, maximising the summed score minus `change_penalty` per
+   key change. Viterbi finds it exactly.
 3. Stretches: neighbouring chords in the same key merge.
 
 The settings are a `KeyDetector` so the key eval (eval/key.py) can tune them;
@@ -23,25 +21,28 @@ import numpy as np
 import numpy.typing as npt
 
 from engine.core.types import ChordEvent, Key, KeyStretch
-from engine.theory.chords import chord_notes
+from engine.theory import chord_key_table
+from engine.theory.chords import chord_notes, chord_type
 
 Matrix = npt.NDArray[np.float64]
 
 
 @dataclass(frozen=True)
-class KeyTemplate:
-    """How strongly each scale degree belongs to a key, tonic first."""
+class ChordKeyTable:
+    """log P(chord | mode) for a key's chords (ADR-0058), learned by `make train-key`.
 
-    name: str
-    major: tuple[float, ...]
-    minor: tuple[float, ...]
+    One row per root, counted in semitones above the tonic; one column per type in
+    `CHORD_TYPES`.
+    """
+
+    major: tuple[tuple[float, ...], ...]
+    minor: tuple[tuple[float, ...], ...]
 
 
 @dataclass(frozen=True)
 class KeyDetector:
-    template: KeyTemplate
-    window: float  # seconds of chords around each chord that judge its key
-    change_penalty: float  # how much better a new key must fit, in fit x seconds
+    table: ChordKeyTable
+    change_penalty: float  # how much better a new key must score, in log P x seconds
 
 
 @dataclass(frozen=True)
@@ -50,24 +51,14 @@ class NoteSpan:
 
     start_time: float
     end_time: float
+    root: int
     notes: frozenset[int]
 
 
-KRUMHANSL_KESSLER: Final = KeyTemplate(
-    "Krumhansl-Kessler",
-    major=(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88),
-    minor=(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17),
-)
+LEARNED_TABLE: Final = ChordKeyTable(chord_key_table.MAJOR, chord_key_table.MINOR)
 
-# Albrecht and Shanahan's, from a corpus of 490 pieces (Music Perception, 2013).
-ALBRECHT_SHANAHAN: Final = KeyTemplate(
-    "Albrecht-Shanahan",
-    major=(0.238, 0.006, 0.111, 0.006, 0.137, 0.094, 0.016, 0.214, 0.009, 0.080, 0.008, 0.081),
-    minor=(0.220, 0.006, 0.104, 0.123, 0.019, 0.103, 0.012, 0.214, 0.062, 0.022, 0.061, 0.052),
-)
-
-# The settings the key eval picked (ADR-0057).
-DEFAULT_DETECTOR: Final = KeyDetector(ALBRECHT_SHANAHAN, window=30.0, change_penalty=8.0)
+# The settings the key eval picked (ADR-0058).
+DEFAULT_DETECTOR: Final = KeyDetector(LEARNED_TABLE, change_penalty=24.0)
 
 _KEYS: Final = tuple(
     Key(tonic_pitch_class=tonic, mode=mode) for mode in ("major", "minor") for tonic in range(12)
@@ -78,8 +69,12 @@ def detect_keys(
     events: Sequence[ChordEvent], detector: KeyDetector = DEFAULT_DETECTOR
 ) -> tuple[KeyStretch, ...]:
     """The key stretches of a time-ordered chart; empty when there are no chords."""
-    spans = [NoteSpan(e.start_time, e.end_time, chord_notes(e)) for e in events]
-    return find_keys(spans, detector)
+    return find_keys(note_spans(events), detector)
+
+
+def note_spans(events: Sequence[ChordEvent]) -> list[NoteSpan]:
+    """A chart's chords as note spans."""
+    return [NoteSpan(e.start_time, e.end_time, e.root_pitch_class, chord_notes(e)) for e in events]
 
 
 def find_keys(
@@ -89,48 +84,46 @@ def find_keys(
     sounding = [span for span in spans if span.notes]
     if not sounding:
         return ()
-    seconds = np.array([span.end_time - span.start_time for span in sounding])
-    fits = _local_fits(sounding, detector) * seconds[:, np.newaxis]
-    return _stretches(sounding, _best_path(fits, detector.change_penalty))
+    return key_path(sounding, table_scores(sounding, detector.table), detector.change_penalty)
 
 
-def _local_fits(spans: Sequence[NoteSpan], detector: KeyDetector) -> Matrix:
-    """Each span's correlation with each key (rows: spans, columns: `_KEYS`)."""
-    starts = np.array([span.start_time for span in spans])
-    ends = np.array([span.end_time for span in spans])
-    notes = np.zeros((len(spans), 12))
-    for row, span in enumerate(spans):
-        notes[row, sorted(span.notes)] = 1.0
-    middles = (starts + ends) / 2
-    low = middles[:, np.newaxis] - detector.window / 2
-    high = middles[:, np.newaxis] + detector.window / 2
-    overlap = np.minimum(ends, high) - np.maximum(starts, low)  # rows: judged, columns: judging
-    profiles = np.clip(overlap, 0.0, None) @ notes
-    return _standardize(profiles) @ _standardize(_key_weights(detector.template)).T
+def table_scores(spans: Sequence[NoteSpan], table: ChordKeyTable) -> Matrix:
+    """Each span's seconds x log P(its type and root | each key) (columns: `_KEYS`)."""
+    seconds = np.array([span.end_time - span.start_time for span in spans])
+    roots = np.array([span.root for span in spans])
+    types = np.array([chord_type(span.root, span.notes) for span in spans])
+    tables = np.array([table.major, table.minor])  # mode, relative root, type
+    modes = np.array([0 if key.mode == "major" else 1 for key in _KEYS])
+    tonics = np.array([key.tonic_pitch_class for key in _KEYS])
+    relative = (roots[:, np.newaxis] - tonics) % 12
+    scores: Matrix = tables[modes, relative, types[:, np.newaxis]] * seconds[:, np.newaxis]
+    return scores
 
 
-def _key_weights(template: KeyTemplate) -> Matrix:
-    """The template turned to each key's tonic, one row per key in `_KEYS`."""
-    weights = {"major": template.major, "minor": template.minor}
-    return np.array([np.roll(weights[k.mode], k.tonic_pitch_class) for k in _KEYS])
+def key_path(
+    spans: Sequence[NoteSpan], scores: Matrix, change_penalty: float
+) -> tuple[KeyStretch, ...]:
+    """The stretches of the best path through per-span key scores (columns: `_KEYS`).
+
+    The key eval also runs 5.1's template scores through it, for comparison.
+    """
+    return _stretches(spans, _best_path(scores, change_penalty))
 
 
-def _standardize(rows: Matrix) -> Matrix:
-    """Rows centred and scaled so a dot product of two is their correlation."""
-    centred = rows - rows.mean(axis=1, keepdims=True)
-    result: Matrix = centred / np.linalg.norm(centred, axis=1, keepdims=True)
-    return result
+def key_columns() -> tuple[Key, ...]:
+    """The keys in score-column order: C major ... B major, then C minor ... B minor."""
+    return _KEYS
 
 
-def _best_path(fits: Matrix, change_penalty: float) -> list[int]:
-    """The key index per span maximising the summed fit minus a penalty per change.
+def _best_path(scores: Matrix, change_penalty: float) -> list[int]:
+    """The key index per span maximising the summed score minus a penalty per change.
 
     A tie keeps the current key, then goes to the first key in `_KEYS`.
     """
-    total = fits[0].copy()
+    total = scores[0].copy()
     came_from = []
     stay = np.arange(len(_KEYS))
-    for row in fits[1:]:
+    for row in scores[1:]:
         best = int(np.argmax(total))
         switch = total[best] - change_penalty
         came_from.append(np.where(total >= switch, stay, best))

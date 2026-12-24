@@ -1,9 +1,9 @@
 {
-  "detector": "Albrecht-Shanahan, 30 s window, change penalty 8",
+  "detector": "learned, smoothing 30 s, change penalty 24",
   "scores": {
-    "beatles": 0.8062439474527119,
-    "check": 0.8225812698438685,
-    "chain": 0.9402254645584491,
-    "key_changes": 0.672655951495781
+    "beatles": 0.8320707583336581,
+    "check": 0.8450270752236284,
+    "chain": 0.9450819574720111,
+    "key_changes": 0.7385806247676605
   }
 }

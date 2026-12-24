@@ -53,6 +53,7 @@ make check     # lint, types and tests for both halves — must be green before 
 make eval      # accuracy on the eval set; needs `make fetch-eval-annotations` and your own
                # audio in eval/data/audio/ (see eval/songs.py)
 make eval-key  # key detection on ~200 annotated songs and the eval set's audio
+make train-key  # relearn the chord-in-key table the key detector uses (then commit it)
 make eval-corrections  # where your chord fixes in data/ disagreed with the model
 ```
 

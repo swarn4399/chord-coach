@@ -13,6 +13,7 @@ counted.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,6 +46,11 @@ class AnnotatedSong:
     chords: tuple[NoteSpan, ...]
     skipped_seconds: float  # chords mir_eval can't read
     chord_seconds: float
+
+    @property
+    def album(self) -> str:
+        """The album folder the chords sit in; the White Album's two CDs are one album."""
+        return re.sub(r"CD\d", "", self.chordlab.parent.name)
 
     @property
     def changes(self) -> int:
@@ -114,5 +120,5 @@ def read_chords(chordlab: Path) -> tuple[tuple[NoteSpan, ...], float, float]:
             continue
         total += seconds
         pitches = frozenset((root + int(interval)) % 12 for interval in notes.nonzero()[0])
-        chords.append(NoteSpan(float(start), float(end), pitches))
+        chords.append(NoteSpan(float(start), float(end), int(root), pitches))
     return tuple(chords), skipped, total
