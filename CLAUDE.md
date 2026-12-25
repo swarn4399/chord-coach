@@ -47,17 +47,18 @@ engine.core  <-  engine.analysis / engine.theory / engine.models  <-  engine.lib
 Changes to any of the following need **user approval first** (Rule #1), plus an ADR
 in `docs/decisions/` and a version bump on the thing that changed:
 
-- `engine/core/__init__.py` (or wherever the pydantic contract types land — `Song`,
-  `AudioClip`, `FrameProbs`, `ChordEvent`, `Analysis`, `Correction`)
-- the WebSocket protocol (`engine/server/protocol.py`, once it exists)
-- the DB schema (`engine/library/schema.sql`, once it exists)
+- the pydantic contract types: every type in `engine/core/types.py` (`Song`, `ChordEvent`,
+  `Analysis`, `KeyStretch`, `ChordLabel`, `Correction`, ...)
+- the WebSocket protocol (`engine/server/protocol.py`)
+- the DB schema (`engine/library/schema.sql`)
 
 ## Testing rules
 
 - Every task ships with tests. No task is done until `make check` passes.
 - Bug fix = failing test first, then the fix.
-- Every model or analysis change also runs `make eval` against `eval/baseline.json`
-  once that harness exists (Slice 1) — no silent accuracy regressions.
+- Every model or analysis change also runs `make eval` against `eval/baseline.json`,
+  and every key-detection change runs `make eval-key` against `eval/baseline-key.json`
+  — no silent accuracy regressions.
 
 ## Code style
 

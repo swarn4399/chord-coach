@@ -2,12 +2,14 @@
 
 A personal practice tool for learning songs by ear at the keyboard. Load a song file, or
 play one on any speaker and let Chord Coach listen through the browser's mic, and it
-builds a play-along chord chart you can loop and slow down. Theory labels explaining
-*why* the transitions sound good are planned (Slice 5).
+builds a play-along chord chart you can loop and slow down, with each chord's key and
+Roman numeral. Naming common progressions and explaining *why* they sound good are
+next (Slice 5).
 
 Status: **Slices 0–4 are done**: songs are saved, reopened and renamed, and their chords
-can be fixed (tasks 4.1–4.6). Theory (Slice 5) has started: the key, following key
-changes, and each chord's Roman numeral (tasks 5.1–5.2). See
+can be fixed (tasks 4.1–4.6). Theory (Slice 5) is under way: the key, following key
+changes (tasks 5.1, 5.1c), and each chord's Roman numeral (task 5.2) are done; the
+pattern matcher (5.3), explanations (5.4) and a theory panel (5.5) are next. See
 [`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
 
 ## What works today
@@ -27,11 +29,14 @@ changes, and each chord's Roman numeral (tasks 5.1–5.2). See
   marked on the timeline. It's worked out from the chords, so fixing a chord can change it.
 - **Roman numerals:** each chord shows its numeral in the key under its name (V7/V,
   ♭VII, ii7, ...), and chord names are spelled for the key (Db and Bbm in F minor).
+  A recording gets them when it stops; while it builds, names use sharps.
 - **Fixing chords:** loop one chord and press *Fix chord* to pick from the model's
   next-best guesses or any chord. Fixes are saved, marked on the chart and can be undone.
 - **Accuracy eval:** BTC is scored against Isophonics annotations of 10 Beatles songs
-  (`eval/baseline.json`), and file vs mic on your own recordings of them. A report on
-  your fixes shows where you disagreed with the model.
+  (`eval/baseline.json`), and file vs mic on your own recordings of them. Key detection
+  is scored on ~200 annotated Beatles, Queen and Carole King songs
+  (`eval/baseline-key.json`). A report on your fixes shows where you disagreed with the
+  model.
 
 ## Running it
 
@@ -54,9 +59,11 @@ For development:
 make check     # lint, types and tests for both halves — must be green before any commit
 make eval      # accuracy on the eval set; needs `make fetch-eval-annotations` and your own
                # audio in eval/data/audio/ (see eval/songs.py)
+make eval-mic  # file vs mic: your recordings of eval songs in eval/data/mic/ (reports only)
 make eval-key  # key detection on ~200 annotated songs and the eval set's audio
 make train-key  # relearn the chord-in-key table the key detector uses (then commit it)
 make eval-corrections  # where your chord fixes in data/ disagreed with the model
+make gen-types  # regenerate the page's types and fixtures after a contract change
 ```
 
 ## Layout

@@ -11,12 +11,12 @@ This is the *shape* of the system, not its progress — see
 
 ```
 engine/
-  core/        types.py — Song, AudioClip, FrameProbs, ChordEvent, Analysis, Correction (pydantic, versioned)
+  core/        types.py — Song, AudioClip, FrameProbs, ChordEvent, Section, Key, KeyStretch, ChordLabel, Analysis, Correction (pydantic, versioned)
   models/      base.py ChordModel (protocol) · registry.py · btc.py · chordino.py
-  analysis/    pure: features, beats, segment, vocab, sections, progressive
-  theory/      pure: key, roman, patterns · explain/ (Explainer protocol: haiku.py, fake.py, later finetuned.py)
-  library/     repo.py (only DB access) · schema.sql · fingerprint.py
-  server/      app.py · protocol.py (WS v1 messages) · routes/
+  analysis/    pure: beats, segment, stabilize, vocab, sections, corrections, audio_buffer
+  theory/      pure: chords, key (+ chord_key_table, generated), numerals, patterns · explain/ (Explainer protocol: haiku.py, fake.py, later finetuned.py)
+  library/     repo.py (only DB access; recognises a re-uploaded file by its hash) · schema.sql · migrations/
+  server/      app.py · protocol.py (versioned WS messages) · songs.py (library routes) · progressive.py (live charts)
   cli.py       `chord-coach analyze` - a second adapter beside server (ADR-0029)
   pipeline.py  model -> beats -> segment(), shared by server and cli (ADR-0032)
 web/src/       capture/ (AudioWorklet) · api/ (generated types) · player/ · chart/ · library/ · theory/

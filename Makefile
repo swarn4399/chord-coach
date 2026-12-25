@@ -76,8 +76,9 @@ eval:
 eval-baseline:
 	uv run python -m eval.run --model $(MODEL) --update-baseline
 
-# Key detection (ADR-0057): templates on ~200 annotated songs, then BTC's chords on the
-# 10 songs above. Gates against eval/baseline-key.json, like `make eval`.
+# Key detection (ADR-0057, ADR-0058): the learned chord-in-key table on ~200 annotated
+# songs, then BTC's chords on the 10 songs above. Gates against eval/baseline-key.json,
+# like `make eval`.
 eval-key:
 	uv run python -m eval.key
 
