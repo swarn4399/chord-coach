@@ -11,6 +11,7 @@ from engine.core.types import (
     Analysis,
     AudioClip,
     ChordEvent,
+    ChordLabel,
     Correction,
     FrameProbs,
     Key,
@@ -128,6 +129,10 @@ def test_correction_wraps_original_and_corrected_events() -> None:
     assert correction.corrected.quality == "min"
 
 
+A_MINOR = Key(tonic_pitch_class=9, mode="minor")
+SHARPS = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+
 def test_analysis_carries_both_views_sections_and_keys_through_json() -> None:
     analysis = Analysis(
         song_id="song-1",
@@ -135,9 +140,9 @@ def test_analysis_carries_both_views_sections_and_keys_through_json() -> None:
         chord_events=(_chord_event(quality="min7"),),
         simple_chord_events=(_chord_event(quality="min"),),
         sections=(Section(label="A", start_time=0.0, end_time=1.0),),
-        keys=(
-            KeyStretch(start_time=0.0, end_time=1.0, key=Key(tonic_pitch_class=9, mode="minor")),
-        ),
+        keys=(KeyStretch(start_time=0.0, end_time=1.0, key=A_MINOR, root_names=SHARPS),),
+        chord_labels=(ChordLabel(root_name="A", numeral="i7"),),
+        simple_chord_labels=(ChordLabel(root_name="A", numeral="i"),),
         created_at=NOW,
     )
 
@@ -166,3 +171,31 @@ def test_analysis_requires_its_derived_views(missing: str) -> None:
 def test_section_rejects_end_before_start() -> None:
     with pytest.raises(ValidationError, match="end_time must be greater"):
         Section(label="A", start_time=2.0, end_time=1.0)
+
+
+def _analysis_labelled(*labels: ChordLabel) -> Analysis:
+    return Analysis(
+        song_id="song-1",
+        model_name="btc",
+        chord_events=(_chord_event(),),
+        simple_chord_events=(_chord_event(),),
+        sections=(),
+        keys=(),
+        chord_labels=labels,
+        simple_chord_labels=(),
+        created_at=NOW,
+    )
+
+
+def test_chord_labels_must_be_one_per_chord_or_none() -> None:
+    label = ChordLabel(root_name="C", numeral="I")
+
+    assert _analysis_labelled().chord_labels == ()
+    assert _analysis_labelled(label).chord_labels == (label,)
+    with pytest.raises(ValidationError, match="one per chord"):
+        _analysis_labelled(label, label)
+
+
+def test_a_key_stretch_spells_all_12_pitch_classes() -> None:
+    with pytest.raises(ValidationError):
+        KeyStretch(start_time=0.0, end_time=1.0, key=A_MINOR, root_names=SHARPS[:11])

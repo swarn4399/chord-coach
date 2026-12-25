@@ -242,6 +242,27 @@ body {
   opacity: 0.45;
 }
 
+/* The look-ahead's key-change mark, before the first chord in the new key (ADR-0059). */
+.upcoming .key-change {
+  align-self: center;
+  font-size: 1rem;
+  opacity: 0.7;
+}
+
+/* A chord's name with its Roman numeral under it, cut short rather than wrapped (ADR-0059). */
+.chord-name,
+.numeral {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.numeral {
+  font-size: 0.6em;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
 .countdown {
   margin: 0 0 0 auto;
   font-variant-numeric: tabular-nums;

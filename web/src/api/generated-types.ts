@@ -11,20 +11,24 @@ export interface ContractTypesRoot {
  * web toggle is instant and the reduction rules live only in Python (ADR-0037).
  * `sections` splits a finished chart into repeated parts (ADR-0045); it is empty on a
  * live chart that is still growing. `keys` follows the song's key changes (ADR-0057):
- * empty on a live chart, or when there are no chords to judge by. All three are derived
- * data, recomputed from the chords rather than stored.
+ * empty on a live chart, or when there are no chords to judge by. `chord_labels` and
+ * `simple_chord_labels` read each chord of a view in its key (ADR-0059), one per chord
+ * in the same order, or empty with no keys. All are derived data, recomputed from the
+ * chords rather than stored.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "Analysis".
  */
 export interface Analysis {
   chord_events: ChordEvent[];
+  chord_labels: ChordLabel[];
   created_at: string;
   id?: string;
   keys: KeyStretch[];
   model_name: string;
   sections: Section[];
   simple_chord_events: ChordEvent[];
+  simple_chord_labels: ChordLabel[];
   song_id: string;
 }
 /**
@@ -71,10 +75,23 @@ export interface ChordAlternative {
   root_pitch_class: number;
 }
 /**
+ * How a chord reads in its key stretch (ADR-0059): its root spelled for the key
+ * ("Db", not "C#", in F minor) and its Roman numeral ("bVII", "V7/V").
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "ChordLabel".
+ */
+export interface ChordLabel {
+  numeral: string;
+  root_name: string;
+}
+/**
  * A stretch of a song in one key, worked out from its chords (ADR-0057).
  *
  * A song's stretches are time-ordered and back to back: each runs from its first
- * chord to the next stretch, the last to the end of the last chord.
+ * chord to the next stretch, the last to the end of the last chord. `root_names` is how
+ * each pitch class (0=C ... 11=B) is usually spelled in the key (ADR-0059): the page
+ * names chords that aren't in the chart (the fix panel's) with it.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "KeyStretch".
@@ -82,6 +99,11 @@ export interface ChordAlternative {
 export interface KeyStretch {
   end_time: number;
   key: Key;
+  /**
+   * @minItems 12
+   * @maxItems 12
+   */
+  root_names: [string, string, string, string, string, string, string, string, string, string, string, string];
   start_time: number;
 }
 /**

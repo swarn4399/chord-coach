@@ -23,9 +23,7 @@ afterEach(() => {
 describe('Timeline loop selection', () => {
   it('selects a clicked chord, and extends the range with shift-click', () => {
     const onSelectChords = vi.fn()
-    render(
-      <Timeline events={events} currentTime={0} loop={null} onSelectChords={onSelectChords} />,
-    )
+    render(<Timeline events={events} currentTime={0} loop={null} onSelectChords={onSelectChords} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'F' }))
     fireEvent.click(screen.getByRole('button', { name: 'A' }), { shiftKey: true })
@@ -38,9 +36,7 @@ describe('Timeline loop selection', () => {
 
   it('a plain click starts a new range', () => {
     const onSelectChords = vi.fn()
-    render(
-      <Timeline events={events} currentTime={0} loop={null} onSelectChords={onSelectChords} />,
-    )
+    render(<Timeline events={events} currentTime={0} loop={null} onSelectChords={onSelectChords} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'F' }))
     fireEvent.click(screen.getByRole('button', { name: 'G' }))
@@ -222,5 +218,35 @@ describe('Timeline fixes', () => {
     expect(fixed.className).toContain('fixed')
     expect(fixed.getAttribute('title')).toBe('Fixed by you (was Dm)')
     expect(screen.getByRole('button', { name: 'C' }).className).not.toContain('fixed')
+  })
+})
+
+describe('Timeline numerals (ADR-0059)', () => {
+  it('names each chord spelled for the key, with its numeral under it', () => {
+    const flat = [chord(0, 2, 1), chord(2, 4, 0)]
+    const labels = [
+      { root_name: 'Db', numeral: '♭II' },
+      { root_name: 'C', numeral: 'I' },
+    ]
+    const { container } = render(
+      <Timeline
+        events={flat}
+        currentTime={0}
+        loop={null}
+        labelOf={(event) => labels[flat.indexOf(event)]}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Db ♭II' })).toBeTruthy()
+    expect([...container.querySelectorAll('.numeral')].map((n) => n.textContent)).toEqual([
+      '♭II',
+      'I',
+    ])
+  })
+
+  it('shows plain sharp names without labels, as on a live chart', () => {
+    render(<Timeline events={[chord(0, 2, 1)]} currentTime={0} loop={null} />)
+
+    expect(screen.getByRole('button', { name: 'C#' })).toBeTruthy()
   })
 })

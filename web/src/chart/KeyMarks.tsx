@@ -17,7 +17,7 @@ export function KeyMarks({ keys, pxPerSecond }: KeyMarksProps) {
       className="key-mark"
       style={{ left: stretch.start_time * pxPerSecond }}
     >
-      <span className="key-mark-label">→ {keyName(stretch.key)}</span>
+      <span className="key-mark-label">→ {keyName(stretch)}</span>
     </div>
   ))
 }

@@ -228,6 +228,11 @@ export default function App() {
     : view === 'simple'
       ? analysis.simple_chord_events
       : analysis.chord_events
+  const labels = !analysis
+    ? []
+    : view === 'simple'
+      ? analysis.simple_chord_labels
+      : analysis.chord_labels
   const ready = status.kind === 'ready' && audioUrl !== null
   const openId = status.kind === 'ready' ? (status.analysis?.song_id ?? null) : null
   const busy = status.kind === 'analyzing' || status.kind === 'recording'
@@ -317,6 +322,7 @@ export default function App() {
           events={events}
           sections={analysis?.sections ?? []}
           keys={analysis?.keys ?? []}
+          labels={labels}
           committedUntil={chart.committedUntil}
           currentTime={currentTime}
           view={view}

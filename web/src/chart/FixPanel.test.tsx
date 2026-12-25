@@ -114,3 +114,23 @@ describe('FixPanel', () => {
     expect(onCancel).toHaveBeenCalled()
   })
 })
+
+describe('FixPanel spelling (ADR-0059)', () => {
+  const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
+  const Db: ChordEvent = {
+    start_time: 0,
+    end_time: 2,
+    root_pitch_class: 1,
+    quality: 'maj',
+    alternatives: [{ root_pitch_class: 10, quality: 'min', probability: 0.2 }],
+  }
+
+  it('spells the chord, its suggestions and the Other… roots for the key', () => {
+    show({ chord: Db, label: { root_name: 'Db', numeral: 'I' }, rootNames: FLATS })
+
+    expect(screen.getByRole('heading').textContent).toBe('Fix Db (0:00.0 – 0:02.0)')
+    expect(screen.getByRole('button', { name: 'Bbm' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Other…' }))
+    expect(within(group('Root')).getByRole('button', { name: 'Gb' })).toBeTruthy()
+  })
+})

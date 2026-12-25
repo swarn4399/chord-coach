@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from engine.core.types import Key, KeyStretch
+from engine.core.types import Key
 from engine.theory.key import NoteSpan
+from engine.theory.numerals import key_stretch
 from eval.key import (
     Candidate,
     SetScore,
@@ -97,8 +98,8 @@ def test_songs_pair_keys_with_chords_by_file_name_and_count_key_changes(tmp_path
 def test_the_time_score_weighs_each_key_by_how_long_it_overlaps() -> None:
     song = _song(AnnotatedStretch(0.0, 10.0, "A:minor", A_MINOR))
     found = (
-        KeyStretch(start_time=0.0, end_time=5.0, key=A_MINOR),
-        KeyStretch(start_time=5.0, end_time=10.0, key=C_MAJOR),  # the relative key: 0.3
+        key_stretch(0.0, 5.0, A_MINOR),
+        key_stretch(5.0, 10.0, C_MAJOR),  # the relative key: 0.3
     )
 
     weighted, exact, scored = time_score(song, found)
@@ -112,7 +113,7 @@ def test_time_in_a_mode_is_not_scored_and_uncovered_time_scores_0() -> None:
         AnnotatedStretch(0.0, 4.0, "E", E_MAJOR),
         AnnotatedStretch(4.0, 8.0, "G:mixolydian", None),
     )
-    found = (KeyStretch(start_time=2.0, end_time=8.0, key=E_MAJOR),)
+    found = (key_stretch(2.0, 8.0, E_MAJOR),)
 
     assert time_score(song, found) == (0.5, 0.5, 4.0)
 

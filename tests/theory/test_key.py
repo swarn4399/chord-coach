@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from engine.core.types import ChordEvent, Key, KeyStretch
+from engine.core.types import ChordEvent, Key
 from engine.theory.key import (
     DEFAULT_DETECTOR,
     LEARNED_TABLE,
@@ -13,6 +13,7 @@ from engine.theory.key import (
     detect_keys,
     find_keys,
 )
+from engine.theory.numerals import key_stretch
 
 C, D, E, F, G, A, B_FLAT = 0, 2, 4, 5, 7, 9, 10
 C_MAJOR = Key(tonic_pitch_class=C, mode="major")
@@ -46,7 +47,7 @@ def _keys(chords: list[ChordEvent], detector: KeyDetector = DEFAULT_DETECTOR) ->
 def test_a_progression_in_one_key_is_one_stretch_over_all_its_chords() -> None:
     chords = _progression(*_cadence(C))
 
-    assert detect_keys(chords) == (KeyStretch(start_time=0, end_time=32, key=C_MAJOR),)
+    assert detect_keys(chords) == (key_stretch(0, 32, C_MAJOR),)
 
 
 def test_a_minor_progression_with_its_raised_dominant_is_minor() -> None:
@@ -99,7 +100,7 @@ def test_spans_without_notes_are_skipped_and_the_stretch_covers_the_gap() -> Non
         NoteSpan(8.0, 12.0, C, frozenset({C, E, G})),
     ]
 
-    assert find_keys(spans) == (KeyStretch(start_time=0, end_time=12, key=C_MAJOR),)
+    assert find_keys(spans) == (key_stretch(0, 12, C_MAJOR),)
 
 
 def test_no_chords_give_no_keys() -> None:

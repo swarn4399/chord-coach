@@ -1,6 +1,6 @@
 # 0007. Theory pipeline: key → Roman numerals → pattern matcher → cached LLM "why"
 
-**Status:** Accepted
+**Status:** Accepted; Roman numerals come from our own rules in `engine/theory/numerals.py`, not `music21` (amended by [0059](0059-roman-numerals.md))
 **Date:** 2026-12-09
 
 ## Context

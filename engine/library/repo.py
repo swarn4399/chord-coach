@@ -28,6 +28,7 @@ from engine.analysis.sections import find_sections
 from engine.analysis.vocab import QUALITIES, longest_under, simplify
 from engine.core.types import Analysis, ChordAlternative, ChordEvent, Correction, Song
 from engine.theory.key import detect_keys
+from engine.theory.numerals import label_chords
 
 # Must equal the `PRAGMA user_version` at the end of schema.sql.
 SCHEMA_VERSION: Final[int] = 3
@@ -418,6 +419,7 @@ def _load_analysis(
     events = apply_corrections(_load_events(connection, analysis_id), corrections)
     beat_times = struct.unpack(f"<{len(beat_blob) // 8}d", beat_blob)
     simple = simplify(events)
+    keys = detect_keys(events)
     analysis = Analysis(
         id=analysis_id,
         song_id=song_id,
@@ -425,7 +427,9 @@ def _load_analysis(
         chord_events=events,
         simple_chord_events=simple,
         sections=find_sections(simple, beat_times),
-        keys=detect_keys(events),
+        keys=keys,
+        chord_labels=label_chords(events, keys),
+        simple_chord_labels=label_chords(simple, keys),
         created_at=datetime.fromisoformat(created_at),
     )
     return analysis, corrections

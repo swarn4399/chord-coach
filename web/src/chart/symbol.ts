@@ -1,8 +1,10 @@
-import type { ChordEvent, Key } from '../api/generated-types'
+import type { ChordEvent, KeyStretch } from '../api/generated-types'
+import { lastStartingAtOrBefore } from './lookup'
 
 // A copy of engine/analysis/vocab.py's _ROOT_NAME and _SYMBOL_SUFFIX (ADR-0033): keep
-// the two in step when a quality is added there. Roots are always sharps; key-aware
-// spelling is task 5.2.
+// the two in step when a quality is added there. These sharp names are only the fallback
+// for a chart without keys (a live recording); otherwise the server spells roots for the
+// key (ADR-0059).
 export const ROOT_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 const SYMBOL_SUFFIX: Record<string, string> = {
@@ -30,12 +32,24 @@ const SYMBOL_SUFFIX: Record<string, string> = {
   min13: 'm13',
 }
 
-/** A player-facing chord symbol such as "Am7" or "F#". */
-export function chordSymbol(event: Pick<ChordEvent, 'root_pitch_class' | 'quality'>): string {
-  return ROOT_NAMES[event.root_pitch_class] + (SYMBOL_SUFFIX[event.quality] ?? `:${event.quality}`)
+/** A player-facing chord symbol such as "Am7" or "Db", its root spelled as given. */
+export function chordSymbol(
+  event: Pick<ChordEvent, 'root_pitch_class' | 'quality'>,
+  rootName: string = ROOT_NAMES[event.root_pitch_class],
+): string {
+  return rootName + (SYMBOL_SUFFIX[event.quality] ?? `:${event.quality}`)
 }
 
-/** A key's name, such as "A minor" (ADR-0057). Sharps, like the chords, until task 5.2. */
-export function keyName(key: Key): string {
-  return `${ROOT_NAMES[key.tonic_pitch_class]} ${key.mode}`
+/** A key stretch's key, such as "Db major", spelled for the key (ADR-0059). */
+export function keyName(stretch: KeyStretch): string {
+  return `${stretch.root_names[stretch.key.tonic_pitch_class]} ${stretch.key.mode}`
+}
+
+/**
+ * How each root is usually spelled at time `t`: the key stretch's spellings (the first
+ * stretch's before it starts), or sharps without keys.
+ */
+export function rootNamesAt(keys: readonly KeyStretch[], t: number): readonly string[] {
+  if (keys.length === 0) return ROOT_NAMES
+  return keys[Math.max(lastStartingAtOrBefore(keys, t), 0)].root_names
 }

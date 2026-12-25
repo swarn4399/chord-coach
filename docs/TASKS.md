@@ -299,10 +299,15 @@ First point it's usable for practice.
   F major/minor switching it still misses); measuring first showed parallel-key errors
   were the smallest group (2.6% of scored time; a fifth away 7.2%, relative 5.4%), so
   the user widened it to a model aimed at all three.
-- [ ] **5.2** Roman numerals.
-  *Gate:* pattern tests. ⬜ Also spell chord roots from the detected key (Db/Eb/Bbm in
-  F minor, not C#/D#/A#m) - raised in the 1.7 listening check; today
-  `vocab.chord_symbol` always uses sharps.
+- [x] **5.2** Roman numerals.
+  *Gate:* pattern tests. ✅ Each chord gets a numeral against its key stretch, and its
+  root spelled for the key (Db/Eb/Bbm in F minor, not C#/D#/A#m, raised in the 1.7
+  listening check), from our own rules in `engine/theory/numerals.py` rather than
+  music21 (ADR-0059). Applied chords (V7/V, vii°7/ii) are named when the next chord
+  confirms them. Contract v6 carries one label per chord of each view; the page shows
+  the numeral under each chord name, and the look-ahead marks a key change. The
+  spelling rule (fewer accidentals, flats on a tie) was checked against the annotators'
+  spellings in the key eval's songs: 1,225 of 1,371 chromatic roots agree.
 - [ ] **5.3** Pattern matcher (one test file per pattern).
   *Gate:* pattern tests. ⬜
 - [ ] **5.4** LLM explainer behind an `Explainer` interface + cache, with a fake
@@ -325,6 +330,9 @@ First point it's usable for practice.
   Beatles set is likely in its training data, ADR-0027). The catch: each audio file must
   be the user's own copy of the exact release the annotations were timed to. Raised in
   5.1's design (2026-12-22).
+  Also consider measuring the Roman numerals against the Rock Corpus (de Clercq and
+  Temperley's numeral analyses of 200 rock songs), once its licence and format are
+  checked: 5.2's numerals are tested only by pattern tests (ADR-0059).
 
 ---
 

@@ -46,6 +46,7 @@ from engine.server.protocol import (
 )
 from engine.server.songs import LibraryDep, router, save_recording, save_upload
 from engine.theory.key import detect_keys
+from engine.theory.numerals import label_chords
 
 app = FastAPI(title="Chord Coach")
 app.include_router(router)
@@ -84,13 +85,16 @@ def analyze_upload(file: UploadFile, library: LibraryDep, model: str = "btc") ->
         chart = analyze(audio, chord_model)
         duration = float(librosa.get_duration(path=audio))
     simple = simplify(chart.events)
+    keys = detect_keys(chart.events)
     analysis = Analysis(
         song_id=str(uuid4()),
         model_name=model,
         chord_events=chart.events,
         simple_chord_events=simple,
         sections=find_sections(simple, chart.beat_times),
-        keys=detect_keys(chart.events),
+        keys=keys,
+        chord_labels=label_chords(chart.events, keys),
+        simple_chord_labels=label_chords(simple, keys),
         created_at=datetime.now(UTC),
     )
     save_upload(library, analysis, chart.beat_times, data, file.filename or "", duration)

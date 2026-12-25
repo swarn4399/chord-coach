@@ -29,6 +29,7 @@ from engine.models.base import ChordModel
 from engine.pipeline import Chart, analyze_samples
 from engine.server.protocol import SAMPLE_RATE_HZ, ChartMessage
 from engine.theory.key import detect_keys
+from engine.theory.numerals import label_chords
 
 PASS_INTERVAL_SECONDS: Final[float] = 5.0
 _PASS_INTERVAL_SAMPLES: Final[int] = int(PASS_INTERVAL_SECONDS * SAMPLE_RATE_HZ)
@@ -134,5 +135,7 @@ class ProgressiveAnalysis:
             simple_chord_events=simple,
             sections=sections,
             keys=keys,
+            chord_labels=label_chords(events, keys),
+            simple_chord_labels=label_chords(simple, keys),
             created_at=datetime.now(UTC),
         )

@@ -1,12 +1,19 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
-import type { ChordEvent, Correction, KeyStretch, Section } from '../api/generated-types'
+import type {
+  ChordEvent,
+  ChordLabel,
+  Correction,
+  KeyStretch,
+  Section,
+} from '../api/generated-types'
 import type { Loop } from '../player/loop'
+import { ChordName } from './ChordName'
 import { fixOf } from './fixes'
 import { KeyMarks } from './KeyMarks'
 import { FOLLOW_PAUSE_MS, followScrollLeft, isUserSeek } from './follow'
 import { spanAt } from './lookup'
 import { SectionLane } from './SectionLane'
-import { chordSymbol } from './symbol'
+import { chordSymbol, rootNamesAt } from './symbol'
 
 const PX_PER_SECOND = 80
 
@@ -26,13 +33,17 @@ type TimelineProps = {
   corrections?: readonly Correction[]
   /** The song's key stretches: each change gets a labelled line (ADR-0057). */
   keys?: readonly KeyStretch[]
+  /** A chord's spelled root and numeral, shown under its name (ADR-0059). */
+  labelOf?: (event: ChordEvent) => ChordLabel | undefined
 }
 
 /**
  * The chord chart as a horizontal strip: one block per chord, as wide as it lasts, with
  * a playhead. The current chord is highlighted, passing chords are dimmed, chords inside
  * the loop are marked and chords the user fixed get a dot. A finished song's sections run
- * in a lane above the chords, and each key change is marked with a labelled line.
+ * in a lane above the chords, and each key change is marked with a labelled line. Each
+ * block names its chord spelled for the key, with its numeral under it, cut short with an
+ * ellipsis when the block is too narrow (ADR-0059).
  *
  * The strip follows the playhead: when it leaves the first three quarters of the visible
  * part, the strip scrolls to put it a quarter of the way in. Scrolling by hand stops the
@@ -49,6 +60,7 @@ export function Timeline({
   onSelectSections,
   corrections = [],
   keys = [],
+  labelOf = () => undefined,
 }: TimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<number | null>(null)
@@ -122,20 +134,27 @@ export function Timeline({
           }
           const fix = fixOf(event, corrections)
           if (fix) classes.push('fixed')
+          const label = labelOf(event)
+          const was =
+            fix &&
+            chordSymbol(
+              fix.original,
+              rootNamesAt(keys, event.start_time)[fix.original.root_pitch_class],
+            )
           return (
             <button
               type="button"
               key={event.start_time}
               className={classes.join(' ')}
               disabled={!onSelectChords}
-              title={fix && `Fixed by you (was ${chordSymbol(fix.original)})`}
+              title={was && `Fixed by you (was ${was})`}
               onClick={(click) => onBlockClick(index, click)}
               style={{
                 left: event.start_time * PX_PER_SECOND,
                 width: (event.end_time - event.start_time) * PX_PER_SECOND,
               }}
             >
-              {chordSymbol(event)}
+              <ChordName symbol={chordSymbol(event, label?.root_name)} numeral={label?.numeral} />
             </button>
           )
         })}

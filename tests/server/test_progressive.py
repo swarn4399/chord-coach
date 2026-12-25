@@ -17,10 +17,11 @@ from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
 from engine.analysis.audio_buffer import AudioBuffer
-from engine.core.types import Key, KeyStretch, Section
+from engine.core.types import Key, Section
 from engine.server import progressive as progressive_module
 from engine.server.app import app
 from engine.server.progressive import AnalysisFailedError, ProgressiveAnalysis
+from engine.theory.numerals import key_stretch
 from tests.server.fake_model import FakeModel, fake_model_in_app
 
 START = {
@@ -85,10 +86,10 @@ def test_only_the_stopped_chart_has_sections(
     assert stopped["analysis"]["sections"] == [section.model_dump(mode="json")]
 
 
-def test_only_the_stopped_chart_has_keys(
+def test_only_the_stopped_chart_has_keys_and_labels(
     fake_model: FakeModel, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    stretch = KeyStretch(start_time=0.0, end_time=5.0, key=Key(tonic_pitch_class=0, mode="major"))
+    stretch = key_stretch(0.0, 5.0, Key(tonic_pitch_class=0, mode="major"))
     monkeypatch.setattr(progressive_module, "detect_keys", lambda _events: (stretch,))
     with TestClient(app).websocket_connect("/record") as ws:
         ws.send_json(START)
@@ -97,7 +98,11 @@ def test_only_the_stopped_chart_has_keys(
         [stopped] = _stop(ws)
 
     assert chart["analysis"]["keys"] == []
+    assert chart["analysis"]["chord_labels"] == []
     assert stopped["analysis"]["keys"] == [stretch.model_dump(mode="json")]
+    final = stopped["analysis"]
+    assert len(final["chord_labels"]) == len(final["chord_events"])
+    assert len(final["simple_chord_labels"]) == len(final["simple_chord_events"])
 
 
 def test_a_pass_is_skipped_not_queued_while_one_is_running(fake_model: FakeModel) -> None:

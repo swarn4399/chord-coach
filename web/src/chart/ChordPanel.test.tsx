@@ -51,9 +51,20 @@ const renderPanel = (
 afterEach(cleanup)
 
 // A minor 1-3 | C major 3-4
+const A_MINOR_NAMES: KeyStretch['root_names'] = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 const keys: KeyStretch[] = [
-  { start_time: 1, end_time: 3, key: { tonic_pitch_class: 9, mode: 'minor' } },
-  { start_time: 3, end_time: 4, key: { tonic_pitch_class: 0, mode: 'major' } },
+  {
+    start_time: 1,
+    end_time: 3,
+    key: { tonic_pitch_class: 9, mode: 'minor' },
+    root_names: A_MINOR_NAMES,
+  },
+  {
+    start_time: 3,
+    end_time: 4,
+    key: { tonic_pitch_class: 0, mode: 'major' },
+    root_names: A_MINOR_NAMES,
+  },
 ]
 
 describe('ChordPanel keys (ADR-0057)', () => {
@@ -124,7 +135,9 @@ describe('ChordPanel for a song', () => {
 
   it('notes dashed chords kept from a failed recording, only if there are any', () => {
     renderPanel({ committedUntil: 2 })
-    expect(screen.getByText("Dashed chords weren't confirmed before the recording ended.")).toBeTruthy()
+    expect(
+      screen.getByText("Dashed chords weren't confirmed before the recording ended."),
+    ).toBeTruthy()
 
     cleanup()
     renderPanel({ committedUntil: 4 })

@@ -7,7 +7,7 @@ builds a play-along chord chart you can loop and slow down. Theory labels explai
 
 Status: **Slices 0–4 are done**: songs are saved, reopened and renamed, and their chords
 can be fixed (tasks 4.1–4.6). Theory (Slice 5) has started: the key, following key
-changes (task 5.1). See
+changes, and each chord's Roman numeral (tasks 5.1–5.2). See
 [`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
 
 ## What works today
@@ -25,6 +25,8 @@ changes (task 5.1). See
   right after it is made.
 - **The key:** shown beside the chart for wherever the playhead is, with each key change
   marked on the timeline. It's worked out from the chords, so fixing a chord can change it.
+- **Roman numerals:** each chord shows its numeral in the key under its name (V7/V,
+  ♭VII, ii7, ...), and chord names are spelled for the key (Db and Bbm in F minor).
 - **Fixing chords:** loop one chord and press *Fix chord* to pick from the model's
   next-best guesses or any chord. Fixes are saved, marked on the chart and can be undone.
 - **Accuracy eval:** BTC is scored against Isophonics annotations of 10 Beatles songs

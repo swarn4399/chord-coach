@@ -23,6 +23,7 @@ from engine.core.types import (
     Section,
 )
 from engine.server import app as server
+from engine.theory.numerals import key_stretch, label_chords
 
 
 class _FakeModel:
@@ -110,10 +111,10 @@ def test_analyze_returns_the_sections_of_the_simple_view(
     assert seen == [analysis.simple_chord_events]
 
 
-def test_analyze_returns_the_keys_of_the_detailed_view(
+def test_analyze_returns_the_keys_and_labels_of_both_views(
     client: TestClient, fake_model: _FakeModel, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    keys = (KeyStretch(start_time=0.0, end_time=1.0, key=Key(tonic_pitch_class=9, mode="minor")),)
+    keys = (key_stretch(0.0, 1.0, Key(tonic_pitch_class=9, mode="minor")),)
     seen: list[tuple[ChordEvent, ...]] = []
 
     def detect_keys(events: tuple[ChordEvent, ...]) -> tuple[KeyStretch, ...]:
@@ -126,6 +127,8 @@ def test_analyze_returns_the_keys_of_the_detailed_view(
     analysis = Analysis.model_validate(response.json())
     assert analysis.keys == keys
     assert seen == [analysis.chord_events]
+    assert analysis.chord_labels == label_chords(analysis.chord_events, keys)
+    assert analysis.simple_chord_labels == label_chords(analysis.simple_chord_events, keys)
 
 
 def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeModel) -> None:

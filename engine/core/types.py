@@ -1,5 +1,5 @@
 """Shared contract types: Song, AudioClip, FrameProbs, ChordEvent (with its ChordAlternatives),
-Section, Key, KeyStretch, Analysis, Correction.
+Section, Key, KeyStretch, ChordLabel, Analysis, Correction.
 
 The only layer every other layer may depend on (see the layer rule in CLAUDE.md). Every
 type here is a frozen, schema-strict pydantic model: once built, an instance can't be
@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # Bump this whenever any type in this module changes shape. There is no migration
 # framework yet (ADR-0015), so for now this is a marker that something here changed,
 # tracked via ADRs per CLAUDE.md's Contract rules - not a machine-readable migration.
-CONTRACTS_SCHEMA_VERSION: Final[int] = 5
+CONTRACTS_SCHEMA_VERSION: Final[int] = 6
 
 
 def _new_id() -> str:
@@ -158,18 +158,29 @@ class KeyStretch(ContractModel):
     """A stretch of a song in one key, worked out from its chords (ADR-0057).
 
     A song's stretches are time-ordered and back to back: each runs from its first
-    chord to the next stretch, the last to the end of the last chord.
+    chord to the next stretch, the last to the end of the last chord. `root_names` is how
+    each pitch class (0=C ... 11=B) is usually spelled in the key (ADR-0059): the page
+    names chords that aren't in the chart (the fix panel's) with it.
     """
 
     start_time: float = Field(ge=0)
     end_time: float = Field(gt=0)
     key: Key
+    root_names: tuple[str, ...] = Field(min_length=12, max_length=12)
 
     @model_validator(mode="after")
     def _check_time_order(self) -> KeyStretch:
         if self.end_time <= self.start_time:
             raise ValueError("end_time must be greater than start_time")
         return self
+
+
+class ChordLabel(ContractModel):
+    """How a chord reads in its key stretch (ADR-0059): its root spelled for the key
+    ("Db", not "C#", in F minor) and its Roman numeral ("bVII", "V7/V")."""
+
+    root_name: str = Field(min_length=1)
+    numeral: str = Field(min_length=1)
 
 
 class Analysis(ContractModel):
@@ -180,8 +191,10 @@ class Analysis(ContractModel):
     web toggle is instant and the reduction rules live only in Python (ADR-0037).
     `sections` splits a finished chart into repeated parts (ADR-0045); it is empty on a
     live chart that is still growing. `keys` follows the song's key changes (ADR-0057):
-    empty on a live chart, or when there are no chords to judge by. All three are derived
-    data, recomputed from the chords rather than stored.
+    empty on a live chart, or when there are no chords to judge by. `chord_labels` and
+    `simple_chord_labels` read each chord of a view in its key (ADR-0059), one per chord
+    in the same order, or empty with no keys. All are derived data, recomputed from the
+    chords rather than stored.
     """
 
     id: str = Field(default_factory=_new_id)
@@ -191,7 +204,19 @@ class Analysis(ContractModel):
     simple_chord_events: tuple[ChordEvent, ...]
     sections: tuple[Section, ...]
     keys: tuple[KeyStretch, ...]
+    chord_labels: tuple[ChordLabel, ...]
+    simple_chord_labels: tuple[ChordLabel, ...]
     created_at: datetime
+
+    @model_validator(mode="after")
+    def _check_labels(self) -> Analysis:
+        for labels, events in (
+            (self.chord_labels, self.chord_events),
+            (self.simple_chord_labels, self.simple_chord_events),
+        ):
+            if labels and len(labels) != len(events):
+                raise ValueError("chord labels must be empty or one per chord")
+        return self
 
 
 class Correction(ContractModel):

@@ -1,12 +1,18 @@
-import { useState } from 'react'
-import type { ChordEvent, Correction, KeyStretch, Section } from '../api/generated-types'
+import { useMemo, useState } from 'react'
+import type {
+  ChordEvent,
+  ChordLabel,
+  Correction,
+  KeyStretch,
+  Section,
+} from '../api/generated-types'
 import { LoopControls } from '../player/LoopControls'
 import { loopFromChords, loopFromSections, type Loop } from '../player/loop'
 import { chordInLoop, fixOf } from './fixes'
 import { FixPanel } from './FixPanel'
 import { LookAhead } from './LookAhead'
 import { lastStartingAtOrBefore } from './lookup'
-import { keyName } from './symbol'
+import { keyName, rootNamesAt } from './symbol'
 import { Timeline } from './Timeline'
 import { ViewToggle, type ChartView } from './ViewToggle'
 
@@ -33,6 +39,8 @@ type ChordPanelProps = {
   sections: readonly Section[]
   /** The song's key stretches (ADR-0057); empty while recording. */
   keys?: readonly KeyStretch[]
+  /** One per chord of `events`: its spelled root and numeral (ADR-0059); empty without keys. */
+  labels?: readonly ChordLabel[]
   /** Chords ending after this are provisional; null when the whole chart is final. */
   committedUntil: number | null
   currentTime: number
@@ -56,6 +64,7 @@ export function ChordPanel({
   events,
   sections,
   keys = [],
+  labels = [],
   committedUntil,
   currentTime,
   view,
@@ -66,7 +75,11 @@ export function ChordPanel({
   const live = !practice && committedUntil !== null
   // Stretches are back to back, so only before the first or after the last is none playing:
   // show the first, or keep the last.
-  const songKey = keys[Math.max(lastStartingAtOrBefore(keys, currentTime), 0)]?.key
+  const stretch = keys[Math.max(lastStartingAtOrBefore(keys, currentTime), 0)]
+  const labelOf = useMemo(() => {
+    const byChord = new Map(events.map((event, index) => [event, labels[index]]))
+    return (event: ChordEvent) => byChord.get(event)
+  }, [events, labels])
   // The span of the chord the fix panel is open for: looping another chord closes it.
   const [fixingSpan, setFixingSpan] = useState<string | null>(null)
   const target = practice && fixes ? chordInLoop(events, practice.loop) : undefined
@@ -78,15 +91,19 @@ export function ChordPanel({
   return (
     <section className="chord-panel" aria-label="Chords">
       <div className="chord-panel-header">
-        {songKey && <span className="song-key">Key: {keyName(songKey)}</span>}
+        {stretch && <span className="song-key">Key: {keyName(stretch)}</span>}
         <ViewToggle view={view} onViewChange={onViewChange} />
       </div>
       {practice && (
-        <LookAhead events={events} currentTime={currentTime} playbackRate={practice.playbackRate} />
+        <LookAhead
+          events={events}
+          currentTime={currentTime}
+          playbackRate={practice.playbackRate}
+          labelOf={labelOf}
+          keys={keys}
+        />
       )}
-      {live && events.length === 0 && (
-        <p className="panel-note">First chords in a few seconds…</p>
-      )}
+      {live && events.length === 0 && <p className="panel-note">First chords in a few seconds…</p>}
       {/* Keyed by view: a click remembered in one view must not extend a range in the other. */}
       <Timeline
         key={view}
@@ -102,6 +119,7 @@ export function ChordPanel({
         sections={sections}
         corrections={fixes?.corrections}
         keys={keys}
+        labelOf={labelOf}
         onSelectSections={
           practice
             ? (first, last) => practice.onLoopPicked(loopFromSections(sections, first, last))
@@ -129,6 +147,8 @@ export function ChordPanel({
         <FixPanel
           key={targetSpan}
           chord={target}
+          label={labelOf(target)}
+          rootNames={rootNamesAt(keys, target.start_time)}
           view={view}
           fix={fixOf(target, fixes.corrections)}
           onFix={(root, quality) => closeAfter(fixes.onFix(target, root, quality))}

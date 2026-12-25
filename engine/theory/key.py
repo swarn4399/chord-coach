@@ -23,6 +23,7 @@ import numpy.typing as npt
 from engine.core.types import ChordEvent, Key, KeyStretch
 from engine.theory import chord_key_table
 from engine.theory.chords import chord_notes, chord_type
+from engine.theory.numerals import key_stretch
 
 Matrix = npt.NDArray[np.float64]
 
@@ -142,8 +143,6 @@ def _stretches(spans: Sequence[NoteSpan], path: Sequence[int]) -> tuple[KeyStret
         if index < len(spans) and path[index] == path[first]:
             continue
         end = spans[index].start_time if index < len(spans) else spans[-1].end_time
-        stretches.append(
-            KeyStretch(start_time=spans[first].start_time, end_time=end, key=_KEYS[path[first]])
-        )
+        stretches.append(key_stretch(spans[first].start_time, end, _KEYS[path[first]]))
         first = index
     return tuple(stretches)

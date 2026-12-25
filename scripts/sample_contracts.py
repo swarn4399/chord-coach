@@ -18,10 +18,10 @@ from engine.core.types import (
     AudioClip,
     ChordAlternative,
     ChordEvent,
+    ChordLabel,
     Correction,
     FrameProbs,
     Key,
-    KeyStretch,
     Section,
     Song,
 )
@@ -33,6 +33,7 @@ from engine.server.protocol import (
     StoppedMessage,
 )
 from engine.server.songs import FixChord, OpenedSong, RenameSong, SongListing
+from engine.theory.numerals import key_stretch, label_chords
 
 _WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -87,7 +88,7 @@ def build_samples() -> dict[str, BaseModel]:
         start_time=2.0,
         end_time=2.25,
         root_pitch_class=2,
-        quality="dom7",
+        quality="7",
         is_passing=True,
     )
 
@@ -101,11 +102,10 @@ def build_samples() -> dict[str, BaseModel]:
 
     # The Am7 is in A minor; the D7 leads off to G major: two key stretches.
     key = Key(tonic_pitch_class=9, mode="minor")
-    stretch = KeyStretch(start_time=0.0, end_time=2.0, key=key)
-    keys = (
-        stretch,
-        KeyStretch(start_time=2.0, end_time=2.25, key=Key(tonic_pitch_class=7, mode="major")),
-    )
+    stretch = key_stretch(0.0, 2.0, key)
+    keys = (stretch, key_stretch(2.0, 2.25, Key(tonic_pitch_class=7, mode="major")))
+    # Each chord read in its stretch: Am7 is i7 in A minor, D7 is V7 in G major.
+    label = ChordLabel(root_name="A", numeral="i7")
 
     analysis = Analysis(
         id=_ANALYSIS_ID,
@@ -115,6 +115,8 @@ def build_samples() -> dict[str, BaseModel]:
         simple_chord_events=(simple_event,),
         sections=(section,),
         keys=keys,
+        chord_labels=label_chords((original_event, passing_event), keys),
+        simple_chord_labels=label_chords((simple_event,), keys),
         created_at=_WHEN,
     )
 
@@ -136,6 +138,7 @@ def build_samples() -> dict[str, BaseModel]:
         "Section": section,
         "Key": key,
         "KeyStretch": stretch,
+        "ChordLabel": label,
         "Analysis": analysis,
         "Correction": correction,
         "StartMessage": StartMessage(

@@ -15,6 +15,7 @@ from engine.core.types import Analysis, ChordAlternative, ChordEvent, Key, KeySt
 from engine.library import repo
 from engine.library.repo import Library, Source, TitleTakenError, open_library
 from engine.theory.key import detect_keys
+from engine.theory.numerals import key_stretch, label_chords
 
 BEAT = 0.5
 # C G Am F, two seconds each, six times over: repeats long enough to become sections.
@@ -78,13 +79,16 @@ def _song_and_analysis(title: str = "Let It Be", minute: int = 0) -> tuple[Song,
     song = Song(title=title, duration_seconds=48.0, created_at=created)
     events = _events()
     simple = simplify(events)
+    keys = detect_keys(events)
     analysis = Analysis(
         song_id=song.id,
         model_name="btc",
         chord_events=events,
         simple_chord_events=simple,
         sections=find_sections(simple, BEATS),
-        keys=detect_keys(events),
+        keys=keys,
+        chord_labels=label_chords(events, keys),
+        simple_chord_labels=label_chords(simple, keys),
         created_at=created,
     )
     return song, analysis
@@ -325,13 +329,13 @@ def test_a_fix_is_kept_after_reopening_and_shows_in_both_views(
     assert (simple.root_pitch_class, simple.quality) == (4, "min7")
 
 
-def test_the_keys_are_worked_out_from_the_fixed_chords(
+def test_the_keys_and_labels_are_worked_out_from_the_fixed_chords(
     library: Library, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     song, analysis = _song_and_analysis()
     library.save_song(song, "file", analysis, BEATS, UPLOAD)
     library.add_correction(song.id, 2.0, 4.0, 4, "min7")
-    keys = (KeyStretch(start_time=0.0, end_time=4.0, key=Key(tonic_pitch_class=4, mode="minor")),)
+    keys = (key_stretch(0.0, 4.0, Key(tonic_pitch_class=4, mode="minor")),)
     seen: list[tuple[ChordEvent, ...]] = []
 
     def detect_keys(events: tuple[ChordEvent, ...]) -> tuple[KeyStretch, ...]:
@@ -343,6 +347,8 @@ def test_the_keys_are_worked_out_from_the_fixed_chords(
 
     assert loaded.keys == keys
     assert seen == [loaded.chord_events]
+    assert loaded.chord_labels == label_chords(loaded.chord_events, keys)
+    assert loaded.simple_chord_labels == label_chords(loaded.simple_chord_events, keys)
 
 
 def test_a_fix_over_a_simple_chord_replaces_the_chords_under_it(library: Library) -> None:

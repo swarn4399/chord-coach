@@ -5,18 +5,11 @@ import type { KeyStretch } from '../api/generated-types'
 import { KeyMarks } from './KeyMarks'
 
 // A minor 0-10 | C major 10-20 | A minor 20-30
+const root_names: KeyStretch['root_names'] = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 const keys: KeyStretch[] = [
-  { start_time: 0, end_time: 10, key: { tonic_pitch_class: 9, mode: 'minor' } },
-  {
-    start_time: 10,
-    end_time: 20,
-    key: { tonic_pitch_class: 0, mode: 'major' },
-  },
-  {
-    start_time: 20,
-    end_time: 30,
-    key: { tonic_pitch_class: 9, mode: 'minor' },
-  },
+  { start_time: 0, end_time: 10, key: { tonic_pitch_class: 9, mode: 'minor' }, root_names },
+  { start_time: 10, end_time: 20, key: { tonic_pitch_class: 0, mode: 'major' }, root_names },
+  { start_time: 20, end_time: 30, key: { tonic_pitch_class: 9, mode: 'minor' }, root_names },
 ]
 
 afterEach(cleanup)
