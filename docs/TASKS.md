@@ -308,8 +308,12 @@ First point it's usable for practice.
   the numeral under each chord name, and the look-ahead marks a key change. The
   spelling rule (fewer accidentals, flats on a tie) was checked against the annotators'
   spellings in the key eval's songs: 1,225 of 1,371 chromatic roots agree.
-- [ ] **5.3** Pattern matcher (one test file per pattern).
-  *Gate:* pattern tests. ⬜
+- [x] **5.3** Pattern matcher (one test file per pattern).
+  *Gate:* pattern tests. ✅ Nine named progressions, matched on scale degree and triad in
+  the Simple view, from `engine/theory/patterns.py` (ADR-0060). On the 12 songs in
+  `eval/data/audio`, 9 have at least one match; on the 10 with annotations, the app's
+  chords give 70 passes and the annotators' 66. No contract change: patterns reach the
+  page in 5.5.
 - [ ] **5.4** LLM explainer behind an `Explainer` interface + cache, with a fake
   explainer in tests.
   *Gate:* cache-hit test. ⬜

@@ -65,8 +65,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0057](0057-key-detection.md) | Key detection: key stretches that follow key changes, from the chords | Accepted |
 | [0058](0058-learned-chord-in-key-model.md) | Keys from a chord-in-key table learned from the Beatles, not note templates | Accepted |
 | [0059](0059-roman-numerals.md) | Roman numerals and key-aware spelling, from our own rules, per chord | Accepted |
+| [0060](0060-pattern-matcher.md) | Pattern matcher: nine named progressions, matched on degree and triad | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0059 record
-decisions made live during tasks 0.1–5.2, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0060 record
+decisions made live during tasks 0.1–5.3, where implementation surfaced a choice the
 roadmap hadn't anticipated.
