@@ -45,6 +45,7 @@ from engine.server.protocol import (
     StoppedMessage,
 )
 from engine.server.songs import LibraryDep, router, save_recording, save_upload
+from engine.theory.explanations import explained_patterns
 from engine.theory.key import detect_keys
 from engine.theory.numerals import label_chords
 
@@ -95,6 +96,7 @@ def analyze_upload(file: UploadFile, library: LibraryDep, model: str = "btc") ->
         keys=keys,
         chord_labels=label_chords(chart.events, keys),
         simple_chord_labels=label_chords(simple, keys),
+        patterns=explained_patterns(simple, keys),
         created_at=datetime.now(UTC),
     )
     save_upload(library, analysis, chart.beat_times, data, file.filename or "", duration)

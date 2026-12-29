@@ -7,4 +7,4 @@ export const QUALITIES = ["maj", "min", "dim", "aug", "sus2", "sus4", "maj6", "m
 export const SIMPLE_QUALITIES = ["maj", "min", "dim", "aug", "sus2", "sus4", "7", "maj7", "min7", "minmaj7", "dim7", "hdim7"] as const
 
 /** The engine's CONTRACTS_SCHEMA_VERSION; a server with another one is out of date. */
-export const CONTRACTS_VERSION = 6
+export const CONTRACTS_VERSION = 7

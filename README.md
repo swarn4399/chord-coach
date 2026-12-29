@@ -2,15 +2,14 @@
 
 A personal practice tool for learning songs by ear at the keyboard. Load a song file, or
 play one on any speaker and let Chord Coach listen through the browser's mic, and it
-builds a play-along chord chart you can loop and slow down, with each chord's key and
-Roman numeral. Naming common progressions and explaining *why* they sound good are
-next (Slice 5).
+builds a play-along chord chart you can loop and slow down. Switch on Theory to see each
+chord's Roman numeral and the common progressions in the song, with *why* they sound good.
 
 Status: **Slices 0–4 are done**: songs are saved, reopened and renamed, and their chords
 can be fixed (tasks 4.1–4.6). Theory (Slice 5) is under way: the key, following key
-changes (tasks 5.1, 5.1c), and each chord's Roman numeral (task 5.2) are done. So are the
-pattern matcher (5.3) and the explanations of its patterns (5.4), which reach the app with
-the theory panel (5.5), next. See
+changes (tasks 5.1, 5.1c), each chord's Roman numeral (5.2), the pattern matcher (5.3) and
+its explanations (5.4) are done. The theory panel that shows them (5.5) is built and waits
+for its listening check. See
 [`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
 
 ## What works today
@@ -28,9 +27,12 @@ the theory panel (5.5), next. See
   right after it is made.
 - **The key:** shown beside the chart for wherever the playhead is, with each key change
   marked on the timeline. It's worked out from the chords, so fixing a chord can change it.
-- **Roman numerals:** each chord shows its numeral in the key under its name (V7/V,
-  ♭VII, ii7, ...), and chord names are spelled for the key (Db and Bbm in F minor).
-  A recording gets them when it stops; while it builds, names use sharps.
+- **Spelling:** chord names are spelled for the key (Db and Bbm in F minor). A recording
+  gets this when it stops; while it builds, names use sharps.
+- **Theory, when switched on:** each chord shows its Roman numeral in the key under its
+  name (V7/V, ♭VII, ii7, ...), and nine common progressions (ii–V–I, doo-wop, ...) are
+  marked above the chords. Click one to loop it and read what to listen for and why it
+  works.
 - **Fixing chords:** loop one chord and press *Fix chord* to pick from the model's
   next-best guesses or any chord. Fixes are saved, marked on the chart and can be undone.
 - **Accuracy eval:** BTC is scored against Isophonics annotations of 10 Beatles songs

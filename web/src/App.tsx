@@ -323,6 +323,7 @@ export default function App() {
           sections={analysis?.sections ?? []}
           keys={analysis?.keys ?? []}
           labels={labels}
+          patterns={analysis?.patterns ?? []}
           committedUntil={chart.committedUntil}
           currentTime={currentTime}
           view={view}

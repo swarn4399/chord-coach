@@ -206,7 +206,7 @@ describe('App with a recording (ADR-0043)', () => {
 
     act(() => sendChunk(new Float32Array(2205)))
     act(() => pushChart(sampleChartMessage))
-    expect(within(chords).getByRole('button', { name: 'Am7 i7' })).toBeTruthy()
+    expect(within(chords).getByRole('button', { name: 'Am7' })).toBeTruthy()
     expect(within(chords).queryByText('First chords in a few seconds…')).toBeNull()
   })
 
@@ -234,7 +234,7 @@ describe('App with a recording (ADR-0043)', () => {
     expect(screen.getByText(CONNECTION_LOST)).toBeTruthy()
     expect(screen.getByText('The chart covers the first 2 s.')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Playback' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Am7 i7' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Am7' })).toBeTruthy()
   })
 
   it('keeps the recording playable when the server fails before any chart', async () => {
@@ -365,7 +365,7 @@ describe('App with the song library (ADR-0052)', () => {
     fireEvent.click(await within(list()).findByRole('button', { name: 'let_it_be' }))
 
     const chords = await screen.findByRole('region', { name: 'Chords' })
-    expect(within(chords).getByRole('button', { name: 'Am7 i7' })).toBeTruthy()
+    expect(within(chords).getByRole('button', { name: 'Am7' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Playback' })).toBeNull()
     expect(screen.getByLabelText(/Pick the file let_it_be to play along/)).toBeTruthy()
   })
@@ -472,13 +472,13 @@ describe('App fixing a chord (ADR-0054)', () => {
 
     expect(fixButton().disabled).toBe(true)
     expect(within(chords).getByText('Click one chord to fix it.')).toBeTruthy()
-    fireEvent.click(block(chords, 'Am7 i7'))
+    fireEvent.click(block(chords, 'Am7'))
     expect(fixButton().disabled).toBe(false)
   })
 
   it('fixes a chord with a suggestion, marks it and keeps the loop on it', async () => {
     const { chords } = await detailed()
-    fireEvent.click(block(chords, 'Am7 i7'))
+    fireEvent.click(block(chords, 'Am7'))
     fireEvent.click(within(chords).getByRole('button', { name: 'Fix chord' }))
 
     const panel = within(chords).getByRole('region', { name: 'Fix chord' })
@@ -493,7 +493,7 @@ describe('App fixing a chord (ADR-0054)', () => {
 
   it('undoes a fix, bringing back the model’s chord', async () => {
     const { chords } = await detailed()
-    fireEvent.click(block(chords, 'Am7 i7'))
+    fireEvent.click(block(chords, 'Am7'))
     fireEvent.click(within(chords).getByRole('button', { name: 'Fix chord' }))
     fireEvent.click(within(chords).getByRole('button', { name: 'C6' }))
     await waitFor(() => block(chords, 'C6'))
@@ -501,7 +501,7 @@ describe('App fixing a chord (ADR-0054)', () => {
     fireEvent.click(within(chords).getByRole('button', { name: 'Fix chord' }))
     fireEvent.click(within(chords).getByRole('button', { name: 'Undo fix (was Am7)' }))
 
-    expect((await waitFor(() => block(chords, 'Am7 i7'))).className).not.toContain('fixed')
+    expect((await waitFor(() => block(chords, 'Am7'))).className).not.toContain('fixed')
   })
 
   it('marks the fixes of a file uploaded again', async () => {

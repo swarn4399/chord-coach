@@ -9,11 +9,13 @@ and bass notes, so a text only mentions roots and the notes of plain triads.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
+from engine.core.types import ChordEvent, KeyStretch, Pattern, PatternName
 from engine.theory.numerals import root_names
-from engine.theory.patterns import PatternMatch, PatternName
+from engine.theory.patterns import PatternMatch, find_patterns
 
 
 @dataclass(frozen=True)
@@ -97,6 +99,27 @@ _TEXTS: Final[dict[tuple[PatternName, str], Explanation]] = {
         "the same drop twice in a row: {10} to {5}, then {5} to {0}.",
     ),
 }
+
+
+def explained_patterns(
+    chords: Sequence[ChordEvent], keys: Sequence[KeyStretch]
+) -> tuple[Pattern, ...]:
+    """The named progressions in the Simple view's chords, each with its explanation."""
+    patterns = []
+    for match in find_patterns(chords, keys):
+        explanation = explain(match)
+        patterns.append(
+            Pattern(
+                name=match.name,
+                start_time=match.start_time,
+                end_time=match.end_time,
+                numerals=match.numerals,
+                repeats=match.repeats,
+                why_it_works=explanation.why_it_works,
+                listen_for=explanation.listen_for,
+            )
+        )
+    return tuple(patterns)
 
 
 def explain(match: PatternMatch) -> Explanation:

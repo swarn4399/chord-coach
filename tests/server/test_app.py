@@ -20,6 +20,7 @@ from engine.core.types import (
     FrameProbs,
     Key,
     KeyStretch,
+    Pattern,
     Section,
 )
 from engine.server import app as server
@@ -129,6 +130,32 @@ def test_analyze_returns_the_keys_and_labels_of_both_views(
     assert seen == [analysis.chord_events]
     assert analysis.chord_labels == label_chords(analysis.chord_events, keys)
     assert analysis.simple_chord_labels == label_chords(analysis.simple_chord_events, keys)
+
+
+def test_analyze_returns_the_patterns_of_the_simple_view(
+    client: TestClient, fake_model: _FakeModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pattern = Pattern(
+        name="ii-V-I",
+        start_time=0.0,
+        end_time=1.0,
+        numerals=("ii", "V", "I"),
+        repeats=1,
+        why_it_works="It pulls home.",
+        listen_for="the pull.",
+    )
+    seen: list[tuple[ChordEvent, ...]] = []
+
+    def explained_patterns(events: tuple[ChordEvent, ...], _keys: object) -> tuple[Pattern, ...]:
+        seen.append(events)
+        return (pattern,)
+
+    monkeypatch.setattr(server, "explained_patterns", explained_patterns)
+    response = client.post("/analyze", files={"file": ("song.wav", _silent_wav(), "audio/wav")})
+
+    analysis = Analysis.model_validate(response.json())
+    assert analysis.patterns == (pattern,)
+    assert seen == [analysis.simple_chord_events]
 
 
 def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeModel) -> None:

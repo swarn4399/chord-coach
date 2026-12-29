@@ -99,6 +99,7 @@ def test_only_the_stopped_chart_has_keys_and_labels(
 
     assert chart["analysis"]["keys"] == []
     assert chart["analysis"]["chord_labels"] == []
+    assert chart["analysis"]["patterns"] == []
     assert stopped["analysis"]["keys"] == [stretch.model_dump(mode="json")]
     final = stopped["analysis"]
     assert len(final["chord_labels"]) == len(final["chord_events"])

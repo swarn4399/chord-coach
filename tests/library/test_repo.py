@@ -14,6 +14,7 @@ from engine.analysis.vocab import simplify
 from engine.core.types import Analysis, ChordAlternative, ChordEvent, Key, KeyStretch, Song
 from engine.library import repo
 from engine.library.repo import Library, Source, TitleTakenError, open_library
+from engine.theory.explanations import explained_patterns
 from engine.theory.key import detect_keys
 from engine.theory.numerals import key_stretch, label_chords
 
@@ -89,6 +90,7 @@ def _song_and_analysis(title: str = "Let It Be", minute: int = 0) -> tuple[Song,
         keys=keys,
         chord_labels=label_chords(events, keys),
         simple_chord_labels=label_chords(simple, keys),
+        patterns=explained_patterns(simple, keys),
         created_at=created,
     )
     return song, analysis
@@ -349,6 +351,30 @@ def test_the_keys_and_labels_are_worked_out_from_the_fixed_chords(
     assert seen == [loaded.chord_events]
     assert loaded.chord_labels == label_chords(loaded.chord_events, keys)
     assert loaded.simple_chord_labels == label_chords(loaded.simple_chord_events, keys)
+
+
+def test_the_patterns_follow_a_fix(library: Library) -> None:
+    created = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+    song = Song(title="Two five one", duration_seconds=8.0, created_at=created)
+    events = tuple(
+        ChordEvent(start_time=start, end_time=start + 2, root_pitch_class=root, quality=quality)
+        for start, root, quality in (
+            (0.0, 0, "maj"),
+            (2.0, 2, "min"),
+            (4.0, 7, "maj"),
+            (6.0, 0, "maj"),
+        )
+    )
+    _, analysis = _song_and_analysis()
+    chart = analysis.model_copy(update={"song_id": song.id, "chord_events": events})
+    library.save_song(song, "file", chart, BEATS, UPLOAD)
+
+    before = library.load_song(song.id)[1].patterns
+    library.add_correction(song.id, 2.0, 4.0, 5, "maj")
+    after = library.load_song(song.id)[1].patterns
+
+    assert [(p.name, p.start_time, p.end_time) for p in before] == [("ii-V-I", 2.0, 8.0)]
+    assert [(p.name, p.start_time, p.end_time) for p in after] == [("IV-V-I", 2.0, 8.0)]
 
 
 def test_a_fix_over_a_simple_chord_replaces_the_chords_under_it(library: Library) -> None:

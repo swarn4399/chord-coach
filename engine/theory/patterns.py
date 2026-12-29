@@ -16,20 +16,9 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Final, Literal
 
-from engine.core.types import ChordEvent, Key, KeyStretch
+from engine.core.types import ChordEvent, Key, KeyStretch, PatternName
 from engine.theory.chords import QUALITY_INTERVALS
 
-PatternName = Literal[
-    "ii-V-I",
-    "II-V-I",
-    "IV-V-I",
-    "V-IV-I",
-    "four-chord loop",
-    "doo-wop",
-    "Andalusian cadence",
-    "double plagal",
-    "minor plagal",
-]
 _Triad = Literal["major", "minor", "diminished", "sus"]
 
 # The chords the patterns use, by semitones above the tonic and triad.

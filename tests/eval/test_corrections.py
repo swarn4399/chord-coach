@@ -119,6 +119,7 @@ def test_fixes_saved_in_a_library_are_reported_after_reopening_it(tmp_path: Path
         keys=(),
         chord_labels=(),
         simple_chord_labels=(),
+        patterns=(),
         created_at=NOW,
     )
     library = Library(tmp_path / "library")

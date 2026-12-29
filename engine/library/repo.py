@@ -27,6 +27,7 @@ from engine.analysis.corrections import apply_corrections
 from engine.analysis.sections import find_sections
 from engine.analysis.vocab import QUALITIES, longest_under, simplify
 from engine.core.types import Analysis, ChordAlternative, ChordEvent, Correction, Song
+from engine.theory.explanations import explained_patterns
 from engine.theory.key import detect_keys
 from engine.theory.numerals import label_chords
 
@@ -430,6 +431,7 @@ def _load_analysis(
         keys=keys,
         chord_labels=label_chords(events, keys),
         simple_chord_labels=label_chords(simple, keys),
+        patterns=explained_patterns(simple, keys),
         created_at=datetime.fromisoformat(created_at),
     )
     return analysis, corrections

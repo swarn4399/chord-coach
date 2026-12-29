@@ -22,6 +22,7 @@ from engine.core.types import (
     Correction,
     FrameProbs,
     Key,
+    Pattern,
     Section,
     Song,
 )
@@ -33,6 +34,7 @@ from engine.server.protocol import (
     StoppedMessage,
 )
 from engine.server.songs import FixChord, OpenedSong, RenameSong, SongListing
+from engine.theory.explanations import explained_patterns
 from engine.theory.numerals import key_stretch, label_chords
 
 _WHEN = datetime(2026, 1, 1, tzinfo=UTC)
@@ -107,6 +109,17 @@ def build_samples() -> dict[str, BaseModel]:
     # Each chord read in its stretch: Am7 is i7 in A minor, D7 is V7 in G major.
     label = ChordLabel(root_name="A", numeral="i7")
 
+    # The two sample chords make no pattern, so this one is from another song.
+    pattern = Pattern(
+        name="ii-V-I",
+        start_time=8.0,
+        end_time=14.0,
+        numerals=("ii", "V", "I"),
+        repeats=1,
+        why_it_works="The B in the G chord sits just a half step below C.",
+        listen_for="the B in the G chord rising to C.",
+    )
+
     analysis = Analysis(
         id=_ANALYSIS_ID,
         song_id=song.id,
@@ -117,6 +130,7 @@ def build_samples() -> dict[str, BaseModel]:
         keys=keys,
         chord_labels=label_chords((original_event, passing_event), keys),
         simple_chord_labels=label_chords((simple_event,), keys),
+        patterns=explained_patterns((simple_event,), keys),
         created_at=_WHEN,
     )
 
@@ -139,6 +153,7 @@ def build_samples() -> dict[str, BaseModel]:
         "Key": key,
         "KeyStretch": stretch,
         "ChordLabel": label,
+        "Pattern": pattern,
         "Analysis": analysis,
         "Correction": correction,
         "StartMessage": StartMessage(

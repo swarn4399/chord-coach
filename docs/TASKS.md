@@ -322,11 +322,14 @@ First point it's usable for practice.
   keyboard yet: 5.5's gate does that.
 - [ ] **5.4b** LLM explainer for any short progression, named or not, behind an
   `Explainer` interface + cache, with a fake explainer in tests. Paid, so only when the
-  user wants it; what's already decided is in ADR-0061.
+  user wants it; what's already decided is in ADR-0061. A free alternative, moved here
+  from 5.5: a "copy question" button for a progression with no name, to paste into
+  claude.ai.
   *Gate:* cache-hit test. ⬜
-- [ ] **5.5** Theory panel. Includes a "copy question" button for a progression with no
-  name, to paste into claude.ai (ADR-0061).
-  *Gate:* 🎧 the user rates 5 explanations. ⬜
+- [ ] **5.5** Theory panel: a Theory switch (off at first) for the numerals and a lane of
+  named progressions; clicking one loops and explains it (ADR-0062). Contract v7.
+  *Gate:* 🎧 the user rates 5 explanations. ⬜ Built 2026-12-29; the rating waits for a
+  keyboard.
 
 ## Slice 6: Eval write-up
 
@@ -336,7 +339,8 @@ First point it's usable for practice.
   chords lose the 7 and why. Raised in 3.5's results (ADR-0048).
   Also consider a beginner/"Maestro" split before others use it: the Detailed view and
   chord fixing assume music knowledge, and could be hidden until asked for. Raised by the
-  user in 4.5's design (2026-12-20); not needed while the user is the only one.
+  user in 4.5's design (2026-12-20); not needed while the user is the only one. Partly
+  done in 5.5: theory is hidden until switched on (ADR-0062).
   Also consider adding McGill Billboard songs to the chord eval: ~740 annotated US chart
   songs BTC never trained on, so its scores would show how it does on unseen music (the
   Beatles set is likely in its training data, ADR-0027). The catch: each audio file must

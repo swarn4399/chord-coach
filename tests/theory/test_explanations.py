@@ -6,9 +6,11 @@ import re
 
 import pytest
 
-from engine.core.types import Key
-from engine.theory.explanations import Explanation, explain
-from engine.theory.patterns import _PATTERNS, PatternMatch, PatternName
+from engine.core.types import Key, PatternName
+from engine.theory.explanations import Explanation, explain, explained_patterns
+from engine.theory.numerals import key_stretch
+from engine.theory.patterns import _PATTERNS, PatternMatch
+from tests.theory.pattern_songs import C_MAJOR, chords
 
 LETTERS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 FORMS = [(name, mode) for mode in _PATTERNS for name in dict.fromkeys(_PATTERNS[mode].values())]
@@ -66,3 +68,14 @@ def test_an_altered_third_keeps_its_letter() -> None:
     assert _explain("minor plagal", 0, "major").listen_for.endswith("A, Ab, G.")
     assert _explain("minor plagal", 9, "major").listen_for.endswith("F#, F, E.")
     assert _explain("minor plagal", 3, "major").listen_for.endswith("C, Cb, Bb.")
+
+
+def test_explained_patterns_are_the_matches_with_their_texts() -> None:
+    events = chords("C D:min G C D:min G C")
+
+    [pattern] = explained_patterns(events, [key_stretch(0.0, 14.0, C_MAJOR)])
+
+    assert (pattern.name, pattern.start_time, pattern.end_time) == ("ii-V-I", 2.0, 14.0)
+    assert (pattern.numerals, pattern.repeats) == (("ii", "V", "I"), 2)
+    assert pattern.listen_for == "the B in the G chord rising to C."
+    assert pattern.why_it_works.startswith("Each chord's root falls a fifth")

@@ -40,6 +40,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         FrameProbs,
         Key,
         KeyStretch,
+        Pattern,
         Section,
         Song,
     )
@@ -62,6 +63,7 @@ def _load_models() -> tuple[type[BaseModel], ...]:
         Key,
         KeyStretch,
         ChordLabel,
+        Pattern,
         Analysis,
         Correction,
         StartMessage,

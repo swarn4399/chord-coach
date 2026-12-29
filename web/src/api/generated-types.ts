@@ -13,8 +13,9 @@ export interface ContractTypesRoot {
  * live chart that is still growing. `keys` follows the song's key changes (ADR-0057):
  * empty on a live chart, or when there are no chords to judge by. `chord_labels` and
  * `simple_chord_labels` read each chord of a view in its key (ADR-0059), one per chord
- * in the same order, or empty with no keys. All are derived data, recomputed from the
- * chords rather than stored.
+ * in the same order, or empty with no keys. `patterns` are the named progressions in the
+ * Simple view, in time order, and empty with no keys too. All are derived data, recomputed
+ * from the chords rather than stored.
  *
  * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
  * via the `definition` "Analysis".
@@ -26,6 +27,7 @@ export interface Analysis {
   id?: string;
   keys: KeyStretch[];
   model_name: string;
+  patterns: Pattern[];
   sections: Section[];
   simple_chord_events: ChordEvent[];
   simple_chord_labels: ChordLabel[];
@@ -115,6 +117,36 @@ export interface KeyStretch {
 export interface Key {
   mode: "major" | "minor";
   tonic_pitch_class: number;
+}
+/**
+ * A named chord progression in the Simple view, with why it works (ADR-0060, ADR-0062).
+ *
+ * It is played `repeats` times in a row from `start_time` to `end_time`, inside one key
+ * stretch; `numerals` are one pass's plain triads. Two patterns may share one chord.
+ *
+ * This interface was referenced by `ContractTypesRoot`'s JSON-Schema
+ * via the `definition` "Pattern".
+ */
+export interface Pattern {
+  end_time: number;
+  listen_for: string;
+  name:
+    | "ii-V-I"
+    | "II-V-I"
+    | "IV-V-I"
+    | "V-IV-I"
+    | "four-chord loop"
+    | "doo-wop"
+    | "Andalusian cadence"
+    | "double plagal"
+    | "minor plagal";
+  /**
+   * @minItems 1
+   */
+  numerals: [string, ...string[]];
+  repeats: number;
+  start_time: number;
+  why_it_works: string;
 }
 /**
  * One stretch of a song, lettered by what it repeats: "A A B A" (ADR-0045).

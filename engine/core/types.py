@@ -1,5 +1,5 @@
 """Shared contract types: Song, AudioClip, FrameProbs, ChordEvent (with its ChordAlternatives),
-Section, Key, KeyStretch, ChordLabel, Analysis, Correction.
+Section, Key, KeyStretch, ChordLabel, Pattern, Analysis, Correction.
 
 The only layer every other layer may depend on (see the layer rule in CLAUDE.md). Every
 type here is a frozen, schema-strict pydantic model: once built, an instance can't be
@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # Bump this whenever any type in this module changes shape. There is no migration
 # framework yet (ADR-0015), so for now this is a marker that something here changed,
 # tracked via ADRs per CLAUDE.md's Contract rules - not a machine-readable migration.
-CONTRACTS_SCHEMA_VERSION: Final[int] = 6
+CONTRACTS_SCHEMA_VERSION: Final[int] = 7
 
 
 def _new_id() -> str:
@@ -183,6 +183,41 @@ class ChordLabel(ContractModel):
     numeral: str = Field(min_length=1)
 
 
+PatternName = Literal[
+    "ii-V-I",
+    "II-V-I",
+    "IV-V-I",
+    "V-IV-I",
+    "four-chord loop",
+    "doo-wop",
+    "Andalusian cadence",
+    "double plagal",
+    "minor plagal",
+]
+
+
+class Pattern(ContractModel):
+    """A named chord progression in the Simple view, with why it works (ADR-0060, ADR-0062).
+
+    It is played `repeats` times in a row from `start_time` to `end_time`, inside one key
+    stretch; `numerals` are one pass's plain triads. Two patterns may share one chord.
+    """
+
+    name: PatternName
+    start_time: float = Field(ge=0)
+    end_time: float = Field(gt=0)
+    numerals: tuple[str, ...] = Field(min_length=1)
+    repeats: int = Field(ge=1)
+    why_it_works: str = Field(min_length=1)
+    listen_for: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_time_order(self) -> Pattern:
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be greater than start_time")
+        return self
+
+
 class Analysis(ContractModel):
     """The derived chord chart for a Song: a sequence of ChordEvents from one model run.
 
@@ -193,8 +228,9 @@ class Analysis(ContractModel):
     live chart that is still growing. `keys` follows the song's key changes (ADR-0057):
     empty on a live chart, or when there are no chords to judge by. `chord_labels` and
     `simple_chord_labels` read each chord of a view in its key (ADR-0059), one per chord
-    in the same order, or empty with no keys. All are derived data, recomputed from the
-    chords rather than stored.
+    in the same order, or empty with no keys. `patterns` are the named progressions in the
+    Simple view, in time order, and empty with no keys too. All are derived data, recomputed
+    from the chords rather than stored.
     """
 
     id: str = Field(default_factory=_new_id)
@@ -206,6 +242,7 @@ class Analysis(ContractModel):
     keys: tuple[KeyStretch, ...]
     chord_labels: tuple[ChordLabel, ...]
     simple_chord_labels: tuple[ChordLabel, ...]
+    patterns: tuple[Pattern, ...]
     created_at: datetime
 
     @model_validator(mode="after")

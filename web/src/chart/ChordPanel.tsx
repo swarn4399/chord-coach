@@ -4,10 +4,13 @@ import type {
   ChordLabel,
   Correction,
   KeyStretch,
+  Pattern,
   Section,
 } from '../api/generated-types'
 import { LoopControls } from '../player/LoopControls'
 import { loopFromChords, loopFromSections, type Loop } from '../player/loop'
+import { ExplanationCard } from '../theory/ExplanationCard'
+import { useTheory } from '../theory/useTheory'
 import { chordInLoop, fixOf } from './fixes'
 import { FixPanel } from './FixPanel'
 import { LookAhead } from './LookAhead'
@@ -41,6 +44,8 @@ type ChordPanelProps = {
   keys?: readonly KeyStretch[]
   /** One per chord of `events`: its spelled root and numeral (ADR-0059); empty without keys. */
   labels?: readonly ChordLabel[]
+  /** The Simple view's named progressions (ADR-0062); empty without keys. */
+  patterns?: readonly Pattern[]
   /** Chords ending after this are provisional; null when the whole chart is final. */
   committedUntil: number | null
   currentTime: number
@@ -58,13 +63,16 @@ type ChordPanelProps = {
  * until the first chords arrive and a note on dashed (provisional) chords. A song kept from a failed recording notes any dashed chords left
  * (ADR-0043). A saved upload opened without its file (no `practice`, a final chart) shows
  * just the toggle and the timeline (ADR-0052). A saved song's chords can be fixed: "Fix
- * chord" opens the fix panel for the one chord looped (ADR-0054).
+ * chord" opens the fix panel for the one chord looped (ADR-0054). The Theory switch, once
+ * there are keys, shows the numerals and the pattern lane; a pattern clicked is looped and
+ * explained in a card (ADR-0062).
  */
 export function ChordPanel({
   events,
   sections,
   keys = [],
   labels = [],
+  patterns = [],
   committedUntil,
   currentTime,
   view,
@@ -76,10 +84,12 @@ export function ChordPanel({
   // Stretches are back to back, so only before the first or after the last is none playing:
   // show the first, or keep the last.
   const stretch = keys[Math.max(lastStartingAtOrBefore(keys, currentTime), 0)]
+  const [theory, setTheory] = useTheory()
   const labelOf = useMemo(() => {
-    const byChord = new Map(events.map((event, index) => [event, labels[index]]))
+    const shown = theory ? labels : labels.map((label) => ({ ...label, numeral: '' }))
+    const byChord = new Map(events.map((event, index) => [event, shown[index]]))
     return (event: ChordEvent) => byChord.get(event)
-  }, [events, labels])
+  }, [events, labels, theory])
   // The span of the chord the fix panel is open for: looping another chord closes it.
   const [fixingSpan, setFixingSpan] = useState<string | null>(null)
   const target = practice && fixes ? chordInLoop(events, practice.loop) : undefined
@@ -88,10 +98,35 @@ export function ChordPanel({
     await request
     setFixingSpan(null)
   }
+  // The span of the pattern whose card is open: looping anything else closes it.
+  const [explainedSpan, setExplainedSpan] = useState<string | null>(null)
+  const loop = practice?.loop
+  const explained =
+    theory && loop && explainedSpan === `${loop.start}-${loop.end}`
+      ? patterns.find((p) => p.start_time === loop.start && p.end_time === loop.end)
+      : undefined
+  const pickPattern = (picked: Practice, { start_time: start, end_time: end }: Pattern) => {
+    setExplainedSpan(`${start}-${end}`)
+    picked.onLoopPicked({ start, end })
+  }
+  const toggleTheory = () => {
+    setTheory(!theory)
+    setExplainedSpan(null)
+  }
   return (
     <section className="chord-panel" aria-label="Chords">
       <div className="chord-panel-header">
         {stretch && <span className="song-key">Key: {keyName(stretch)}</span>}
+        {keys.length > 0 && (
+          <button
+            type="button"
+            className="theory-switch"
+            aria-pressed={theory}
+            onClick={toggleTheory}
+          >
+            Theory
+          </button>
+        )}
         <ViewToggle view={view} onViewChange={onViewChange} />
       </div>
       {practice && (
@@ -125,6 +160,8 @@ export function ChordPanel({
             ? (first, last) => practice.onLoopPicked(loopFromSections(sections, first, last))
             : undefined
         }
+        patterns={theory ? patterns : []}
+        onSelectPattern={practice ? (pattern) => pickPattern(practice, pattern) : undefined}
       />
       {live && <p className="panel-note">Dashed chords may still change.</p>}
       {practice && committedUntil !== null && events.some((e) => e.end_time > committedUntil) && (
@@ -141,6 +178,14 @@ export function ChordPanel({
               ? { enabled: target !== undefined, onClick: () => setFixingSpan(targetSpan ?? null) }
               : undefined
           }
+        />
+      )}
+      {explained && (
+        <ExplanationCard
+          key={explainedSpan}
+          pattern={explained}
+          keyName={keyName(keys[Math.max(lastStartingAtOrBefore(keys, explained.start_time), 0)])}
+          onClose={() => setExplainedSpan(null)}
         />
       )}
       {fixes && target && fixingSpan === targetSpan && (

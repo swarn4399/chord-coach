@@ -38,6 +38,7 @@ body {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  gap: 0.75rem;
 }
 
 .song-key {
@@ -168,6 +169,46 @@ body {
   border-right: 2px solid Canvas;
 }
 
+/* The pattern lane (ADR-0062): the same strip, under the sections when there are any. */
+.timeline-track.has-patterns {
+  height: 5.75rem;
+}
+
+.timeline-track.has-sections.has-patterns {
+  height: 7.5rem;
+}
+
+.has-patterns .chord-block {
+  top: 1.75rem;
+}
+
+.has-sections.has-patterns .chord-block {
+  top: 3.5rem;
+}
+
+.pattern-block {
+  position: absolute;
+  top: 0;
+  height: 1.5rem;
+  box-sizing: border-box;
+  padding: 0 0.4rem;
+  overflow: hidden;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  background: color-mix(in srgb, CanvasText 12%, Canvas);
+  border: none;
+  border-right: 2px solid Canvas;
+}
+
+.has-sections .pattern-block {
+  top: 1.75rem;
+}
+
 /* One muted colour per letter; they repeat after six letters. */
 .section-colour-0 {
   background: #1e88e540;
@@ -193,15 +234,18 @@ body {
   background: #c0ca3340;
 }
 
-.section-block.current {
+.section-block.current,
+.pattern-block.current {
   box-shadow: inset 0 0 0 2px currentColor;
 }
 
-.section-block.in-loop {
+.section-block.in-loop,
+.pattern-block.in-loop {
   box-shadow: inset 0 -4px 0 #f9a825;
 }
 
-.section-block.current.in-loop {
+.section-block.current.in-loop,
+.pattern-block.current.in-loop {
   box-shadow:
     inset 0 0 0 2px currentColor,
     inset 0 -4px 0 #f9a825;
@@ -294,7 +338,8 @@ body {
 }
 
 .speed-controls button[aria-pressed='true'],
-.view-toggle button[aria-pressed='true'] {
+.view-toggle button[aria-pressed='true'],
+.theory-switch[aria-pressed='true'] {
   font-weight: 700;
   background: #fdd83555;
   border-color: #f9a825;
@@ -391,4 +436,37 @@ body {
 .fix-picker button[aria-pressed='true'] {
   background: #1e88e5;
   color: white;
+}
+
+/* The card explaining the looped pattern (ADR-0062). */
+.explanation-card {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #8886;
+  border-radius: 6px;
+}
+
+.explanation-header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.explanation-header button {
+  margin-left: auto;
+}
+
+.explanation-card h3,
+.explanation-card h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.explanation-card p {
+  max-width: 65ch;
+  margin: 0.5rem 0;
+}
+
+.explanation-numerals {
+  opacity: 0.75;
 }

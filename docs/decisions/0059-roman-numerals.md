@@ -3,6 +3,9 @@
 **Status:** Accepted
 **Date:** 2026-12-24
 
+**Note (2026-12-29):** the numerals are no longer always on: they show when the page's
+Theory switch is on (ADR-0062), which overrides the toggle rejected below.
+
 ## Context
 
 Task 5.2 labels each chord with its Roman numeral against the key stretch it falls in

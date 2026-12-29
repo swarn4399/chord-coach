@@ -3,6 +3,9 @@
 **Status:** Accepted
 **Date:** 2026-12-29
 
+**Note (2026-12-29):** the "copy question" button below was dropped from 5.5 and is kept as
+an idea for 5.4b (ADR-0062).
+
 ## Context
 
 Task 5.4 was an LLM that writes why a progression works, cached (ADR-0007). API use is

@@ -28,6 +28,7 @@ from engine.core.types import Analysis, ChordEvent, KeyStretch, Section
 from engine.models.base import ChordModel
 from engine.pipeline import Chart, analyze_samples
 from engine.server.protocol import SAMPLE_RATE_HZ, ChartMessage
+from engine.theory.explanations import explained_patterns
 from engine.theory.key import detect_keys
 from engine.theory.numerals import label_chords
 
@@ -137,5 +138,6 @@ class ProgressiveAnalysis:
             keys=keys,
             chord_labels=label_chords(events, keys),
             simple_chord_labels=label_chords(simple, keys),
+            patterns=explained_patterns(simple, keys),
             created_at=datetime.now(UTC),
         )

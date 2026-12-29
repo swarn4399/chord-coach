@@ -4,9 +4,11 @@ import type {
   ChordLabel,
   Correction,
   KeyStretch,
+  Pattern,
   Section,
 } from '../api/generated-types'
 import type { Loop } from '../player/loop'
+import { PatternLane } from '../theory/PatternLane'
 import { ChordName } from './ChordName'
 import { fixOf } from './fixes'
 import { KeyMarks } from './KeyMarks'
@@ -29,6 +31,9 @@ type TimelineProps = {
   /** A finished song's sections, drawn as a lane above the chords; none, no lane. */
   sections?: readonly Section[]
   onSelectSections?: (first: number, last: number) => void
+  /** The named progressions, drawn as a lane under the sections; none, no lane (ADR-0062). */
+  patterns?: readonly Pattern[]
+  onSelectPattern?: (pattern: Pattern) => void
   /** The user's fixes: a fixed chord is marked, with what the model said (ADR-0054). */
   corrections?: readonly Correction[]
   /** The song's key stretches: each change gets a labelled line (ADR-0057). */
@@ -41,9 +46,10 @@ type TimelineProps = {
  * The chord chart as a horizontal strip: one block per chord, as wide as it lasts, with
  * a playhead. The current chord is highlighted, passing chords are dimmed, chords inside
  * the loop are marked and chords the user fixed get a dot. A finished song's sections run
- * in a lane above the chords, and each key change is marked with a labelled line. Each
- * block names its chord spelled for the key, with its numeral under it, cut short with an
- * ellipsis when the block is too narrow (ADR-0059).
+ * in a lane above the chords, its named progressions in one below that, and each key
+ * change is marked with a labelled line. Each block names its chord spelled for the key,
+ * with its numeral under it, cut short with an ellipsis when the block is too narrow
+ * (ADR-0059).
  *
  * The strip follows the playhead: when it leaves the first three quarters of the visible
  * part, the strip scrolls to put it a quarter of the way in. Scrolling by hand stops the
@@ -58,6 +64,8 @@ export function Timeline({
   onSelectChords,
   sections = [],
   onSelectSections,
+  patterns = [],
+  onSelectPattern,
   corrections = [],
   keys = [],
   labelOf = () => undefined,
@@ -74,6 +82,10 @@ export function Timeline({
   // While recording, the playhead runs ahead of the last chord analysed.
   const width = Math.max(events.at(-1)?.end_time ?? 0, currentTime) * PX_PER_SECOND
   const onLaneSelect = sections.length > 0 ? onSelectSections : undefined
+  const onPatternSelect = patterns.length > 0 ? onSelectPattern : undefined
+  const trackClasses = ['timeline-track']
+  if (onLaneSelect) trackClasses.push('has-sections')
+  if (onPatternSelect) trackClasses.push('has-patterns')
 
   useEffect(() => {
     const strip = scrollRef.current
@@ -107,12 +119,14 @@ export function Timeline({
     onLaneSelect?.(first, last)
   }
 
+  const onPatternClick = (pattern: Pattern) => {
+    heldUntilRef.current = 0
+    onPatternSelect?.(pattern)
+  }
+
   return (
     <div className="timeline" ref={scrollRef} onScroll={onScroll}>
-      <div
-        className={onLaneSelect ? 'timeline-track has-sections' : 'timeline-track'}
-        style={{ width }}
-      >
+      <div className={trackClasses.join(' ')} style={{ width }}>
         {onLaneSelect && (
           <SectionLane
             sections={sections}
@@ -120,6 +134,15 @@ export function Timeline({
             loop={loop}
             pxPerSecond={PX_PER_SECOND}
             onSelectSections={onSectionClick}
+          />
+        )}
+        {onPatternSelect && (
+          <PatternLane
+            patterns={patterns}
+            currentTime={currentTime}
+            loop={loop}
+            pxPerSecond={PX_PER_SECOND}
+            onSelectPattern={onPatternClick}
           />
         )}
         {events.map((event, index) => {

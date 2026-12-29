@@ -16,6 +16,7 @@ from engine.core.types import (
     FrameProbs,
     Key,
     KeyStretch,
+    Pattern,
     Section,
     Song,
 )
@@ -133,7 +134,24 @@ A_MINOR = Key(tonic_pitch_class=9, mode="minor")
 SHARPS = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
 
-def test_analysis_carries_both_views_sections_and_keys_through_json() -> None:
+def _pattern(start_time: float, end_time: float) -> Pattern:
+    return Pattern(
+        name="ii-V-I",
+        start_time=start_time,
+        end_time=end_time,
+        numerals=("ii", "V", "I"),
+        repeats=1,
+        why_it_works="It pulls home.",
+        listen_for="the pull.",
+    )
+
+
+def test_pattern_rejects_end_before_start() -> None:
+    with pytest.raises(ValidationError, match="end_time must be greater"):
+        _pattern(2.0, 1.0)
+
+
+def test_analysis_carries_both_views_sections_keys_and_patterns_through_json() -> None:
     analysis = Analysis(
         song_id="song-1",
         model_name="btc",
@@ -143,6 +161,7 @@ def test_analysis_carries_both_views_sections_and_keys_through_json() -> None:
         keys=(KeyStretch(start_time=0.0, end_time=1.0, key=A_MINOR, root_names=SHARPS),),
         chord_labels=(ChordLabel(root_name="A", numeral="i7"),),
         simple_chord_labels=(ChordLabel(root_name="A", numeral="i"),),
+        patterns=(_pattern(0.0, 1.0),),
         created_at=NOW,
     )
 
@@ -183,6 +202,7 @@ def _analysis_labelled(*labels: ChordLabel) -> Analysis:
         keys=(),
         chord_labels=labels,
         simple_chord_labels=(),
+        patterns=(),
         created_at=NOW,
     )
 
