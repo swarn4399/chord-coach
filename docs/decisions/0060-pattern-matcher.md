@@ -47,7 +47,7 @@ Decided with the user on 2026-12-28:
 - **The Simple view only,** shown in both views by time: its rule for passing chords (shorter
   than a beat) is the only skipping there is.
 - **No contract change yet.** A match (`PatternMatch`: name, times, key, numerals, repeats)
-  is a dataclass inside `theory`, where the explainer will also live. Contract types
+  is a dataclass inside `theory`, where 5.4's fixed explanations also live (ADR-0061). Contract types
   change in 5.5, when the page first needs them.
 
 ## Checked on real charts
@@ -64,8 +64,11 @@ nothing with either set of chords.
   annotators' chords don't have.
 - 12-bar blues isn't named: its bar count defines it, and the matcher doesn't know bars.
 - A double plagal running into a four-chord loop (B♭ F C G Am) is dropped for the loop.
-- Repeated progressions that aren't on the list get no name; what the explainer does with
-  them is for 5.4.
+- Repeated progressions that aren't on the list get no name; explaining them is for 5.4b
+  (ADR-0061).
+- The chord a four-chord loop is reported from isn't always where its phrase starts. In
+  Let It Be (C G Am F, C G F C, C G Am F ...) most passes are reported from F, the end of
+  the phrase before: the leftmost match wins, and the matcher doesn't know phrases.
 
 ## Alternatives considered
 

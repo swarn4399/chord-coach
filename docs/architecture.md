@@ -14,7 +14,7 @@ engine/
   core/        types.py — Song, AudioClip, FrameProbs, ChordEvent, Section, Key, KeyStretch, ChordLabel, Analysis, Correction (pydantic, versioned)
   models/      base.py ChordModel (protocol) · registry.py · btc.py · chordino.py
   analysis/    pure: beats, segment, stabilize, vocab, sections, corrections, audio_buffer
-  theory/      pure: chords, key (+ chord_key_table, generated), numerals, patterns · explain/ (Explainer protocol: haiku.py, fake.py, later finetuned.py)
+  theory/      pure: chords, key (+ chord_key_table, generated), numerals, patterns, explanations (fixed texts)
   library/     repo.py (only DB access; recognises a re-uploaded file by its hash) · schema.sql · migrations/
   server/      app.py · protocol.py (versioned WS messages) · songs.py (library routes) · progressive.py (live charts)
   cli.py       `chord-coach analyze` - a second adapter beside server (ADR-0029)
@@ -49,6 +49,6 @@ one as stable seams, so each one is an addition later rather than a refactor now
 | HF Space hosting | `server` is a thin adapter over a pure engine. Config via env vars, no localhost assumptions (ADR-0011). |
 | Shazam lookup | Fingerprints stored from Slice 4. Lookup is a new route over `repo.py`. |
 | BTC fine-tune | `ChordModel` registry (deferred until a second model exists to register alongside BTC - ADR-0023). Corrections stored as labeled data (ADR-0008). Eval gate proves improvement. |
-| LLM fine-tune | `Explainer` protocol (ADR-0007). The rule engine generates training pairs and validates outputs. |
+| LLM explainer, then a fine-tuned one | `Explainer` protocol in a new `engine/explain/` layer, the only one to use the network (task 5.4b, ADR-0061). The rule engine generates training pairs and validates outputs. |
 | Transpose | `ChordEvent` stores pitch classes, not strings (ADR-0020). Transposition is a pure function. |
 | Schema changes | Versioned pydantic types (`CONTRACTS_SCHEMA_VERSION`, ADR-0020) and a versioned WS protocol from day one. All DB access through `repo.py`, so adding migrations later touches one module (ADR-0015). |

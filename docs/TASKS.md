@@ -314,10 +314,18 @@ First point it's usable for practice.
   `eval/data/audio`, 9 have at least one match; on the 10 with annotations, the app's
   chords give 70 passes and the annotators' 66. No contract change: patterns reach the
   page in 5.5.
-- [ ] **5.4** LLM explainer behind an `Explainer` interface + cache, with a fake
-  explainer in tests.
+- [x] **5.4** Fixed explanations of the named progressions.
+  *Gate:* every pattern has one, with the right chord and note names in every key. ✅ 11
+  texts in `engine/theory/explanations.py`, each a "why it works" and a "listen for"
+  (ADR-0061). Planned as an LLM explainer with a cache; on 2026-12-29 the user chose to
+  keep it free for now and split the LLM into 5.4b. The texts haven't been read at a
+  keyboard yet: 5.5's gate does that.
+- [ ] **5.4b** LLM explainer for any short progression, named or not, behind an
+  `Explainer` interface + cache, with a fake explainer in tests. Paid, so only when the
+  user wants it; what's already decided is in ADR-0061.
   *Gate:* cache-hit test. ⬜
-- [ ] **5.5** Theory panel.
+- [ ] **5.5** Theory panel. Includes a "copy question" button for a progression with no
+  name, to paste into claude.ai (ADR-0061).
   *Gate:* 🎧 the user rates 5 explanations. ⬜
 
 ## Slice 6: Eval write-up

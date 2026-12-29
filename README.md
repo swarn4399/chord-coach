@@ -8,9 +8,9 @@ next (Slice 5).
 
 Status: **Slices 0–4 are done**: songs are saved, reopened and renamed, and their chords
 can be fixed (tasks 4.1–4.6). Theory (Slice 5) is under way: the key, following key
-changes (tasks 5.1, 5.1c), each chord's Roman numeral (task 5.2) and the pattern matcher
-(task 5.3, not shown in the app until 5.5) are done; explanations (5.4) and a theory panel
-(5.5) are next. See
+changes (tasks 5.1, 5.1c), and each chord's Roman numeral (task 5.2) are done. So are the
+pattern matcher (5.3) and the explanations of its patterns (5.4), which reach the app with
+the theory panel (5.5), next. See
 [`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
 
 ## What works today
