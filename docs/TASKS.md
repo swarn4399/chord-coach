@@ -331,24 +331,33 @@ First point it's usable for practice.
   *Gate:* 🎧 the user rates 5 explanations. ⬜ Built 2026-12-29; the rating waits for a
   keyboard.
 
-## Slice 6: Eval write-up
+## Slice 6: Accuracy, polish and going public
 
-- [ ] README results table, demo GIF, then make the repo public. ⬜ Include the 3.5
-  file-vs-mic table. Before publishing, check why I Saw Her Standing There loses its 7ths
-  through the mic (sevenths 0.908 → 0.496, while Something keeps them): listen to which
-  chords lose the 7 and why. Raised in 3.5's results (ADR-0048).
-  Also consider a beginner/"Maestro" split before others use it: the Detailed view and
-  chord fixing assume music knowledge, and could be hidden until asked for. Raised by the
-  user in 4.5's design (2026-12-20); not needed while the user is the only one. Partly
-  done in 5.5: theory is hidden until switched on (ADR-0062).
-  Also consider adding McGill Billboard songs to the chord eval: ~740 annotated US chart
-  songs BTC never trained on, so its scores would show how it does on unseen music (the
-  Beatles set is likely in its training data, ADR-0027). The catch: each audio file must
-  be the user's own copy of the exact release the annotations were timed to. Raised in
-  5.1's design (2026-12-22).
-  Also consider measuring the Roman numerals against the Rock Corpus (de Clercq and
-  Temperley's numeral analyses of 200 rock songs), once its licence and format are
-  checked: 5.2's numerals are tested only by pattern tests (ADR-0059).
+Split into five tasks on 2026-12-29. The user asked for everything that needs neither a
+keyboard nor listening, with the weight on accuracy and ease of use.
+
+- [x] **6.1** Why I Saw Her Standing There lost its 7ths through the mic (0.908 → 0.496).
+  *Gate:* the cause, and mic sevenths at least 0.74 with majmin down by no more than 0.005.
+  ✅ The mic loses the bass, and BTC then hears 7ths nobody played. A recording's tone is
+  now corrected first (ADR-0063): sevenths 0.637 → 0.784 over the five recordings, majmin
+  0.848 → 0.844. Uploads are untouched.
+- [ ] **6.2** Wider accuracy checks: keys and numerals against the Rock Corpus (CC BY 4.0),
+  leaving out Beatles songs, and chords on music BTC didn't train on, from a dataset that
+  shares its audio (GuitarSet if its licence allows). ⬜
+- [ ] **6.3** UI/UX: a review against WCAG 2.2 AA and common practice (contrast, keyboard
+  use, screen readers, small screens, empty, loading and error states), then the fixes the
+  user approves. ⬜
+- [ ] **6.4** README results table with its limits, including file vs mic (ADR-0063), and a
+  demo GIF. ⬜
+- [ ] **6.5** Go public: a licence, the author's email in the git history, a last safety
+  check, then the user's go-ahead. ⬜
+
+Not in this slice:
+
+- **McGill Billboard songs in the chord eval:** ~740 annotated US chart songs, but each
+  audio file must be the user's own copy of the exact release (raised in 5.1's design).
+- **Hiding more for beginners:** the Theory switch did the main part (ADR-0062). Wait until
+  a real beginner gets stuck.
 
 ---
 

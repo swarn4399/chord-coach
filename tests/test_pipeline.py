@@ -1,5 +1,5 @@
-"""`pipeline.analyze_samples`: samples reach the model exactly, through a temporary WAV,
-and the chart keeps the beats it was segmented on."""
+"""`pipeline.analyze_samples`: samples reach the model through a temporary WAV, exactly but
+for their tone correction, and the chart keeps the beats it was segmented on."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import soundfile as sf
 from numpy.typing import NDArray
 
 from engine import pipeline
+from engine.analysis.tone import correct_tone
 from engine.core.types import FrameProbs
 from engine.pipeline import analyze_samples
 
@@ -43,6 +44,17 @@ def test_the_model_gets_exactly_the_samples_given() -> None:
     assert model.samples is not None
     np.testing.assert_array_equal(model.samples, samples)
     assert [event.root_pitch_class for event in chart.events] == [0]
+
+
+def test_the_model_gets_a_long_recording_with_its_tone_corrected() -> None:
+    samples = np.random.default_rng(0).uniform(-0.01, 0.01, 21 * 22050).astype(np.float32)
+    model = _ReadingModel()
+
+    analyze_samples(samples, 22050, model)
+
+    assert model.samples is not None
+    np.testing.assert_array_equal(model.samples, correct_tone(samples, 22050))
+    assert not np.array_equal(model.samples, samples)
 
 
 def test_the_chart_keeps_its_beats(monkeypatch: pytest.MonkeyPatch) -> None:

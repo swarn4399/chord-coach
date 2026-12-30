@@ -13,7 +13,7 @@ This is the *shape* of the system, not its progress — see
 engine/
   core/        types.py — Song, AudioClip, FrameProbs, ChordEvent, Section, Key, KeyStretch, ChordLabel, Pattern, Analysis, Correction (pydantic, versioned)
   models/      base.py ChordModel (protocol) · registry.py · btc.py · chordino.py
-  analysis/    pure: beats, segment, stabilize, vocab, sections, corrections, audio_buffer
+  analysis/    pure: beats, segment, stabilize, vocab, sections, corrections, audio_buffer, tone (mic recordings)
   theory/      pure: chords, key (+ chord_key_table, generated), numerals, patterns, explanations (fixed texts)
   library/     repo.py (only DB access; recognises a re-uploaded file by its hash) · schema.sql · migrations/
   server/      app.py · protocol.py (versioned WS messages) · songs.py (library routes) · progressive.py (live charts)

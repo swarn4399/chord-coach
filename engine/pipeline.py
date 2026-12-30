@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 
 from engine.analysis.beats import detect_beats
 from engine.analysis.segment import segment
+from engine.analysis.tone import correct_tone
 from engine.core.types import ChordEvent
 from engine.models.base import ChordModel
 
@@ -44,12 +45,13 @@ def analyze(audio: Path, model: ChordModel) -> Chart:
 
 
 def analyze_samples(samples: NDArray[np.float32], sample_rate_hz: int, model: ChordModel) -> Chart:
-    """The chart for mono samples, such as a recording so far.
+    """The chart for a mic recording's mono samples, all of it or what there is so far.
 
-    Models read a file, so the samples go through a temporary float32 WAV, which keeps
-    them exact, and then the same `analyze` as a file (ADR-0042).
+    Its tone is corrected for the speaker and mic first (ADR-0063). Models read a file, so
+    the samples then go through a temporary float32 WAV, which keeps them exact, and the
+    same `analyze` as a file (ADR-0042).
     """
     with tempfile.TemporaryDirectory() as tmp:
         audio = Path(tmp) / "samples.wav"
-        sf.write(audio, samples, sample_rate_hz, subtype="FLOAT")
+        sf.write(audio, correct_tone(samples, sample_rate_hz), sample_rate_hz, subtype="FLOAT")
         return analyze(audio, model)

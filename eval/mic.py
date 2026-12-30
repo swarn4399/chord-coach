@@ -2,8 +2,9 @@
 
 For each eval song with a recording at eval/data/mic/<song id>.wav (the page's WAV of
 the song played through a speaker, saved with ⋮ → Download), the recording is lined up
-with the file in eval/data/audio/ (`eval.align`), both are charted by the same pipeline
-as the app's, and both charts are scored over exactly the span the recording covers.
+with the file in eval/data/audio/ (`eval.align`), both are charted as the app charts them
+(a recording's tone is corrected, ADR-0063), and both charts are scored over exactly the
+span the recording covers.
 
 It only reports: recordings depend on the room, speaker and mic, so there is no
 baseline to gate on. It fails only if a recording can't be lined up.
@@ -20,7 +21,7 @@ import mir_eval
 
 from engine.models.base import ChordModel
 from engine.models.registry import load_model
-from engine.pipeline import analyze
+from engine.pipeline import analyze, analyze_samples
 from eval.align import AlignmentError, find_offset
 from eval.harness import METRICS, Scores, crop, score_intervals, to_labeled_intervals, weighted_mean
 from eval.songs import AUDIO_DIR, MIC_DIR, SONGS, EvalSong
@@ -72,7 +73,8 @@ def _compare(
     end = min(alignment.offset + len(mic_samples) / SAMPLE_RATE_HZ, float(ref_intervals[-1, 1]))
     reference = crop(ref_intervals, ref_labels, start, end)
     file_intervals, file_labels = to_labeled_intervals(analyze(audio, model).events)
-    mic_intervals, mic_labels = to_labeled_intervals(analyze(recording, model).events)
+    mic_chart = analyze_samples(mic_samples, SAMPLE_RATE_HZ, model)
+    mic_intervals, mic_labels = to_labeled_intervals(mic_chart.events)
     file_scores = score_intervals(*crop(file_intervals, file_labels, start, end), *reference)
     mic_scores = score_intervals(
         *crop(mic_intervals + alignment.offset, mic_labels, start, end), *reference
