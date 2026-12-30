@@ -5,10 +5,11 @@ A chord is read against the key stretch it starts in:
 - Its root's place above the tonic gives the degree. A root on the key's scale takes
   that degree plainly; in minor the scale is natural minor, plus the raised leading
   tone (so E major in A minor is V, and G#dim is vii°). A chromatic root is named from
-  a neighbouring degree: a diminished-family chord (a leading-tone chord) raises the
-  degree below (C#dim7 in C is #i°7, spelled C#); any other chord lowers the degree
-  above or raises the one below, whichever spells with fewer accidentals, flats on a
-  tie (Db is bII in C, B is #I in Bb, not bII spelled Cb, and E in C minor #III).
+  a neighbouring degree, the one musicians use for that step in every key (ADR-0065,
+  `_CHROMATIC`): Db is bII in C, and F# is #VI in A minor. A diminished-family chord (a
+  leading-tone chord) always raises the degree below: C#dim7 in C is #i°7.
+- A root is spelled as its degree, or from the other neighbour if that takes fewer
+  accidentals: B in Bb is bII, but not spelled Cb.
 - Case shows the triad (upper: major, augmented, dominant, suspended; lower: minor,
   diminished), and the suffix only the seventh (`QUALITY_NUMERALS`): G13 is V7, C6 is I.
 - An applied chord names what the next chord confirms (ADR-0059): a chromatic major or
@@ -37,6 +38,12 @@ _TRIADS: Final = {
     "minor": ("i", "ii°", "III", "iv", "V", "VI", "VII"),
 }
 _LEADING_TONE: Final = 11  # raised 7th: diatonic in minor too
+
+# Semitones above the tonic of each chromatic step -> its degree (0-6), lowered or raised.
+_CHROMATIC: Final = {
+    "major": {1: (1, -1), 3: (2, -1), 6: (4, -1), 8: (5, -1), 10: (6, -1)},
+    "minor": {1: (1, -1), 4: (2, 1), 6: (4, -1), 9: (5, 1)},
+}
 
 # The tonic's spelling: the fewer accidentals; F# major and D# minor on the 6-6 ties.
 _TONIC_NAMES: Final = {
@@ -75,7 +82,7 @@ _DIMINISHED: Final = frozenset({"dim", "dim7", "hdim7"})
 
 def root_names(key: Key) -> tuple[str, ...]:
     """How each pitch class (0=C ... 11=B) is usually spelled in a key: Db, not C#, in F minor."""
-    return tuple(_spell(key, *_degree(key, pitch, "maj")) for pitch in range(12))
+    return tuple(_root_name(key, pitch, "maj") for pitch in range(12))
 
 
 def key_stretch(start_time: float, end_time: float, key: Key) -> KeyStretch:
@@ -99,7 +106,7 @@ def label_chords(
 
 def _label(event: ChordEvent, key: Key, following: ChordEvent | None) -> ChordLabel:
     degree, raise_by = _degree(key, event.root_pitch_class, event.quality)
-    root_name = _spell(key, degree, raise_by)
+    root_name = _root_name(key, event.root_pitch_class, event.quality)
     upper, suffix = QUALITY_NUMERALS[event.quality]
     applied = _applied(event, key, following) if _is_chromatic(event, key) else None
     if applied is not None:
@@ -121,11 +128,20 @@ def _degree(key: Key, pitch: int, quality: str) -> tuple[int, int]:
         return scale.index(above), 0
     if key.mode == "minor" and above == _LEADING_TONE:
         return 6, 1
-    raised = (scale.index((above - 1) % 12), 1)
     if quality in _DIMINISHED:
-        return raised
-    lowered = (scale.index((above + 1) % 12), -1)
-    return min((raised, lowered), key=lambda named: (_accidentals(key, *named), named[1]))
+        return scale.index(above - 1), 1
+    return _CHROMATIC[key.mode][above]
+
+
+def _root_name(key: Key, pitch: int, quality: str) -> str:
+    """A chord root's name: as its degree, unless the other neighbour's is simpler."""
+    degree, raise_by = _degree(key, pitch, quality)
+    name = _spell(key, degree, raise_by)
+    leading_tone = (pitch - key.tonic_pitch_class) % 12 == _LEADING_TONE
+    if raise_by == 0 or quality in _DIMINISHED or leading_tone:
+        return name
+    other = _spell(key, degree + raise_by, -raise_by)
+    return other if len(other) < len(name) else name
 
 
 def _spell(key: Key, degree: int, raise_by: int) -> str:
@@ -135,10 +151,6 @@ def _spell(key: Key, degree: int, raise_by: int) -> str:
     pitch = (key.tonic_pitch_class + _SCALES[key.mode][degree] + raise_by) % 12
     offset = (pitch - _LETTER_PITCHES[letter] + 6) % 12 - 6  # -2 ... 2
     return _LETTERS[letter] + ("#" * offset if offset > 0 else "b" * -offset)
-
-
-def _accidentals(key: Key, degree: int, raise_by: int) -> int:
-    return len(_spell(key, degree, raise_by)) - 1
 
 
 def _is_chromatic(event: ChordEvent, key: Key) -> bool:

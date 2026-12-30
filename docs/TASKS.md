@@ -341,9 +341,13 @@ keyboard nor listening, with the weight on accuracy and ease of use.
   ✅ The mic loses the bass, and BTC then hears 7ths nobody played. A recording's tone is
   now corrected first (ADR-0063): sevenths 0.637 → 0.784 over the five recordings, majmin
   0.848 → 0.844. Uploads are untouched.
-- [ ] **6.2** Wider accuracy checks: keys and numerals against the Rock Corpus (CC BY 4.0),
-  leaving out Beatles songs, and chords on music BTC didn't train on, from a dataset that
-  shares its audio (GuitarSet if its licence allows). ⬜
+- [x] **6.2** Wider accuracy checks, on music neither BTC nor the key detector learned from.
+  *Gate:* both reports run, and what they turn up is fixed or written down. ✅ `make
+  eval-rwc`: chords on 100 unseen pop songs, majmin 0.815 against 0.877 on the Beatles,
+  sevenths 0.684 against 0.787 (ADR-0064). `make eval-rock`: our keys give two experts'
+  tonic 0.888 of the time, they give each other's 0.967. It turned up numerals that changed
+  with the key's spelling (♯VI for ♭VII, G♭m for F♯m in A minor), now fixed: 91.2% → 99.5%
+  of the chords off the scale match the experts (ADR-0065).
 - [ ] **6.3** UI/UX: a review against WCAG 2.2 AA and common practice (contrast, keyboard
   use, screen readers, small screens, empty, loading and error states), then the fixes the
   user approves. ⬜

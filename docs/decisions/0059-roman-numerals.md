@@ -4,7 +4,8 @@
 **Date:** 2026-12-24
 
 **Note (2026-12-29):** the numerals are no longer always on: they show when the page's
-Theory switch is on (ADR-0062), which overrides the toggle rejected below.
+Theory switch is on (ADR-0062), which overrides the toggle rejected below. A chromatic
+root's numeral now comes from a table, not from the fewer accidentals (ADR-0065).
 
 ## Context
 

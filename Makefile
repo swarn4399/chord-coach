@@ -4,7 +4,7 @@
 # through cmd.exe while CI runs them through sh, so no `&&`, pipes or shell quoting is
 # used anywhere.
 
-.PHONY: setup fmt lint types boundaries gen-types check-types-gen serve fetch-btc-assets fetch-chordino fetch-eval-annotations eval eval-baseline eval-key eval-key-baseline train-key eval-mic eval-corrections test web-lint web-types web-test check clean
+.PHONY: setup fmt lint types boundaries gen-types check-types-gen serve fetch-btc-assets fetch-chordino fetch-eval-annotations fetch-rwc fetch-rock-corpus eval eval-baseline eval-key eval-key-baseline train-key eval-mic eval-rwc eval-rock eval-corrections test web-lint web-types web-test check clean
 
 # The gate every task must pass before it is done. Delegates to a Python script rather
 # than listing the steps below as prerequisites: a composite target with prerequisites
@@ -94,6 +94,22 @@ train-key:
 # eval/data/mic/<song id>.wav, scored against the file versions. Reports, never gates.
 eval-mic:
 	uv run python -m eval.mic
+
+# Chords on 100 pop songs BTC wasn't trained on (ADR-0064). `make fetch-rwc` downloads
+# 4.1 GB once. Reports, never gates.
+fetch-rwc:
+	uv run python -m eval.fetch_rwc
+
+eval-rwc:
+	uv run python -m eval.rwc
+
+# Keys and numerals against two experts' analyses of 186 rock songs (ADR-0064), from
+# their chords, so no audio. Reports, never gates.
+fetch-rock-corpus:
+	uv run python -m eval.fetch_rock
+
+eval-rock:
+	uv run python -m eval.rock
 
 # Your chord fixes in data/ (ADR-0055): where you disagreed with the model. Reports, never
 # gates: a fix is your call, not a checked answer.

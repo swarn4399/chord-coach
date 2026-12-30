@@ -69,8 +69,10 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0061](0061-fixed-explanations.md) | Fixed explanations of the named progressions; the LLM explainer waits | Accepted |
 | [0062](0062-theory-panel.md) | The theory panel: a Theory switch, a pattern lane and an explanation card | Accepted |
 | [0063](0063-mic-tone-correction.md) | A mic recording's tone is corrected before the model hears it | Accepted |
+| [0064](0064-wider-accuracy-checks.md) | Two wider accuracy checks: 100 unseen songs, and two experts' rock analyses | Accepted |
+| [0065](0065-one-numeral-per-chromatic-step.md) | A chromatic step has one numeral, the same in every key | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0063 record
-decisions made live during tasks 0.1–6.1, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0065 record
+decisions made live during tasks 0.1–6.2, where implementation surfaced a choice the
 roadmap hadn't anticipated.

@@ -65,6 +65,9 @@ make eval      # accuracy on the eval set; needs `make fetch-eval-annotations` a
 make eval-mic  # file vs mic: your recordings of eval songs in eval/data/mic/ (reports only)
 make eval-key  # key detection on ~200 annotated songs and the eval set's audio
 make train-key  # relearn the chord-in-key table the key detector uses (then commit it)
+make eval-rwc  # chords on 100 unseen pop songs; needs `make fetch-rwc` (4.1 GB; reports only)
+make eval-rock  # keys and numerals against experts' analyses of 186 rock songs; needs
+                # `make fetch-rock-corpus` (reports only)
 make eval-corrections  # where your chord fixes in data/ disagreed with the model
 make gen-types  # regenerate the page's types and fixtures after a contract change
 ```

@@ -148,11 +148,36 @@ def test_roots_are_spelled_from_the_degree_they_are_named_from() -> None:
     assert _names(C_MINOR, "E:maj", "A:maj") == ["E", "A"]  # #III and #VI, not Fb or Bbb
 
 
+# ADR-0065: a chromatic step has one numeral, whatever the key's own accidentals.
+@pytest.mark.parametrize("tonic", range(12))
+def test_a_chromatic_step_has_the_same_numeral_in_every_key(tonic: int) -> None:
+    major = Key(tonic_pitch_class=tonic, mode="major")
+    minor = Key(tonic_pitch_class=tonic, mode="minor")
+
+    def step(key: Key, semitones: int, quality: str) -> str:
+        root = (tonic + semitones) % 12
+        event = ChordEvent(start_time=0, end_time=2, root_pitch_class=root, quality=quality)
+        [label] = label_chords([event], [key_stretch(0.0, 2.0, key)])
+        return label.numeral
+
+    assert [step(major, n, "maj") for n in (1, 3, 6, 8, 10)] == ["♭II", "♭III", "♭V", "♭VI", "♭VII"]
+    assert [step(minor, n, "maj") for n in (1, 4, 6, 9, 11)] == ["♭II", "♯III", "♭V", "♯VI", "♯VII"]
+    assert step(major, 1, "dim7") == "♯i°7"
+    assert step(minor, 9, "hdim7") == "♯viø7"
+
+
+def test_a_minor_keys_raised_sixth_and_third_are_spelled_raised() -> None:
+    assert _numerals(A_MINOR, "F#:min") == ["♯vi"]
+    assert _names(A_MINOR, "F#:min", "C#:maj") == ["F#", "C#"]  # not Gb and Db
+    assert _names(Key(tonic_pitch_class=8, mode="minor"), "F:maj") == ["F"]  # not E#
+
+
 def test_a_chromatic_root_takes_the_spelling_with_fewer_accidentals() -> None:
     b_flat_major = Key(tonic_pitch_class=10, mode="major")
     b_major = Key(tonic_pitch_class=11, mode="major")
 
-    assert _numerals(b_flat_major, "B:maj") == ["♯I"]  # B, not Cb
+    assert _names(b_flat_major, "B:maj") == ["B"]  # not Cb
+    assert _numerals(b_flat_major, "B:maj") == ["♭II"]
     assert _names(b_major, "F:maj") == ["F"]  # not E#
     assert _numerals(C_MAJOR, "Gb:maj") == ["♭V"]  # a tie: the flat
 
@@ -174,6 +199,7 @@ def test_a_flat_chord_and_a_leading_tone_chord_on_one_pitch_differ() -> None:
     [
         (C_MAJOR, ("C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B")),
         (F_MINOR, ("C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B")),
+        (A_MINOR, ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B")),
         (
             Key(tonic_pitch_class=9, mode="major"),
             ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"),

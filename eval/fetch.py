@@ -9,15 +9,13 @@ already extracted is skipped, so it's safe to re-run.
 
 from __future__ import annotations
 
-import hashlib
-import sys
 import tarfile
 import tempfile
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from eval.download import download
 from eval.songs import ANNOTATIONS_DIR
 
 _BASE_URL: Final = "https://isophonics.net/files/annotations"
@@ -62,15 +60,7 @@ def main() -> int:
 def _fetch(archive: Archive) -> bool:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "annotations.tar.gz"
-        print(f"Fetching {archive.url}")
-        try:
-            urllib.request.urlretrieve(archive.url, path)
-        except OSError as exc:
-            print(f"Failed to fetch {archive.url}: {exc}", file=sys.stderr)
-            return False
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != archive.sha256:
-            print(f"Checksum mismatch: expected {archive.sha256}, got {digest}", file=sys.stderr)
+        if not download(archive.url, path, f"sha256:{archive.sha256}"):
             return False
         with tarfile.open(path) as tar:
             members = [
