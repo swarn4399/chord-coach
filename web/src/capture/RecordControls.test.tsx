@@ -19,7 +19,6 @@ let pushChart: (chart: ChartMessage) => void
 let onRecording: Mock<(update: RecordingUpdate) => void>
 let mic: { stop: ReturnType<typeof vi.fn> }
 let stream: { send: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }
-let now: number
 
 /** Makes `startMic` succeed once the returned function is called. */
 const fakeMic = () => {
@@ -44,17 +43,13 @@ const startRecording = async () => {
   await act(async () => grant())
 }
 
-/** Sends `count` chunks of 2,205 samples, 100 ms apart. */
-const sendChunks = (count: number) => {
-  for (let i = 0; i < count; i++) {
-    now += 100
-    act(() => sendChunk(new Float32Array(2205)))
-  }
-}
+/** Sends `count` chunks of 2,205 samples, 100 ms of audio each. */
+const sendChunks = (count: number) =>
+  act(() => {
+    for (let i = 0; i < count; i++) sendChunk(new Float32Array(2205))
+  })
 
 beforeEach(() => {
-  now = 0
-  vi.spyOn(performance, 'now').mockImplementation(() => now)
   mic = { stop: vi.fn(async () => {}) }
   stream = {
     send: vi.fn(),
@@ -85,13 +80,17 @@ describe('RecordControls', () => {
     expect((button as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('streams each chunk and shows the time, samples, measured rate and chunks', async () => {
+  it('streams each chunk and shows the time recorded', async () => {
     await startRecording()
-    sendChunks(10)
-    expect(stream.send).toHaveBeenCalledTimes(10)
-    expect(screen.getByRole('status').textContent).toBe(
-      'Recording: 1.0 s, 22,050 samples ≈ 22,050 Hz, 10 chunks',
-    )
+    sendChunks(420)
+    expect(stream.send).toHaveBeenCalledTimes(420)
+    expect(screen.getByText('0:42')).toBeTruthy()
+  })
+
+  it('announces the recording, but not each second of it', async () => {
+    await startRecording()
+    sendChunks(20)
+    expect(screen.getByRole('status').textContent).toBe('Recording')
   })
 
   it('reports the start, the seconds recorded and each live chart', async () => {
@@ -107,16 +106,14 @@ describe('RecordControls', () => {
     ])
   })
 
-  it('on Stop releases the mic, shows both counts and hands over the recording', async () => {
+  it('on Stop releases the mic, shows the length and hands over the recording', async () => {
     await startRecording()
-    sendChunks(3)
+    sendChunks(1510)
     await clickStop()
 
     expect(mic.stop).toHaveBeenCalledOnce()
     expect(stream.stop).toHaveBeenCalledOnce()
-    expect(screen.getByRole('status').textContent).toBe(
-      'Recorded: 0.3 s, 6,615 samples ≈ 22,050 Hz, 3 chunks · server received 6,615 samples',
-    )
+    expect(screen.getByRole('status').textContent).toBe('Recorded 2:31')
     expect(onRecording).toHaveBeenLastCalledWith({
       kind: 'finished',
       url: 'blob:recording',
@@ -139,7 +136,7 @@ describe('RecordControls', () => {
     sendChunks(1)
     await clickStop()
 
-    expect(screen.getByText('analysis failed: model broke')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('analysis failed: model broke')
     expect(onRecording).toHaveBeenLastCalledWith({
       kind: 'finished',
       url: 'blob:recording',
@@ -149,11 +146,11 @@ describe('RecordControls', () => {
 
   it('neither sends nor counts chunks that arrive after Stop', async () => {
     await startRecording()
-    sendChunks(1)
+    sendChunks(10)
     await clickStop()
-    sendChunks(1)
-    expect(stream.send).toHaveBeenCalledOnce()
-    expect(screen.getByRole('status').textContent).toContain('1 chunks')
+    sendChunks(10)
+    expect(stream.send).toHaveBeenCalledTimes(10)
+    expect(screen.getByRole('status').textContent).toBe('Recorded 0:01')
   })
 
   it('never opens the mic when the server is unreachable', async () => {

@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import type { SongListing } from '../api/generated-types'
+import { clock } from '../clock'
 
 /** The library's limit (`repo.MAX_TITLE_LENGTH`), repeated so the box stops there. */
 const MAX_TITLE_LENGTH = 200
@@ -10,6 +11,9 @@ type SongListProps = {
   openId: string | null
   /** Opening, renaming and deleting wait while a song is analysed or recorded. */
   disabled: boolean
+  /** Unfolded; folded, only its heading shows (ADR-0066). */
+  open: boolean
+  onToggle: (open: boolean) => void
   onOpen: (listing: SongListing) => void
   onDelete: (listing: SongListing) => void
   /** The song whose title is being edited, if any. */
@@ -60,22 +64,20 @@ function RenameBox({ title, onRename, onCancel }: RenameBoxProps) {
   )
 }
 
-const length = (seconds: number) => {
-  const whole = Math.round(seconds)
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
-}
-
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
  * "Your songs": every saved song, newest first (ADR-0052). Clicking a title opens the
  * song; Rename edits it in place (ADR-0053); Delete asks first, since it can't be undone.
+ * It folds to its heading, so a long list doesn't push the chords down (ADR-0066).
  */
 export function SongList({
   songs,
   openId,
   disabled,
+  open,
+  onToggle,
   onOpen,
   onDelete,
   renamingId,
@@ -88,56 +90,60 @@ export function SongList({
   }
   return (
     <section className="song-list" aria-label="Your songs">
-      <h2>Your songs</h2>
-      {songs.length === 0 ? (
-        <p className="panel-note">No songs yet: load a file or record one.</p>
-      ) : (
-        <ul>
-          {songs.map((listing) => {
-            const renaming = listing.song.id === renamingId
-            return (
-              <li key={listing.song.id} className={listing.song.id === openId ? 'open' : undefined}>
-                {renaming ? (
-                  <RenameBox
-                    title={listing.song.title}
-                    onRename={(title) => onRename(listing, title)}
-                    onCancel={onRenameCancel}
-                  />
-                ) : (
+      <details open={open} onToggle={(event) => onToggle(event.currentTarget.open)}>
+        <summary>
+          <h2>Your songs{songs.length > 0 && ` (${songs.length})`}</h2>
+        </summary>
+        {songs.length === 0 ? (
+          <p className="panel-note">No songs yet: load a file or record one.</p>
+        ) : (
+          <ul>
+            {songs.map((listing) => {
+              const renaming = listing.song.id === renamingId
+              return (
+                <li key={listing.song.id} className={listing.song.id === openId ? 'open' : undefined}>
+                  {renaming ? (
+                    <RenameBox
+                      title={listing.song.title}
+                      onRename={(title) => onRename(listing, title)}
+                      onCancel={onRenameCancel}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="song-title"
+                      aria-current={listing.song.id === openId ? 'true' : undefined}
+                      disabled={disabled}
+                      onClick={() => onOpen(listing)}
+                    >
+                      {listing.song.title}
+                    </button>
+                  )}
+                  <span>{date(listing.song.created_at)}</span>
+                  <span>{clock(Math.round(listing.song.duration_seconds))}</span>
+                  <span className="source-tag">{listing.source}</span>
                   <button
                     type="button"
-                    className="song-title"
-                    aria-current={listing.song.id === openId ? 'true' : undefined}
-                    disabled={disabled}
-                    onClick={() => onOpen(listing)}
+                    aria-label={`Rename ${listing.song.title}`}
+                    disabled={disabled || renaming}
+                    onClick={() => onRenameStart(listing)}
                   >
-                    {listing.song.title}
+                    Rename
                   </button>
-                )}
-                <span>{date(listing.song.created_at)}</span>
-                <span>{length(listing.song.duration_seconds)}</span>
-                <span className="source-tag">{listing.source}</span>
-                <button
-                  type="button"
-                  aria-label={`Rename ${listing.song.title}`}
-                  disabled={disabled || renaming}
-                  onClick={() => onRenameStart(listing)}
-                >
-                  Rename
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Delete ${listing.song.title}`}
-                  disabled={disabled || renaming}
-                  onClick={() => confirmDelete(listing)}
-                >
-                  Delete
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  <button
+                    type="button"
+                    aria-label={`Delete ${listing.song.title}`}
+                    disabled={disabled || renaming}
+                    onClick={() => confirmDelete(listing)}
+                  >
+                    Delete
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </details>
     </section>
   )
 }

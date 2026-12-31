@@ -21,6 +21,7 @@ const show = (props: Partial<Parameters<typeof SongList>[0]> = {}) => {
     onRenameStart: vi.fn(),
     onRenameCancel: vi.fn(),
     onRename: vi.fn(async () => {}),
+    onToggle: vi.fn(),
   }
   render(
     <SongList
@@ -28,6 +29,7 @@ const show = (props: Partial<Parameters<typeof SongList>[0]> = {}) => {
       openId={null}
       disabled={false}
       renamingId={null}
+      open
       {...handlers}
       {...props}
     />,
@@ -49,6 +51,15 @@ describe('SongList', () => {
       expect.stringMatching(/^Recording 20 Dec 2026, 14:05.*1:05mic/),
       expect.stringMatching(/^let_it_be.*4:03file/),
     ])
+  })
+
+  it('folds to a line with the number of songs, and says when it’s unfolded', async () => {
+    const { onToggle } = show({ open: false })
+
+    expect(screen.getByRole('group').hasAttribute('open')).toBe(false)
+    await act(async () => fireEvent.click(screen.getByText('Your songs (2)')))
+
+    expect(onToggle).toHaveBeenCalledWith(true)
   })
 
   it('says how to add a song when there are none', () => {

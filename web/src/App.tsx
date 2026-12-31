@@ -32,7 +32,7 @@ import type { Loop } from './player/loop'
  */
 type Status =
   | { kind: 'idle' }
-  | { kind: 'analyzing' }
+  | { kind: 'analyzing'; fileName: string }
   | { kind: 'error'; message: string }
   | { kind: 'recording'; chart: ChartMessage | null }
   | {
@@ -43,6 +43,8 @@ type Status =
       fileToPick: string | null
       corrections: readonly Correction[]
     }
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 const coverage = (chart: ChartMessage | null) => {
   const end = chart?.analysis.chord_events.at(-1)?.end_time
@@ -108,6 +110,15 @@ export default function App() {
   // The song whose title is being edited in the list (ADR-0053).
   const [renamingId, setRenamingId] = useState<string | null>(null)
 
+  // The song list folds away while there's a song, and comes back without one (ADR-0066).
+  const [listOpen, setListOpen] = useState(true)
+  const hasSong = status.kind !== 'idle' && status.kind !== 'error'
+  const [hadSong, setHadSong] = useState(hasSong)
+  if (hasSong !== hadSong) {
+    setHadSong(hasSong)
+    setListOpen(!hasSong)
+  }
+
   // A failed listing keeps the last list: the offline line already says why (ADR-0044).
   const refreshSongs = useCallback(() => {
     listSongs().then(setSongs, () => {})
@@ -121,6 +132,7 @@ export default function App() {
     setAudioUrl(url)
     setCurrentTime(0)
     setLoop(null)
+    setListOpen(false)
   }
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -128,7 +140,7 @@ export default function App() {
     if (!file) return
     replaceSong(URL.createObjectURL(file))
     setRecordedId(null)
-    setStatus({ kind: 'analyzing' })
+    setStatus({ kind: 'analyzing', fileName: file.name })
     // A recording started meanwhile replaces the file, so its result is dropped.
     const settle = (next: Status) =>
       setStatus((previous) => (previous.kind === 'analyzing' ? next : previous))
@@ -138,7 +150,7 @@ export default function App() {
       settle(opened(await openSong(analysis.song_id), null))
       refreshSongs()
     } catch (error) {
-      settle({ kind: 'error', message: String(error) })
+      settle({ kind: 'error', message: messageOf(error) })
     }
   }
 
@@ -170,7 +182,7 @@ export default function App() {
       replaceSong(mic ? songAudioUrl(songId(song)) : null)
       setStatus(opened(saved, mic ? null : song.title))
     } catch (error) {
-      setStatus({ kind: 'error', message: String(error) })
+      setStatus({ kind: 'error', message: messageOf(error) })
     }
   }
 
@@ -178,7 +190,7 @@ export default function App() {
     try {
       await deleteSong(id)
     } catch (error) {
-      setStatus({ kind: 'error', message: String(error) })
+      setStatus({ kind: 'error', message: messageOf(error) })
       return
     }
     if (status.kind === 'ready' && status.analysis?.song_id === id) {
@@ -235,6 +247,7 @@ export default function App() {
       : analysis.chord_labels
   const ready = status.kind === 'ready' && audioUrl !== null
   const openId = status.kind === 'ready' ? (status.analysis?.song_id ?? null) : null
+  const openTitle = songs.find(({ song }) => songId(song) === openId)?.song.title
   const busy = status.kind === 'analyzing' || status.kind === 'recording'
   const justSaved =
     recordedId !== null &&
@@ -253,6 +266,7 @@ export default function App() {
       <div className="sources">
         <input
           type="file"
+          aria-label="Choose an audio file"
           accept="audio/*"
           onChange={onFile}
           disabled={status.kind === 'recording' || !serverOnline}
@@ -271,10 +285,21 @@ export default function App() {
           </span>
         )}
       </div>
+      {/* Always there: screen readers can miss a live region that arrives with its text. */}
+      <div role="status">
+        {status.kind === 'analyzing' && <p>Analyzing {status.fileName}…</p>}
+      </div>
+      {status.kind === 'error' && (
+        <p className="error" role="alert">
+          {status.message}
+        </p>
+      )}
       <SongList
         songs={songs}
         openId={openId}
         disabled={busy || !serverOnline}
+        open={listOpen}
+        onToggle={setListOpen}
         onOpen={openFromList}
         onDelete={({ song }) => removeSong(songId(song))}
         renamingId={renamingId}
@@ -282,13 +307,22 @@ export default function App() {
         onRenameCancel={() => setRenamingId(null)}
         onRename={rename}
       />
-      {status.kind === 'analyzing' && <p>Analyzing… (this can take a while)</p>}
-      {status.kind === 'error' && <p className="error">{status.message}</p>}
-      {status.kind === 'ready' && status.coverage && <p className="error">{status.coverage}</p>}
+      {status.kind === 'ready' && status.coverage && (
+        <p className="error" role="alert">
+          {status.coverage}
+        </p>
+      )}
+      {openTitle && <h2 className="open-song">{openTitle}</h2>}
       {justSaved && (
         <p className="saved-note">
           Saved to your songs.{' '}
-          <button type="button" onClick={() => setRenamingId(recordedId)}>
+          <button
+            type="button"
+            onClick={() => {
+              setListOpen(true)
+              setRenamingId(recordedId)
+            }}
+          >
             Rename
           </button>{' '}
           <button type="button" onClick={() => removeSong(recordedId)}>

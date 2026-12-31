@@ -70,21 +70,20 @@ def analyze_upload(file: UploadFile, library: LibraryDep, model: str = "btc") ->
     """The chord chart for an uploaded audio file: Detailed and Simple views, and sections.
 
     The song is saved to the library, and `song_id` is its id. A file already saved gets
-    its saved chart back without running the model (ADR-0052).
+    its saved chart back without running the model (ADR-0052). One that isn't audio is refused.
     """
     if model not in MODEL_NAMES:
         raise HTTPException(422, f"Unknown model {model!r}; known models: {', '.join(MODEL_NAMES)}")
     data = file.file.read()
     if (saved := library.find_song(data)) is not None:
         return library.load_song(saved.song.id)[1]
-    chord_model = get_model(model)
     # Models read a path, and the suffix tells the decoder the format (.mp3, .wav, ...).
     suffix = Path(file.filename or "").suffix
     with tempfile.TemporaryDirectory() as tmp:
         audio = Path(tmp) / f"upload{suffix}"
         audio.write_bytes(data)
-        chart = analyze(audio, chord_model)
-        duration = float(librosa.get_duration(path=audio))
+        duration = _duration_seconds(audio, file.filename)
+        chart = analyze(audio, get_model(model))
     simple = simplify(chart.events)
     keys = detect_keys(chart.events)
     analysis = Analysis(
@@ -101,6 +100,18 @@ def analyze_upload(file: UploadFile, library: LibraryDep, model: str = "btc") ->
     )
     save_upload(library, analysis, chart.beat_times, data, file.filename or "", duration)
     return analysis
+
+
+def _duration_seconds(audio: Path, name: str | None) -> float:
+    """How long an uploaded file is, refusing one that can't be read as audio (ADR-0066)."""
+    try:
+        seconds = float(librosa.get_duration(path=audio))
+    except Exception:  # each decoder raises its own type, down to EOFError
+        seconds = 0.0
+    if seconds == 0:
+        message = f"Couldn't read {name or 'this file'} as audio. Try an MP3 or WAV file."
+        raise HTTPException(422, message)
+    return seconds
 
 
 class _ProtocolError(Exception):

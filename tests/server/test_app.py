@@ -169,6 +169,29 @@ def test_analyze_rejects_an_unknown_model(client: TestClient, fake_model: _FakeM
     assert fake_model.seen_suffixes == []
 
 
+def _wav_without_sound() -> bytes:
+    return _silent_wav()[:44]
+
+
+@pytest.mark.parametrize(
+    ("name", "data"),
+    [
+        ("noise.mp3", bytes(range(256)) * 40),
+        ("notes.wav", b"just text" * 200),
+        ("empty.mp3", b""),
+        ("silence.wav", _wav_without_sound()),
+    ],
+)
+def test_analyze_says_when_a_file_is_not_audio(
+    client: TestClient, fake_model: _FakeModel, name: str, data: bytes
+) -> None:
+    response = client.post("/analyze", files={"file": (name, data)})
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": f"Couldn't read {name} as audio. Try an MP3 or WAV file."}
+    assert fake_model.seen_suffixes == []
+
+
 def test_analyze_requires_a_file(client: TestClient, fake_model: _FakeModel) -> None:
     assert client.post("/analyze").status_code == 422
 

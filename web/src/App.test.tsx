@@ -155,6 +155,38 @@ describe('App layout', () => {
   })
 })
 
+describe('App messages (ADR-0066)', () => {
+  const pick = (name: string) =>
+    fireEvent.change(screen.getByLabelText('Choose an audio file'), {
+      target: { files: [new File(['x'], name)] },
+    })
+
+  it('announces the file being analyzed', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    render(<App />)
+    const status = screen.getAllByRole('status')
+    pick('let_it_be.mp3')
+    // The live region was there before its message, or screen readers may miss it.
+    expect(status.some((region) => region.textContent === 'Analyzing let_it_be.mp3…')).toBe(true)
+  })
+
+  it('shows and announces why a file was refused, as the server words it', async () => {
+    const detail = "Couldn't read notes.txt as audio. Try an MP3 or WAV file."
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/songs' ? json([]) : new Response(JSON.stringify({ detail }), { status: 422 }),
+      ),
+    )
+    render(<App />)
+    pick('notes.txt')
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(detail)
+    // Under a long list it would be off the screen.
+    expect(comesBefore(alert, screen.getByRole('region', { name: 'Your songs' }))).toBe(true)
+  })
+})
+
 describe('App with a recording (ADR-0043)', () => {
   let sendChunk: (samples: Float32Array<ArrayBuffer>) => void
   let pushChart: (chart: ChartMessage) => void
@@ -359,6 +391,43 @@ describe('App with the song library (ADR-0052)', () => {
     ).toBe('true')
   })
 
+  const folded = () => !within(list()).getByRole('group').hasAttribute('open')
+  const unfold = () => act(async () => fireEvent.click(within(list()).getByText(/^Your songs/)))
+
+  it('folds the list once a song opens, and names the song above the player', async () => {
+    render(<App />)
+    await within(list()).findByRole('button', { name: 'let_it_be' })
+    expect(folded()).toBe(false)
+
+    fireEvent.click(within(list()).getByRole('button', { name: recording.song.title }))
+
+    expect(await screen.findByRole('heading', { name: recording.song.title })).toBeTruthy()
+    expect(folded()).toBe(true)
+  })
+
+  it('folds the list again when another song is picked from it', async () => {
+    render(<App />)
+    fireEvent.click(await within(list()).findByRole('button', { name: recording.song.title }))
+    await screen.findByRole('heading', { name: recording.song.title })
+    await unfold()
+    expect(folded()).toBe(false)
+
+    fireEvent.click(within(list()).getByRole('button', { name: 'let_it_be' }))
+
+    await screen.findByRole('heading', { name: 'let_it_be' })
+    expect(folded()).toBe(true)
+  })
+
+  it('folds the list while recording', async () => {
+    vi.mocked(startMic).mockResolvedValue({ stop: async () => {} } as unknown as MicCapture)
+    vi.mocked(openRecordingStream).mockResolvedValue({
+      close: () => {},
+    } as unknown as RecordingStream)
+    render(<App />)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Record' })))
+    expect(folded()).toBe(true)
+  })
+
   it('opens a saved upload as a chart, asking for its file to play along', async () => {
     render(<App />)
 
@@ -391,6 +460,7 @@ describe('App with the song library (ADR-0052)', () => {
 
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Chords' })).toBeNull())
     expect(within(list()).queryByRole('button', { name: recording.song.title })).toBeNull()
+    expect(folded()).toBe(false)
     vi.restoreAllMocks()
   })
 
@@ -429,6 +499,7 @@ describe('App with the song library (ADR-0052)', () => {
 
     const box = within(list()).getByLabelText(`New title for ${recording.song.title}`)
     expect(document.activeElement).toBe(box)
+    expect(folded()).toBe(false)
   })
 })
 

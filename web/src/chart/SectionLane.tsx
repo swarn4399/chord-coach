@@ -59,7 +59,7 @@ export function SectionLane({
           width: (section.end_time - section.start_time) * pxPerSecond,
         }}
       >
-        {section.label}
+        <span className="section-letter">{section.label}</span>
       </button>
     )
   })

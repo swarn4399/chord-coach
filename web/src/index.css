@@ -2,11 +2,31 @@
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+  --control-height: 2rem;
+}
+
+/* A finger needs a bigger target than a mouse (ADR-0066). */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem;
+  }
 }
 
 body {
   margin: 0;
   padding: 2rem;
+}
+
+button,
+input,
+::file-selector-button,
+summary {
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+}
+
+button {
+  white-space: nowrap;
 }
 
 .playback {
@@ -47,7 +67,7 @@ body {
 
 .error,
 .server-offline {
-  color: #c62828;
+  color: light-dark(#c62828, #ff8a80);
 }
 
 .server-offline::before {
@@ -69,6 +89,17 @@ body {
 .timeline-track {
   position: relative;
   height: 4rem;
+}
+
+/* As wide as they last and as tall as their lane, whatever the control size. */
+.timeline button {
+  min-width: 0;
+  min-height: 0;
+}
+
+.timeline .numeral {
+  font-size: 0.75em;
+  opacity: 1;
 }
 
 .chord-block {
@@ -95,7 +126,7 @@ body {
 }
 
 .chord-block.passing {
-  opacity: 0.45;
+  opacity: 0.65;
   font-weight: 400;
 }
 
@@ -121,7 +152,7 @@ body {
 }
 
 .chord-block.current {
-  background: #1e88e5;
+  background: #1565c0;
   color: white;
   opacity: 1;
 }
@@ -131,17 +162,20 @@ body {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 2px dashed #8e24aa;
+  border-left: 2px dashed light-dark(#8e24aa, #ce93d8);
   pointer-events: none;
 }
 
 .key-mark-label {
   position: absolute;
-  bottom: 0.2rem;
-  left: 0.25rem;
+  bottom: 0.1rem;
+  left: 0.1rem;
+  padding: 0 0.15rem;
   font-size: 0.75rem;
+  line-height: 1.2;
   white-space: nowrap;
-  color: #8e24aa;
+  color: light-dark(#8e24aa, #ce93d8);
+  background: Canvas;
 }
 
 /* The section lane (ADR-0046): a strip above the chord blocks. */
@@ -159,7 +193,7 @@ body {
   height: 1.5rem;
   box-sizing: border-box;
   padding: 0 0.4rem;
-  overflow: hidden;
+  overflow: clip; /* hidden would stop the letter sticking to the strip's edge */
   font: inherit;
   font-weight: 700;
   color: inherit;
@@ -167,6 +201,12 @@ body {
   cursor: pointer;
   border: none;
   border-right: 2px solid Canvas;
+}
+
+/* Stays in view while any of its section is (ADR-0066). */
+.section-letter {
+  position: sticky;
+  left: 0.4rem;
 }
 
 /* The pattern lane (ADR-0062): the same strip, under the sections when there are any. */
@@ -261,6 +301,7 @@ body {
 
 .lookahead {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 1.5rem;
   margin: 0 0 0.75rem;
@@ -283,7 +324,11 @@ body {
 }
 
 .upcoming .passing {
-  opacity: 0.45;
+  opacity: 0.7;
+}
+
+.upcoming .passing .numeral {
+  opacity: 1;
 }
 
 /* The look-ahead's key-change mark, before the first chord in the new key (ADR-0059). */
@@ -309,11 +354,13 @@ body {
 
 .countdown {
   margin: 0 0 0 auto;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .loop-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin: 0.75rem 0 0.25rem;
@@ -321,6 +368,7 @@ body {
 
 .loop-controls span {
   margin-left: 0.5rem;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -346,9 +394,31 @@ body {
 }
 
 /* "Your songs" (ADR-0052). */
+.song-list {
+  margin-top: 0.75rem;
+}
+
+.song-list summary {
+  width: fit-content;
+  align-content: center;
+  cursor: pointer;
+}
+
 .song-list h2 {
-  margin: 1.25rem 0 0.25rem;
+  display: inline;
   font-size: 1.1rem;
+}
+
+.open-song {
+  margin: 1rem 0 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.record-status {
+  display: flex;
+  gap: 0.4ch;
+  font-variant-numeric: tabular-nums;
 }
 
 .song-list ul {
@@ -376,6 +446,8 @@ body {
   font: inherit;
   color: inherit;
   text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
   background: none;
   border: none;
@@ -434,7 +506,7 @@ body {
 }
 
 .fix-picker button[aria-pressed='true'] {
-  background: #1e88e5;
+  background: #1565c0;
   color: white;
 }
 
@@ -469,4 +541,20 @@ body {
 
 .explanation-numerals {
   opacity: 0.75;
+}
+
+/* A phone: the title gets a line of its own, above the song's details (ADR-0066). */
+@media (max-width: 40rem) {
+  body {
+    padding: 1rem;
+  }
+
+  .song-list li,
+  .chord-panel-header {
+    flex-wrap: wrap;
+  }
+
+  .song-title {
+    flex-basis: 100%;
+  }
 }

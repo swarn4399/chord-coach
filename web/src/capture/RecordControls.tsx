@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { Analysis, ChartMessage } from '../api/generated-types'
+import { clock } from '../clock'
 import { startMic, type MicCapture } from './mic'
 import { TARGET_SAMPLE_RATE_HZ } from './resample'
 import { CONNECTION_LOST, openRecordingStream, UNREACHABLE, type RecordingStream } from './stream'
@@ -17,25 +18,13 @@ export type RecordingUpdate =
   | { kind: 'chart'; chart: ChartMessage }
   | { kind: 'finished'; url: string; analysis: Analysis | null }
 
-type Stats = { seconds: number; samples: number; chunks: number }
-
 type Status =
   | { kind: 'idle' }
   | { kind: 'starting' }
-  | { kind: 'recording'; stats: Stats }
-  | { kind: 'stopping'; stats: Stats }
-  | { kind: 'stopped'; stats: Stats; serverSamples: number }
+  | { kind: 'recording'; seconds: number }
+  | { kind: 'stopping'; seconds: number }
+  | { kind: 'stopped'; seconds: number }
   | { kind: 'failed'; message: string }
-
-const NO_AUDIO: Stats = { seconds: 0, samples: 0, chunks: 0 }
-
-const number = (n: number) => n.toLocaleString('en-US')
-
-/** The measured rate is samples received ÷ time elapsed, so a wrong rate shows up. */
-const describeStats = (verb: string, { seconds, samples, chunks }: Stats) => {
-  const rate = seconds > 0 ? Math.round(samples / seconds) : 0
-  return `${verb}: ${seconds.toFixed(1)} s, ${number(samples)} samples ≈ ${number(rate)} Hz, ${chunks} chunks`
-}
 
 const micErrorMessage = (error: unknown) => {
   if (error instanceof DOMException && error.name === 'NotAllowedError') {
@@ -69,8 +58,7 @@ class Recorder {
   private stream: RecordingStream | null = null
   private capture: MicCapture | null = null
   private chunks: Float32Array[] = []
-  private stats = NO_AUDIO
-  private startedAt = 0
+  private samples = 0
 
   constructor(
     onStatus: (status: Status) => void,
@@ -82,7 +70,7 @@ class Recorder {
 
   async record() {
     this.chunks = []
-    this.stats = NO_AUDIO
+    this.samples = 0
     this.onStatus({ kind: 'starting' })
     try {
       this.stream = await openRecordingStream(
@@ -107,8 +95,7 @@ class Recorder {
       return
     }
     this.capture = mic
-    this.startedAt = performance.now()
-    this.onStatus({ kind: 'recording', stats: NO_AUDIO })
+    this.onStatus({ kind: 'recording', seconds: 0 })
     this.onRecording.current({ kind: 'started' })
   }
 
@@ -117,11 +104,11 @@ class Recorder {
     const stream = this.stream
     if (!mic || !stream) return
     this.capture = null
-    this.onStatus({ kind: 'stopping', stats: this.stats })
+    this.onStatus({ kind: 'stopping', seconds: this.seconds() })
     await mic.stop()
     try {
-      const { samples, analysis } = await stream.stop()
-      this.onStatus({ kind: 'stopped', stats: this.stats, serverSamples: samples })
+      const { analysis } = await stream.stop()
+      this.onStatus({ kind: 'stopped', seconds: this.seconds() })
       this.onRecording.current({ kind: 'finished', url: this.recordingUrl(), analysis })
     } catch (error) {
       this.onStatus({ kind: 'failed', message: (error as Error).message })
@@ -137,18 +124,19 @@ class Recorder {
   }
 
   // Chunks only count while the mic is held: any still in flight after Stop or a
-  // failure are ignored, so the page's count is exactly what was sent.
+  // failure are ignored, so the clock covers exactly what was sent.
   private onChunk(samples: Float32Array<ArrayBuffer>) {
     if (!this.capture) return
     this.chunks.push(samples)
     this.stream?.send(samples)
-    this.stats = {
-      seconds: (performance.now() - this.startedAt) / 1000,
-      samples: this.stats.samples + samples.length,
-      chunks: this.stats.chunks + 1,
-    }
-    this.onStatus({ kind: 'recording', stats: this.stats })
-    this.onRecording.current({ kind: 'progress', seconds: this.stats.samples / TARGET_SAMPLE_RATE_HZ })
+    this.samples += samples.length
+    this.onStatus({ kind: 'recording', seconds: this.seconds() })
+    this.onRecording.current({ kind: 'progress', seconds: this.seconds() })
+  }
+
+  /** Audio received, not time passed: the clock stops if the mic does (ADR-0066). */
+  private seconds() {
+    return this.samples / TARGET_SAMPLE_RATE_HZ
   }
 
   private fail(message: string) {
@@ -196,18 +184,6 @@ function useRecorder(onRecording: (update: RecordingUpdate) => void, serverOnlin
   return { status, recorder }
 }
 
-const statusLine = (status: Status) => {
-  switch (status.kind) {
-    case 'recording':
-    case 'stopping':
-      return describeStats('Recording', status.stats)
-    case 'stopped':
-      return `${describeStats('Recorded', status.stats)} · server received ${number(status.serverSamples)} samples`
-    default:
-      return null
-  }
-}
-
 type RecordControlsProps = {
   onRecording: (update: RecordingUpdate) => void
   /** While the server is offline Record is disabled; Stop never is (ADR-0044). */
@@ -215,12 +191,13 @@ type RecordControlsProps = {
 }
 
 /**
- * Record/Stop for the mic, streaming to the server, with a status line showing the
- * audio arriving. The live charts and the finished recording go to `onRecording`.
+ * Record/Stop for the mic, streaming to the server, with the time recorded. Screen readers
+ * hear the start and the end, not each second (ADR-0066). The live charts and the finished
+ * recording go to `onRecording`.
  */
 export function RecordControls({ onRecording, serverOnline }: RecordControlsProps) {
   const { status, recorder } = useRecorder(onRecording, serverOnline)
-  const line = statusLine(status)
+  const recording = status.kind === 'recording' || status.kind === 'stopping'
   return (
     <>
       {status.kind === 'recording' ? (
@@ -236,8 +213,18 @@ export function RecordControls({ onRecording, serverOnline }: RecordControlsProp
           {status.kind === 'starting' ? 'Starting…' : status.kind === 'stopping' ? 'Stopping…' : 'Record'}
         </button>
       )}
-      {line && <span role="status">{line}</span>}
-      {status.kind === 'failed' && <span className="error">{status.message}</span>}
+      <span className="record-status">
+        <span role="status">
+          {recording && 'Recording'}
+          {status.kind === 'stopped' && `Recorded ${clock(status.seconds)}`}
+        </span>
+        {recording && <span>{clock(status.seconds)}</span>}
+      </span>
+      {status.kind === 'failed' && (
+        <span className="error" role="alert">
+          {status.message}
+        </span>
+      )}
     </>
   )
 }

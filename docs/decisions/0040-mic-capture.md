@@ -3,6 +3,8 @@
 **Status:** Accepted
 **Date:** 2026-12-14
 
+**Note (2026-12-31):** the status line now shows only the time recorded (ADR-0066).
+
 ## Context
 
 Task 3.1b (split from 3.1 by ADR-0039) runs the 3.1 resampler on the audio thread: an
