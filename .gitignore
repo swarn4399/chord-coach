@@ -48,6 +48,8 @@ vendor/sonic-annotator/
 .env.*
 !.env.example
 .cache/
+# Written by .claude/hooks/progress_log.py, kept local (ADR-0068).
+docs/progress/
 
 # --- Editors / OS ---
 .idea/

@@ -13,20 +13,20 @@ No features. This is what prevents later refactors.
 - [x] **0.1** Repo, `uv init` (py 3.11, `uv.lock`), pyproject, Vite app, Makefile,
   pre-commit, CI (`uv sync --locked`).
   *Gate:* CI green on an empty test, and a fresh clone + `uv sync --locked`
-  reproduces the env. ✅ — [CI run](https://github.com/swarn4399/chord-coach/actions/runs/48442083346),
+  reproduces the env. ✅ — CI passed,
   fresh-clone `make check` verified cold.
 - [x] **0.2** CLAUDE.md + import-linter contracts.
   *Gate:* a deliberate boundary violation fails `make check`. ✅ — verified by hand
   (`engine.core` importing `engine.server` failed the `boundaries` target with the
   exact violating line named, then reverted). See [0018](decisions/0018-engine-package-layout.md).
 - [x] **0.3** ADR template + seed ADRs 0001–0015, TASKS.md.
-  *Gate:* index lists all ADRs. ✅ — [CI run](https://github.com/swarn4399/chord-coach/actions/runs/48448917984),
+  *Gate:* index lists all ADRs. ✅ — CI passed,
   see [decisions/README.md](decisions/README.md).
 - [x] **0.4** Hooks (decision + progress) with tests. Review pstack-claude and adopt
   selected skills.
   *Gate:* hook tests pass, and a dry-run session produces a progress file and an ADR
   reminder. ✅ — 17 tests in `tests/hooks/`; dry run against this repo produced
-  `docs/progress/2026-12-09.md` and the exact ADR-reminder JSON. See
+  a progress file and the exact ADR-reminder JSON. See
   [0019](decisions/0019-pstack-review.md).
 - [x] **0.5** `core/types.py` contracts (§5) + JSON schema export to TS types.
   *Gate:* round-trip test (Python → JSON → TS type-check). ✅ — real pydantic-dumped
@@ -190,7 +190,7 @@ First point it's usable for practice.
   `loopFromSections`, the `Player` seek and the click-to-loop flow through `App` are
   tested. Checked by the user in Chrome with Let It Be. The check found that a loop
   picked mid-playback didn't loop and froze the chords until pause/play, a bug from 3.2's
-  frame loop. Fixed test-first in `24051f7`, and re-checked by the user. See
+  frame loop. Fixed test-first in `5831dc9`, and re-checked by the user. See
   [0046](decisions/0046-section-lane.md).
 - [x] **3.4c** The timeline stops following the playhead for a moment while you scroll it,
   so you can look ahead during playback (today it pulls the view straight back).
@@ -207,8 +207,7 @@ First point it's usable for practice.
   ISHST, Help!, Yesterday, Something and Let It Be (first 96 s) on a phone speaker into
   the laptop mic: majmin 0.869 → 0.848 (−2.1 points), sevenths 0.790 → 0.637 (−15.2),
   mostly ISHST; Something keeps its 7ths. The clarity threshold became 1.2 after
-  measuring (ISHST scores 1.4). Results in the
-  [2026-12-18 progress log](progress/2026-12-18.md). See
+  measuring (ISHST scores 1.4). Results in
   [0048](decisions/0048-file-vs-mic-eval.md).
 
 ## Slice 4: Library + corrections

@@ -44,6 +44,31 @@ Decided with the user on 2026-12-18:
 - **`make eval-mic` is reusable and only reports.** Recordings depend on the room, so there
   is no baseline to gate on; it fails only when a recording can't be lined up.
 
+## Results (2026-12-18)
+
+Setup: each eval file played at 1× on the user's phone speaker, held near the laptop;
+recorded by the page through the laptop's built-in mic; saved with ⋮ → Download. Let It Be
+covers its first 96.5 s; the other four are whole songs. `make eval-mic`:
+
+| Song | Offset | Clarity | Halves | Span | majmin file → mic | sevenths file → mic |
+|---|---|---|---|---|---|---|
+| I Saw Her Standing There | −1.617 s | 1.4 | 0.4 ms | 173 s | 0.945 → 0.920 | 0.908 → 0.496 |
+| Help! | −1.160 s | 2.3 | 0.7 ms | 138 s | 0.841 → 0.842 | 0.839 → 0.728 |
+| Yesterday | −1.148 s | 3.4 | 0.9 ms | 125 s | 0.869 → 0.813 | 0.727 → 0.611 |
+| Something | −1.121 s | 3.5 | 0.5 ms | 182 s | 0.823 → 0.836 | 0.681 → 0.679 |
+| Let It Be | −1.231 s | 3.0 | 0.7 ms | 95 s | 0.861 → 0.795 | 0.792 → 0.717 |
+
+Weighted by span (file → mic, drop): root 0.858 → 0.840 (0.018), thirds 0.855 → 0.836
+(0.019), triads 0.838 → 0.818 (0.020), sevenths 0.790 → 0.637 (0.152), tetrads 0.753 → 0.605
+(0.148), majmin 0.869 → 0.848 (0.021), mirex 0.873 → 0.857 (0.016).
+
+**The drop:** about 2 points on majmin. Basic chords survive the mic; Help! and Something
+score the same or slightly better. 7ths drop 15 points overall, mostly in I Saw Her Standing
+There (−41), while Something keeps them (−0.2). So losing the 7th isn't general. The guess:
+the 7th is quiet in that song's loud, distorted mix (not checked then).
+
+ADR-0063 later found the cause and recovered most of the lost 7ths.
+
 ## Alternatives considered
 
 - A "Save recording" button, or the server writing recordings to disk: code for a

@@ -86,4 +86,4 @@ Every metric is above the paper's, consistent with the training overlap above. T
 weakest song on sevenths is *Here, There and Everywhere* (58.1).
 
 The first run surfaced a real bug: `segment()` events overlapped their neighbours by
-float rounding, which `mir_eval` rejects. Fixed with a failing test first in `ac0cefd`.
+float rounding, which `mir_eval` rejects. Fixed with a failing test first in `110fd86`.

@@ -103,7 +103,7 @@ make gen-types  # regenerate the page's types and fixtures after a contract chan
 | `eval/` | `mir_eval` harness, datasets and the accuracy baseline |
 | `scripts/` | Type generation for the page, asset downloads, the `make check` runner |
 | `vendor/` | Third-party code: patched BTC-ISMIR19 (see its `VENDORED.md`) and Sonic Annotator |
-| `docs/` | Task list, architecture, decision records (ADRs) and daily progress logs |
+| `docs/` | Task list, architecture, and decision records (ADRs) |
 | `data/` | Your song library (created on first save, git-ignored) |
 
 See [`docs/architecture.md`](docs/architecture.md) for the full target directory tree,
@@ -113,4 +113,11 @@ are designed in as additive seams rather than later rewrites. See
 
 ## License
 
-Not yet licensed. Private while in development.
+[MIT](LICENSE) for this project's own code. Work by others keeps its own terms:
+
+- **BTC**, the chord model in `vendor/btc/`, is MIT, © 2019 Jonggwon Park
+  ([licence](vendor/btc/LICENSE)).
+- **Two Claude Code skills** in `.claude/skills/` are adapted from pstack-claude, also MIT
+  ([licence](.claude/skills/LICENSE-pstack-claude)).
+- **The songs and annotations used for testing** aren't in this repo. The fetch scripts
+  download them from their sources, and some are non-commercial or state no licence.

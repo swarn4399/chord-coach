@@ -1,6 +1,6 @@
 # 0014. Repository location, visibility, and data handling
 
-**Status:** Accepted
+**Status:** Accepted; how the repo goes public is superseded by [0068](0068-publish-a-cleaned-copy.md)
 **Date:** 2026-12-09
 
 ## Context

@@ -2,6 +2,8 @@
 name = "chord-coach"
 description = "Learn songs by ear: listen to a song and build a play-along chord chart."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11,<3.12"
 dynamic = ["version"]
 dependencies = [

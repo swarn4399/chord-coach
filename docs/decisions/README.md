@@ -73,8 +73,9 @@ in [`CLAUDE.md`](../../CLAUDE.md) for when an ADR is required.
 | [0065](0065-one-numeral-per-chromatic-step.md) | A chromatic step has one numeral, the same in every key | Accepted |
 | [0066](0066-readable-and-easy-to-hit.md) | The page is readable at a glance, easy to hit, and says what it's doing | Accepted |
 | [0067](0067-keyboard-and-screen-readers.md) | The page works from the keyboard, and Space plays | Accepted |
+| [0068](0068-publish-a-cleaned-copy.md) | Publish a cleaned copy of the repo, under MIT | Accepted |
 
 0001–0015 were seeded in task 0.3 from the product-decisions interview that produced
-the original roadmap, so that reasoning isn't lost to history. 0016–0067 record
-decisions made live during tasks 0.1–6.3, where implementation surfaced a choice the
+the original roadmap, so that reasoning isn't lost to history. 0016–0068 record
+decisions made live during tasks 0.1–6.5, where implementation surfaced a choice the
 roadmap hadn't anticipated.
