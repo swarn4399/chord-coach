@@ -356,8 +356,10 @@ keyboard nor listening, with the weight on accuracy and ease of use.
 - [x] **6.4** README results table with its limits, including file vs mic (ADR-0063), and a
   demo GIF. ✅ Led by the 100 unseen songs, with how far songs spread and what isn't tested;
   a 10-second GIF and a still picture of the app playing a tune made for it.
-- [ ] **6.5** Go public: a licence, the author's email in the git history, a last safety
-  check, then the user's go-ahead. ⬜
+- [x] **6.5** Go public: a licence, the author's email in the git history, a last safety
+  check, then the user's go-ahead. ✅ Public since 2026-12-31 as a cleaned copy under MIT,
+  with the email and the progress logs out of its history. See
+  [0068](decisions/0068-publish-a-cleaned-copy.md).
 
 Not in this slice:
 
