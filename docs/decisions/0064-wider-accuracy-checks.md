@@ -37,6 +37,14 @@ Chords, with the standard error of the 100 songs' mean:
 | sevenths | 0.684 ± 0.014 | 0.787 |
 | tetrads | 0.623 ± 0.015 | 0.757 |
 
+How the 100 songs spread out, each counted once (added 2026-12-31 for the README;
+the scores above weigh a song by its length):
+
+| | Mean | Middle half | Lowest | At least 0.7 | Below 0.5 |
+|---|---|---|---|---|---|
+| majmin | 0.813 | 0.767–0.882 | 0.323 | 91 songs | 3 songs |
+| sevenths | 0.682 | 0.602–0.776 | 0.169 | 50 songs | 9 songs |
+
 Three songs score far below the rest on majmin (0.32, 0.42, 0.44). Shifting, transposing and
 checking the tuning explain none of it: BTC mishears them.
 

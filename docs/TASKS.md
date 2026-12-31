@@ -354,8 +354,9 @@ keyboard nor listening, with the weight on accuracy and ease of use.
   contrast, button sizes, a phone layout, plain messages; ADR-0066), and the keyboard and
   screen readers (Space to play, arrow keys on the timeline, Esc, states; ADR-0067). A real
   phone and a real screen reader are still to be tried.
-- [ ] **6.4** README results table with its limits, including file vs mic (ADR-0063), and a
-  demo GIF. ⬜
+- [x] **6.4** README results table with its limits, including file vs mic (ADR-0063), and a
+  demo GIF. ✅ Led by the 100 unseen songs, with how far songs spread and what isn't tested;
+  a 10-second GIF and a still picture of the app playing a tune made for it.
 - [ ] **6.5** Go public: a licence, the author's email in the git history, a last safety
   check, then the user's go-ahead. ⬜
 

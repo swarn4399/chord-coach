@@ -5,12 +5,38 @@ play one on any speaker and let Chord Coach listen through the browser's mic, an
 builds a play-along chord chart you can loop and slow down. Switch on Theory to see each
 chord's Roman numeral and the common progressions in the song, with *why* they sound good.
 
-Status: **Slices 0–4 are done**: songs are saved, reopened and renamed, and their chords
-can be fixed (tasks 4.1–4.6). Theory (Slice 5) is under way: the key, following key
-changes (tasks 5.1, 5.1c), each chord's Roman numeral (5.2), the pattern matcher (5.3) and
-its explanations (5.4) are done. The theory panel that shows them (5.5) is built and waits
-for its listening check. See
-[`docs/TASKS.md`](docs/TASKS.md) for exactly what's done and what's next.
+![A song plays and the current chord changes with it. A click on a ii–V–I progression in the timeline loops it, and a card opens explaining why it works.](docs/images/demo.gif)
+
+*Play along, click a progression to loop it, and read why it works. The song is a short tune
+made for this demo; [real songs are harder](#how-accurate-is-it).*
+
+![The chart with a ii–V–I looped: Dm, G and C are highlighted, G is playing, and the card says to listen for the B in the G chord rising to C.](docs/images/explanation.png)
+
+**Status:** it works end to end, from a file or the mic to a chart you can practise with,
+fix and save. The explanations still wait for a check at a real keyboard. See
+[`docs/TASKS.md`](docs/TASKS.md) for what's done and what's next.
+
+## How accurate is it?
+
+On 100 pop songs outside the chord model's listed training data, this is the share of each
+song's time it gets right:
+
+| | Average | Half of all songs score |
+|---|---|---|
+| Major or minor chord | **81%** | 77–88% |
+| Chords including 7ths | **68%** | 60–78% |
+
+- **A few songs go badly wrong:** 3 of the 100 scored below 50% on major or minor chords.
+- **Through a mic** it loses 2 to 3 points on major or minor chords and under 1 on 7ths,
+  measured on 5 songs in one room.
+- **The key note** matches an expert's 89% of the time on 186 rock songs, given that expert's
+  chords. Two experts agree 97% of the time.
+- **Not tested:** jazz, blues and Indian film music. The 100 songs are studio pop, mostly in
+  the style of 1990s Japanese pop.
+
+When a chord is wrong, you can fix it in three clicks. The full results are in
+[ADR-0064](docs/decisions/0064-wider-accuracy-checks.md) (new songs and keys) and
+[ADR-0063](docs/decisions/0063-mic-tone-correction.md) (the mic).
 
 ## What works today
 
@@ -35,11 +61,7 @@ for its listening check. See
   works.
 - **Fixing chords:** loop one chord and press *Fix chord* to pick from the model's
   next-best guesses or any chord. Fixes are saved, marked on the chart and can be undone.
-- **Accuracy eval:** BTC is scored against Isophonics annotations of 10 Beatles songs
-  (`eval/baseline.json`), and file vs mic on your own recordings of them. Key detection
-  is scored on ~200 annotated Beatles, Queen and Carole King songs
-  (`eval/baseline-key.json`). A report on your fixes shows where you disagreed with the
-  model.
+- **From the keyboard:** Space plays and pauses, and the arrow keys move along the timeline.
 
 ## Running it
 
