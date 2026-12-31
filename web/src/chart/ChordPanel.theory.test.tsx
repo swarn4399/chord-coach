@@ -180,6 +180,25 @@ describe('explaining a pattern', () => {
     expect(card()).toBeNull()
   })
 
+  it('closes with Esc, back on the pattern, but not taking focus from elsewhere', () => {
+    render(<Song />)
+    fireEvent.click(theorySwitch())
+    const pattern = mark('ii–V–I')
+    pattern.focus()
+    fireEvent.click(pattern)
+    screen.getByRole('button', { name: 'Close' }).focus()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' })
+    expect(card()).toBeNull()
+    expect(document.activeElement).toBe(pattern)
+
+    fireEvent.click(pattern)
+    const chord = mark('F IV')
+    chord.focus()
+    fireEvent.click(chord)
+    expect(card()).toBeNull()
+    expect(document.activeElement).toBe(chord)
+  })
+
   it('closes when a fix leaves no such pattern', () => {
     const { rerender } = openCard()
 

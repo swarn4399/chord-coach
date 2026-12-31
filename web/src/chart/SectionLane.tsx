@@ -1,7 +1,8 @@
 import { useRef, type MouseEvent } from 'react'
 import type { Section } from '../api/generated-types'
-import type { Loop } from '../player/loop'
+import { isInLoop, type Loop } from '../player/loop'
 import { spanAt } from './lookup'
+import { useLane } from './useLane'
 
 /** Letter colours repeat after this many letters (index.css has one class per colour). */
 const SECTION_COLOURS = 6
@@ -13,6 +14,8 @@ type SectionLaneProps = {
   pxPerSecond: number
   /** A section range was picked as the loop: click picks one, shift-click extends it. */
   onSelectSections: (first: number, last: number) => void
+  /** The user moved along the lane with the keyboard. */
+  onMove: () => void
 }
 
 /**
@@ -27,9 +30,17 @@ export function SectionLane({
   loop,
   pxPerSecond,
   onSelectSections,
+  onMove,
 }: SectionLaneProps) {
   const anchorRef = useRef<number | null>(null)
   const current = spanAt(sections, currentTime)
+  const { lane, item } = useLane({
+    label: 'Sections',
+    spans: sections,
+    currentTime,
+    loop,
+    onMove,
+  })
   const colours = new Map<string, number>()
   for (const section of sections) {
     if (!colours.has(section.label)) colours.set(section.label, colours.size % SECTION_COLOURS)
@@ -41,26 +52,29 @@ export function SectionLane({
     onSelectSections(anchor, index)
   }
 
-  return sections.map((section, index) => {
-    const classes = ['section-block', `section-colour-${colours.get(section.label)}`]
-    if (section === current) classes.push('current')
-    if (loop && section.start_time >= loop.start && section.end_time <= loop.end) {
-      classes.push('in-loop')
-    }
-    return (
-      <button
-        type="button"
-        key={section.start_time}
-        className={classes.join(' ')}
-        aria-label={`Section ${section.label}`}
-        onClick={(click) => onClick(index, click)}
-        style={{
-          left: section.start_time * pxPerSecond,
-          width: (section.end_time - section.start_time) * pxPerSecond,
-        }}
-      >
-        <span className="section-letter">{section.label}</span>
-      </button>
-    )
-  })
+  return (
+    <div {...lane}>
+      {sections.map((section, index) => {
+        const classes = ['section-block', `section-colour-${colours.get(section.label)}`]
+        if (section === current) classes.push('current')
+        if (isInLoop(section, loop)) classes.push('in-loop')
+        return (
+          <button
+            {...item(index)}
+            type="button"
+            key={section.start_time}
+            className={classes.join(' ')}
+            aria-label={`Section ${section.label}`}
+            onClick={(click) => onClick(index, click)}
+            style={{
+              left: section.start_time * pxPerSecond,
+              width: (section.end_time - section.start_time) * pxPerSecond,
+            }}
+          >
+            <span className="section-letter">{section.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }

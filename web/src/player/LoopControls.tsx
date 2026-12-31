@@ -60,7 +60,7 @@ export function LoopControls({
       </div>
       <p className="loop-hint">
         Loop a passage: press Set A, then Set B, or click a chord or a section on the
-        timeline and shift-click another.
+        timeline and shift-click another. Space plays and pauses.
       </p>
     </>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { loopRestart, type Loop } from './loop'
+import { useSpaceBar } from './useSpaceBar'
 
 type PlayerProps = {
   src: string
@@ -20,10 +21,13 @@ type PlayerProps = {
  * The speed is also set as the default rate, since loading a new file resets the rate to
  * the default. Pitch correction stays on, so slowed audio keeps its key.
  *
+ * Space plays and pauses from anywhere on the page (ADR-0067).
+ *
  * A `seekTo` request moves the playhead, e.g. to a loop picked on the timeline (ADR-0046).
  */
 export function Player({ src, onTime, loop, playbackRate, seekTo }: PlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
+  useSpaceBar(audioRef)
 
   useEffect(() => {
     const audio = audioRef.current

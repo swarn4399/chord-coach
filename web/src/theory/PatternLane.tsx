@@ -1,6 +1,7 @@
 import type { Pattern } from '../api/generated-types'
 import { spanAt } from '../chart/lookup'
-import type { Loop } from '../player/loop'
+import { useLane } from '../chart/useLane'
+import { isInLoop, type Loop } from '../player/loop'
 import { patternTitle } from './patternTitle'
 
 type PatternLaneProps = {
@@ -9,6 +10,8 @@ type PatternLaneProps = {
   loop: Loop | null
   pxPerSecond: number
   onSelectPattern: (pattern: Pattern) => void
+  /** The user moved along the lane with the keyboard. */
+  onMove: () => void
 }
 
 /**
@@ -22,28 +25,39 @@ export function PatternLane({
   loop,
   pxPerSecond,
   onSelectPattern,
+  onMove,
 }: PatternLaneProps) {
   const current = spanAt(patterns, currentTime)
-  return patterns.map((pattern) => {
-    const classes = ['pattern-block']
-    if (pattern === current) classes.push('current')
-    if (loop && pattern.start_time >= loop.start && pattern.end_time <= loop.end) {
-      classes.push('in-loop')
-    }
-    return (
-      <button
-        type="button"
-        key={pattern.start_time}
-        className={classes.join(' ')}
-        onClick={() => onSelectPattern(pattern)}
-        style={{
-          left: pattern.start_time * pxPerSecond,
-          width: (pattern.end_time - pattern.start_time) * pxPerSecond,
-        }}
-      >
-        {patternTitle(pattern)}
-        {pattern.repeats > 1 && ` ×${pattern.repeats}`}
-      </button>
-    )
+  const { lane, item } = useLane({
+    label: 'Progressions',
+    spans: patterns,
+    currentTime,
+    loop,
+    onMove,
   })
+  return (
+    <div {...lane}>
+      {patterns.map((pattern, index) => {
+        const classes = ['pattern-block']
+        if (pattern === current) classes.push('current')
+        if (isInLoop(pattern, loop)) classes.push('in-loop')
+        return (
+          <button
+            {...item(index)}
+            type="button"
+            key={pattern.start_time}
+            className={classes.join(' ')}
+            onClick={() => onSelectPattern(pattern)}
+            style={{
+              left: pattern.start_time * pxPerSecond,
+              width: (pattern.end_time - pattern.start_time) * pxPerSecond,
+            }}
+          >
+            {patternTitle(pattern)}
+            {pattern.repeats > 1 && ` ×${pattern.repeats}`}
+          </button>
+        )
+      })}
+    </div>
+  )
 }

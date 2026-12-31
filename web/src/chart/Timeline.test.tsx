@@ -106,6 +106,16 @@ describe('Timeline sections (ADR-0046)', () => {
     expect(onSelectSections).toHaveBeenCalledWith(1, 1)
   })
 
+  it('is no Tab stop itself, unless its chords can’t be reached', () => {
+    const { container, rerender } = render(
+      <Timeline events={events} currentTime={0} loop={null} onSelectChords={() => {}} />,
+    )
+    const strip = container.querySelector('.timeline')
+    expect(strip?.getAttribute('tabindex')).toBe('-1')
+    rerender(<Timeline events={events} currentTime={0} loop={null} />)
+    expect(strip?.getAttribute('tabindex')).toBeNull()
+  })
+
   it('has no lane without sections', () => {
     const { container } = render(
       <Timeline
@@ -177,6 +187,19 @@ describe('Timeline following the playhead (ADR-0047)', () => {
     scrollByHand(0)
     playAt(6)
     expect(strip.scrollLeft).toBe(380)
+  })
+
+  it('waits 3 s after an arrow key too, so the chord reached stays in view', () => {
+    const { now, strip, playAt } = setUp()
+    playAt(3)
+    screen.getByRole('button', { name: 'C' }).focus()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'C' }), { key: 'ArrowRight' })
+    playAt(3.9)
+    expect(strip.scrollLeft).toBe(0)
+
+    now.mockReturnValue(4001)
+    playAt(4.1)
+    expect(strip.scrollLeft).toBe(228)
   })
 
   it('stays put when the loop restarts', () => {

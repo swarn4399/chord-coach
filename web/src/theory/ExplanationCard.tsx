@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Pattern } from '../api/generated-types'
+import { useDismiss } from '../chart/useDismiss'
 import { patternTitle } from './patternTitle'
 
 type ExplanationCardProps = {
@@ -14,6 +15,7 @@ type ExplanationCardProps = {
  * already be playing. The page scrolls just enough to show the card when it opens.
  */
 export function ExplanationCard({ pattern, keyName, onClose }: ExplanationCardProps) {
+  useDismiss(onClose)
   const cardRef = useRef<HTMLElement>(null)
   useEffect(() => {
     cardRef.current?.scrollIntoView({ block: 'nearest' })

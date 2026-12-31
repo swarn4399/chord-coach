@@ -7,7 +7,7 @@ import type {
   Pattern,
   Section,
 } from '../api/generated-types'
-import type { Loop } from '../player/loop'
+import { isInLoop, type Loop } from '../player/loop'
 import { PatternLane } from '../theory/PatternLane'
 import { ChordName } from './ChordName'
 import { fixOf } from './fixes'
@@ -16,6 +16,7 @@ import { FOLLOW_PAUSE_MS, followScrollLeft, isUserSeek } from './follow'
 import { spanAt } from './lookup'
 import { SectionLane } from './SectionLane'
 import { chordSymbol, rootNamesAt } from './symbol'
+import { useLane } from './useLane'
 
 const PX_PER_SECOND = 80
 
@@ -54,7 +55,8 @@ type TimelineProps = {
  * The strip follows the playhead: when it leaves the first three quarters of the visible
  * part, the strip scrolls to put it a quarter of the way in. Scrolling by hand stops the
  * following for a few seconds; a chord or section click or a seek brings it back at once,
- * while the loop restarting doesn't (ADR-0047).
+ * while the loop restarting doesn't (ADR-0047). Moving along a strip with the arrow keys
+ * holds it like scrolling does (ADR-0067).
  */
 export function Timeline({
   events,
@@ -99,11 +101,22 @@ export function Timeline({
     ownScrollRef.current = strip.scrollLeft
   }, [currentTime, playheadX, loop])
 
+  const holdFollowing = () => {
+    heldUntilRef.current = Date.now() + FOLLOW_PAUSE_MS
+  }
+  const { lane, item } = useLane({
+    label: 'Chords',
+    spans: events,
+    currentTime,
+    loop,
+    onMove: holdFollowing,
+  })
+
   const onScroll = () => {
     const strip = scrollRef.current
     const own = ownScrollRef.current
     if (strip && (own === null || Math.abs(strip.scrollLeft - own) > 1)) {
-      heldUntilRef.current = Date.now() + FOLLOW_PAUSE_MS
+      holdFollowing()
     }
   }
 
@@ -125,7 +138,13 @@ export function Timeline({
   }
 
   return (
-    <div className="timeline" ref={scrollRef} onScroll={onScroll}>
+    // Firefox makes a scrolling box a Tab stop of its own; the strips inside are enough.
+    <div
+      className="timeline"
+      ref={scrollRef}
+      onScroll={onScroll}
+      tabIndex={onSelectChords ? -1 : undefined}
+    >
       <div className={trackClasses.join(' ')} style={{ width }}>
         {onLaneSelect && (
           <SectionLane
@@ -134,6 +153,7 @@ export function Timeline({
             loop={loop}
             pxPerSecond={PX_PER_SECOND}
             onSelectSections={onSectionClick}
+            onMove={holdFollowing}
           />
         )}
         {onPatternSelect && (
@@ -143,44 +163,46 @@ export function Timeline({
             loop={loop}
             pxPerSecond={PX_PER_SECOND}
             onSelectPattern={onPatternClick}
+            onMove={holdFollowing}
           />
         )}
-        {events.map((event, index) => {
-          const classes = ['chord-block']
-          if (event === current) classes.push('current')
-          if (event.is_passing) classes.push('passing')
-          if (committedUntil !== null && event.end_time > committedUntil) {
-            classes.push('provisional')
-          }
-          if (loop && event.start_time >= loop.start && event.end_time <= loop.end) {
-            classes.push('in-loop')
-          }
-          const fix = fixOf(event, corrections)
-          if (fix) classes.push('fixed')
-          const label = labelOf(event)
-          const was =
-            fix &&
-            chordSymbol(
-              fix.original,
-              rootNamesAt(keys, event.start_time)[fix.original.root_pitch_class],
+        <div {...lane}>
+          {events.map((event, index) => {
+            const classes = ['chord-block']
+            if (event === current) classes.push('current')
+            if (event.is_passing) classes.push('passing')
+            if (committedUntil !== null && event.end_time > committedUntil) {
+              classes.push('provisional')
+            }
+            if (isInLoop(event, loop)) classes.push('in-loop')
+            const fix = fixOf(event, corrections)
+            if (fix) classes.push('fixed')
+            const label = labelOf(event)
+            const was =
+              fix &&
+              chordSymbol(
+                fix.original,
+                rootNamesAt(keys, event.start_time)[fix.original.root_pitch_class],
+              )
+            return (
+              <button
+                {...item(index, was && `Fixed by you (was ${was})`)}
+                type="button"
+                key={event.start_time}
+                className={classes.join(' ')}
+                disabled={!onSelectChords}
+                title={was && `Fixed by you (was ${was})`}
+                onClick={(click) => onBlockClick(index, click)}
+                style={{
+                  left: event.start_time * PX_PER_SECOND,
+                  width: (event.end_time - event.start_time) * PX_PER_SECOND,
+                }}
+              >
+                <ChordName symbol={chordSymbol(event, label?.root_name)} numeral={label?.numeral} />
+              </button>
             )
-          return (
-            <button
-              type="button"
-              key={event.start_time}
-              className={classes.join(' ')}
-              disabled={!onSelectChords}
-              title={was && `Fixed by you (was ${was})`}
-              onClick={(click) => onBlockClick(index, click)}
-              style={{
-                left: event.start_time * PX_PER_SECOND,
-                width: (event.end_time - event.start_time) * PX_PER_SECOND,
-              }}
-            >
-              <ChordName symbol={chordSymbol(event, label?.root_name)} numeral={label?.numeral} />
-            </button>
-          )
-        })}
+          })}
+        </div>
         <KeyMarks keys={keys} pxPerSecond={PX_PER_SECOND} />
         <div className="playhead" style={{ left: playheadX }} />
       </div>

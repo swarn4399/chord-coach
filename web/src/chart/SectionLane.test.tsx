@@ -27,6 +27,7 @@ const renderLane = (props: Partial<Parameters<typeof SectionLane>[0]> = {}) =>
       loop={null}
       pxPerSecond={10}
       onSelectSections={() => {}}
+      onMove={() => {}}
       {...props}
     />,
   )

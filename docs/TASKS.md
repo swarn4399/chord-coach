@@ -348,11 +348,12 @@ keyboard nor listening, with the weight on accuracy and ease of use.
   tonic 0.888 of the time, they give each other's 0.967. It turned up numerals that changed
   with the key's spelling (♯VI for ♭VII, G♭m for F♯m in A minor), now fixed: 91.2% → 99.5%
   of the chords off the scale match the experts (ADR-0065).
-- [ ] **6.3** UI/UX: a review against WCAG 2.2 AA and common practice (contrast, keyboard
+- [x] **6.3** UI/UX: a review against WCAG 2.2 AA and common practice (contrast, keyboard
   use, screen readers, small screens, empty, loading and error states), then the fixes the
-  user approves. ⬜ Part 1, reading and hitting, is built: a song list that folds away,
-  contrast, button sizes, a phone layout and plain messages (ADR-0066). Part 2, the keyboard
-  and screen readers, is left: Space to play, arrow keys on the timeline, focus and states.
+  user approves. ✅ 16 fixes in two parts: reading and hitting (a song list that folds away,
+  contrast, button sizes, a phone layout, plain messages; ADR-0066), and the keyboard and
+  screen readers (Space to play, arrow keys on the timeline, Esc, states; ADR-0067). A real
+  phone and a real screen reader are still to be tried.
 - [ ] **6.4** README results table with its limits, including file vs mic (ADR-0063), and a
   demo GIF. ⬜
 - [ ] **6.5** Go public: a licence, the author's email in the git history, a last safety

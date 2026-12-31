@@ -50,6 +50,14 @@ function spanning(
   return { start: first.start_time, end: last.end_time }
 }
 
+/** Whether a chord, section or pattern lies wholly inside the loop. */
+export function isInLoop(
+  span: { start_time: number; end_time: number },
+  loop: Loop | null,
+): boolean {
+  return loop !== null && span.start_time >= loop.start && span.end_time <= loop.end
+}
+
 /** Where playback should jump to at time `t`: the loop start once the end is reached. */
 export function loopRestart(loop: Loop | null, t: number): number | null {
   return loop !== null && t >= loop.end ? loop.start : null

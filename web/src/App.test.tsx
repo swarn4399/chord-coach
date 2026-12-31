@@ -562,6 +562,23 @@ describe('App fixing a chord (ADR-0054)', () => {
     expect(within(chords).getByLabelText('Loop').textContent).toBe('Loop 0:00.0 – 0:02.0')
   })
 
+  it.each([
+    ['Esc', () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })],
+    ['Cancel', () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))],
+  ])('closes the panel with %s, back on Fix chord', async (_, close) => {
+    const { chords } = await loadSong()
+    fireEvent.click(within(chords).getByRole('button', { name: 'Am7' }))
+    const open = within(chords).getByRole('button', { name: 'Fix chord' })
+    open.focus()
+    fireEvent.click(open)
+    within(chords).getByRole('button', { name: 'Cancel' }).focus()
+
+    act(() => void close())
+
+    expect(screen.queryByRole('region', { name: 'Fix chord' })).toBeNull()
+    expect(document.activeElement).toBe(open)
+  })
+
   it('undoes a fix, bringing back the model’s chord', async () => {
     const { chords } = await detailed()
     fireEvent.click(block(chords, 'Am7'))

@@ -59,7 +59,11 @@ function RenameBox({ title, onRename, onCancel }: RenameBoxProps) {
         onKeyDown={onKeyDown}
         onBlur={() => saving || onCancel()}
       />
-      {error && <span className="error">{error}</span>}
+      {error && (
+        <span className="error" role="alert">
+          {error}
+        </span>
+      )}
     </span>
   )
 }

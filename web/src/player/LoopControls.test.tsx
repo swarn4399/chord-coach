@@ -39,6 +39,7 @@ describe('LoopControls', () => {
     const hint = screen.getByText(/press Set A, then Set B/).textContent
     expect(hint).toContain('a chord or a section')
     expect(hint).toContain('shift-click')
+    expect(hint).toContain('Space plays and pauses')
   })
 
   it('keeps Set B disabled until A is set', () => {

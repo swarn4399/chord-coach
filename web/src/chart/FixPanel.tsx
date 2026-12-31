@@ -3,6 +3,7 @@ import type { ChordEvent, ChordLabel, Correction } from '../api/generated-types'
 import { QUALITIES, SIMPLE_QUALITIES } from '../api/generated-vocab'
 import { formatTime } from '../player/loop'
 import { ROOT_NAMES, chordSymbol } from './symbol'
+import { useDismiss } from './useDismiss'
 import type { ChartView } from './ViewToggle'
 
 type FixPanelProps = {
@@ -37,6 +38,7 @@ export function FixPanel({
   onUndo,
   onCancel,
 }: FixPanelProps) {
+  useDismiss(onCancel)
   const [other, setOther] = useState(false)
   const [root, setRoot] = useState(chord.root_pitch_class)
   const [error, setError] = useState<string | null>(null)
@@ -103,7 +105,11 @@ export function FixPanel({
           ))}
         </div>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   )
 }

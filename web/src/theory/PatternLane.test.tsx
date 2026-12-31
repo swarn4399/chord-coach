@@ -27,6 +27,7 @@ const renderLane = (props: Partial<Parameters<typeof PatternLane>[0]> = {}) =>
       loop={null}
       pxPerSecond={10}
       onSelectPattern={() => {}}
+      onMove={() => {}}
       {...props}
     />,
   )
