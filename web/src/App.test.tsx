@@ -351,7 +351,7 @@ describe('App sections (ADR-0046)', () => {
     fireEvent.click(within(chords).getByRole('button', { name: 'Section A' }))
 
     expect(within(chords).getByLabelText('Loop').textContent).toBe('Loop 0:00.0 – 0:02.3')
-    expect(audio.currentTime).toBe(0)
+    expect(audio.currentTime).toBeCloseTo(0, 2)
   })
 })
 

@@ -12,6 +12,12 @@ type PlayerProps = {
 }
 
 /**
+ * How far past a chord's start a jump lands. Browsers drop fractions of a microsecond, so
+ * aiming at the start itself lands just before it, and the page shows the chord before.
+ */
+const LANDING_SECONDS = 0.001
+
+/**
  * The browser's audio player for the local file, reporting the playback position.
  *
  * While playing it reports every animation frame (~60/s): the audio element's own
@@ -39,7 +45,7 @@ export function Player({ src, onTime, loop, playbackRate, seekTo }: PlayerProps)
 
   useEffect(() => {
     const audio = audioRef.current
-    if (audio && seekTo) audio.currentTime = seekTo.time
+    if (audio && seekTo) audio.currentTime = seekTo.time + LANDING_SECONDS
   }, [seekTo])
 
   useEffect(() => {
@@ -49,7 +55,7 @@ export function Player({ src, onTime, loop, playbackRate, seekTo }: PlayerProps)
     const report = () => onTime(audio.currentTime)
     const tick = () => {
       const restart = loopRestart(loop, audio.currentTime)
-      if (restart !== null) audio.currentTime = restart
+      if (restart !== null) audio.currentTime = restart + LANDING_SECONDS
       report()
       frame = requestAnimationFrame(tick)
     }

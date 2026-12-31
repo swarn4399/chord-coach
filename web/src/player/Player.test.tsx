@@ -35,12 +35,54 @@ describe('Player seeking (ADR-0046)', () => {
     expect(audio.currentTime).toBe(0)
 
     rerender(<Player {...props} seekTo={{ time: 12 }} />)
-    expect(audio.currentTime).toBe(12)
+    expect(audio.currentTime).toBeCloseTo(12, 2)
     expect(audio.paused).toBe(true)
 
     audio.currentTime = 20
     rerender(<Player {...props} seekTo={{ time: 12 }} />)
-    expect(audio.currentTime).toBe(12)
+    expect(audio.currentTime).toBeCloseTo(12, 2)
+  })
+})
+
+describe('Player landing on a chord', () => {
+  // A chord's start is rarely a whole number of microseconds, and browsers drop the rest.
+  const start = 7.592592592592593
+  const truncating = (audio: HTMLAudioElement) => {
+    let time = 0
+    Object.defineProperty(audio, 'currentTime', {
+      get: () => time,
+      set: (seconds: number) => {
+        time = Math.floor(seconds * 1e6) / 1e6
+      },
+    })
+    return audio
+  }
+
+  it('never lands before it on a jump, which would show the chord before', () => {
+    const props = { src: 'song.mp3', onTime: () => {}, loop: null, playbackRate: 1 }
+    const { container, rerender } = render(<Player {...props} seekTo={null} />)
+    const audio = truncating(audioIn(container))
+
+    rerender(<Player {...props} seekTo={{ time: start }} />)
+
+    expect(audio.currentTime).toBeGreaterThanOrEqual(start)
+    expect(audio.currentTime).toBeCloseTo(start, 2)
+  })
+
+  it('never lands before it when the loop restarts', () => {
+    const runFrame = stubFrames()
+    const loop = { start, end: 10 }
+    const { container } = render(
+      <Player src="song.mp3" onTime={() => {}} loop={loop} playbackRate={1} seekTo={null} />,
+    )
+    const audio = truncating(audioIn(container))
+    audio.dispatchEvent(new Event('play'))
+
+    audio.currentTime = 10.1
+    runFrame()
+
+    expect(audio.currentTime).toBeGreaterThanOrEqual(start)
+    expect(audio.currentTime).toBeCloseTo(start, 2)
   })
 })
 
@@ -77,6 +119,6 @@ describe('Player looping', () => {
 
     audio.currentTime = 25.8
     runFrame()
-    expect(audio.currentTime).toBe(13.4)
+    expect(audio.currentTime).toBeCloseTo(13.4, 2)
   })
 })
